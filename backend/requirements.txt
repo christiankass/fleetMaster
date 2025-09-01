@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+pymongo
+motor
+python-multipart
+requests
+stripe
+python-jose[cryptography]
+passlib[bcrypt]
+pydantic[email]

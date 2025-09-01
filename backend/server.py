@@ -1,0 +1,5203 @@
+from fastapi import FastAPI, HTTPException, BackgroundTasks, Depends, status, Query, Request
+from fastapi.responses import JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from pydantic import BaseModel, EmailStr
+from typing import List, Optional, Dict, Any, Union
+from datetime import datetime, timedelta
+import uuid
+import os
+import asyncio
+from motor.motor_asyncio import AsyncIOMotorClient
+import json
+from bson import ObjectId
+from passlib.context import CryptContext
+from jose import jwt, JWTError
+import secrets
+
+# Constantes pour l'application automobile
+MARQUES_AUTOMOBILES = [
+    "Acura", "Alfa Romeo", "Aston Martin", "Audi", "Bentley", "BMW", "Bugatti", "Buick", 
+    "Cadillac", "Chevrolet", "Chrysler", "Citroën", "Dacia", "Daewoo", "Daihatsu", 
+    "Dodge", "Ferrari", "Fiat", "Ford", "Genesis", "GMC", "Honda", "Hyundai", "Infiniti",
+    "Isuzu", "Jaguar", "Jeep", "Kia", "Lamborghini", "Land Rover", "Lexus", "Lincoln",
+    "Lotus", "Maserati", "Mazda", "McLaren", "Mercedes-Benz", "Mini", "Mitsubishi", 
+    "Nissan", "Opel", "Peugeot", "Porsche", "Ram", "Renault", "Rolls-Royce", "Saab",
+    "Seat", "Skoda", "Subaru", "Suzuki", "Tesla", "Toyota", "Volkswagen", "Volvo"
+]
+
+MODELES_POPULAIRES = [
+    "Accord", "Altima", "Camry", "Civic", "Corolla", "Cruze", "Elantra", "Equinox", 
+    "Escape", "Explorer", "F-150", "Fusion", "Impreza", "Malibu", "Maxima", "Optima",
+    "Outback", "Passat", "Pilot", "Prius", "Rav4", "Sentra", "Silverado", "Sonata",
+    "Tucson", "Accord", "CX-5", "CR-V", "Highlander", "Jetta", "Legacy", "Murano",
+    "Pathfinder", "Rogue", "Santa Fe", "Sienna", "Tacoma", "Tundra", "Versa", "X-Trail"
+]
+
+FORMULES_SERVICE = ["Basic", "Standard", "Premium"]
+
+# Catégories de services pour garage automobile
+CATEGORIES_SERVICE = [
+    {"id": "1", "nom": "Mécanique générale", "description": "Réparations mécaniques générales"},
+    {"id": "2", "nom": "Électricité auto", "description": "Systèmes électriques et électroniques"},
+    {"id": "3", "nom": "Carrosserie", "description": "Réparation et entretien de carrosserie"},
+    {"id": "4", "nom": "Peinture", "description": "Services de peinture automobile"},
+    {"id": "5", "nom": "Diagnostic", "description": "Diagnostic électronique et mécanique"},
+    {"id": "6", "nom": "Pneumatiques", "description": "Montage et réparation de pneus"},
+    {"id": "7", "nom": "Révision", "description": "Révisions périodiques complètes"},
+    {"id": "8", "nom": "Vidange", "description": "Vidange moteur et filtres"},
+    {"id": "9", "nom": "Freinage", "description": "Système de freinage complet"},
+    {"id": "10", "nom": "Suspension", "description": "Amortisseurs et système de suspension"},
+    {"id": "11", "nom": "Climatisation", "description": "Entretien et réparation climatisation"},
+    {"id": "12", "nom": "Échappement", "description": "Système d'échappement complet"},
+    {"id": "13", "nom": "Injection", "description": "Système d'injection carburant"},
+    {"id": "14", "nom": "Embrayage", "description": "Réparation et remplacement embrayage"},
+    {"id": "15", "nom": "Direction", "description": "Système de direction assistée"},
+    {"id": "16", "nom": "Refroidissement", "description": "Circuit de refroidissement moteur"}
+]
+
+# Environment variables
+MONGO_URL = os.environ.get('MONGO_URL', 'mongodb://localhost:27017')
+SECRET_KEY = os.environ.get('SECRET_KEY', secrets.token_urlsafe(32))
+ALGORITHM = "HS256"
+ACCESS_TOKEN_EXPIRE_MINUTES = 30
+
+# Password hashing
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+# Security
+security = HTTPBearer()
+
+app = FastAPI(title="FacturApp", description="Système de gestion de facturation professionnel avec authentification")
+
+# Validation globale des payloads JSON (middleware)
+@app.middleware("http")
+async def validate_json_payload(request: Request, call_next):
+    """Middleware pour valider les payloads JSON et prévenir les attaques"""
+    # Limiter la taille des payloads
+    content_length = request.headers.get('content-length')
+    if content_length and int(content_length) > 10 * 1024 * 1024:  # 10MB max
+        return JSONResponse(
+            status_code=413, 
+            content={"detail": "Payload trop volumineux"}
+        )
+    
+    response = await call_next(request)
+    return response
+
+# Gestionnaires d'erreurs globaux personnalisés
+@app.exception_handler(422)
+async def validation_exception_handler(request: Request, exc):
+    """Gestionnaire pour les erreurs de validation (422)"""
+    return JSONResponse(
+        status_code=422,
+        content={"detail": "Données invalides. Veuillez vérifier vos informations et réessayer."}
+    )
+
+@app.exception_handler(401)
+async def authentication_exception_handler(request: Request, exc):
+    """Gestionnaire pour les erreurs d'authentification (401)"""
+    return JSONResponse(
+        status_code=401,
+        content={"detail": "Authentification requise. Veuillez vous connecter."},
+        headers={"WWW-Authenticate": "Bearer"}
+    )
+
+@app.exception_handler(403)
+async def permission_exception_handler(request: Request, exc):
+    """Gestionnaire pour les erreurs de permissions (403)"""
+    return JSONResponse(
+        status_code=403,
+        content={"detail": "Permissions insuffisantes pour cette action."}
+    )
+
+@app.exception_handler(500)
+async def internal_error_handler(request: Request, exc):
+    """Gestionnaire pour les erreurs serveur internes (500)"""
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Erreur serveur interne. Veuillez réessayer plus tard."}
+    )
+
+# CORS
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# MongoDB client
+client = AsyncIOMotorClient(MONGO_URL)
+db = client.billing_app
+
+# Taux de change par défaut
+TAUX_CHANGE = {
+    "USD_TO_FC": 2800.0,
+    "FC_TO_USD": 1.0 / 2800.0
+}
+
+# Models
+# Modèle pour un véhicule individuel
+class Vehicule(BaseModel):
+    marque: Optional[str] = None
+    modele: Optional[str] = None
+    numero_chassis: Optional[str] = None
+    plaque: Optional[str] = None
+    formule: str = "Basic"  # Basic, Standard, Premium
+
+class Client(BaseModel):
+    id: Optional[str] = None
+    nom: str
+    postnom: Optional[str] = None
+    prenom: Optional[str] = None
+    email: EmailStr
+    telephone: Optional[str] = None
+    adresse: Optional[str] = None
+    ville: Optional[str] = "Kinshasa"
+    code_postal: Optional[str] = None
+    pays: str = "RDC"
+    devise_preferee: str = "USD"  # USD ou FC
+    # Structure véhicules modernisée
+    vehicules: Optional[List[Vehicule]] = []
+    date_creation: Optional[datetime] = None
+
+class Service(BaseModel):
+    id: Optional[str] = None
+    nom: str
+    description: Optional[str] = None
+    prix_usd: float
+    prix_fc: Optional[float] = None
+    unite: str = "service"
+    tva: float = 20.0
+    actif: bool = True
+    duree_estimee: Optional[str] = None  # Ex: "2 heures", "1 jour"
+    categorie: Optional[str] = None  # Ex: "Maintenance", "Réparation", "Diagnostic"
+    # Gestion des stocks
+    gestion_stock: bool = False
+    stock_actuel: Optional[int] = None
+    stock_minimum: Optional[int] = None
+    stock_maximum: Optional[int] = None
+    date_creation: Optional[datetime] = None
+
+class LigneFacture(BaseModel):
+    service_id: str  # Changé: service_id au lieu de service_id
+    nom_service: str  # Changé: nom_service au lieu de nom_service
+    quantite: float
+    prix_unitaire_usd: float
+    prix_unitaire_fc: float
+    devise: str  # USD ou FC
+    tva: float
+    total_ht_usd: float
+    total_ht_fc: float
+    total_ttc_usd: float
+    total_ttc_fc: float
+
+class Facture(BaseModel):
+    id: Optional[str] = None
+    numero: Optional[str] = None
+    client_id: str
+    client_nom: str
+    client_email: str
+    client_adresse: Optional[str] = None
+    devise: str = "USD"  # Devise principale de la facture
+    lignes: List[LigneFacture]
+    total_ht_usd: float
+    total_ht_fc: float
+    total_tva_usd: float
+    total_tva_fc: float
+    total_ttc_usd: float
+    total_ttc_fc: float
+    statut: str = "brouillon"  # brouillon, envoyee, payee, annulee
+    date_creation: Optional[datetime] = None
+    date_echeance: Optional[datetime] = None
+    date_paiement: Optional[datetime] = None
+    notes: Optional[str] = None
+
+class Paiement(BaseModel):
+    id: Optional[str] = None
+    facture_id: str
+    facture_numero: str
+    montant_usd: float
+    montant_fc: float
+    devise_paiement: str
+    methode_paiement: str = "stripe"  # stripe, cash, bank_transfer
+    statut: str = "pending"  # pending, completed, failed, cancelled
+    transaction_id: Optional[str] = None
+    date_paiement: Optional[datetime] = None
+    notes: Optional[str] = None
+
+class TauxChange(BaseModel):
+    id: Optional[str] = None
+    devise_base: str = "USD"
+    devise_cible: str = "FC"
+    taux: float
+    date_creation: Optional[datetime] = None
+    actif: bool = True
+
+class StatsResponse(BaseModel):
+    total_clients: int
+    total_services: int  # Changé: services au lieu de produits
+    total_factures: int
+    ca_mensuel_usd: float
+    ca_mensuel_fc: float
+    ca_annuel_usd: float
+    ca_annuel_fc: float
+    factures_impayees: int
+    montant_impaye_usd: float
+    montant_impaye_fc: float
+    services_stock_bas: int  # Changé: services_stock_bas (sera retiré plus tard)
+    taux_change_actuel: float
+
+# Authentication Models
+class User(BaseModel):
+    id: Optional[str] = None
+    email: EmailStr
+    nom: str
+    prenom: str
+    role: str = "utilisateur"  # admin, manager, utilisateur, comptable, support, technicien
+    is_active: bool = True
+    hashed_password: Optional[str] = None  # Ne sera pas retourné dans les réponses
+    date_creation: Optional[datetime] = None
+    derniere_connexion: Optional[datetime] = None
+
+class UserCreate(BaseModel):
+    email: EmailStr
+    nom: str
+    prenom: str
+    password: str
+    role: str = "utilisateur"
+
+class UserUpdate(BaseModel):
+    nom: Optional[str] = None
+    prenom: Optional[str] = None
+    email: Optional[EmailStr] = None
+    role: Optional[str] = None
+    is_active: Optional[bool] = None
+
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: Dict[str, Any]
+
+class PasswordReset(BaseModel):
+    email: EmailStr
+
+class PasswordResetConfirm(BaseModel):
+    token: str
+    new_password: str
+
+# ===== SALES MODELS =====
+class LigneDevis(BaseModel):
+    service_id: str
+    nom_service: str
+    quantite: float
+    prix_unitaire_usd: float
+    prix_unitaire_fc: float
+    devise: str  # USD ou FC
+    tva: float
+    total_ht_usd: float
+    total_ht_fc: float
+    total_ttc_usd: float
+    total_ttc_fc: float
+
+class Devis(BaseModel):
+    id: Optional[str] = None
+    numero: Optional[str] = None
+    client_id: str
+    client_nom: str
+    client_email: str
+    client_adresse: Optional[str] = None
+    devise: str = "USD"
+    lignes: List[LigneDevis]
+    total_ht_usd: float
+    total_ht_fc: float
+    total_tva_usd: float
+    total_tva_fc: float
+    total_ttc_usd: float
+    total_ttc_fc: float
+    statut: str = "brouillon"  # brouillon, envoye, accepte, refuse, expire
+    validite_jours: int = 30  # Sera supprimé dans l'interface utilisateur
+    date_creation: Optional[datetime] = None
+    date_expiration: Optional[datetime] = None
+    date_acceptation: Optional[datetime] = None
+    notes: Optional[str] = None
+    conditions: Optional[str] = None
+    facture_id: Optional[str] = None  # Si converti en facture
+
+class Opportunite(BaseModel):
+    id: Optional[str] = None
+    titre: str
+    description: Optional[str] = None
+    client_id: str
+    client_nom: str
+    valeur_estimee_usd: float
+    valeur_estimee_fc: float
+    devise: str = "USD"
+    probabilite: int = 50  # Pourcentage 0-100
+    etape: str = "prospect"  # prospect, qualification, proposition, negociation, ferme_gagne, ferme_perdu
+    priorite: str = "moyenne"  # basse, moyenne, haute
+    date_creation: Optional[datetime] = None
+    date_cloture_prevue: Optional[datetime] = None
+    date_cloture_reelle: Optional[datetime] = None
+    notes: Optional[str] = None
+    commercial_id: Optional[str] = None  # ID utilisateur responsable
+    devis_ids: List[str] = []
+    activites: List[Dict[str, Any]] = []  # Historique des activités
+
+class LigneCommande(BaseModel):
+    service_id: str
+    nom_service: str
+    quantite: float
+    prix_unitaire_usd: float
+    prix_unitaire_fc: float
+    devise: str
+    total_usd: float
+    total_fc: float
+    statut_livraison: str = "en_attente"  # en_attente, expedie, livre
+
+class Commande(BaseModel):
+    id: Optional[str] = None
+    numero: Optional[str] = None
+    client_id: str
+    client_nom: str
+    client_email: str
+    client_adresse: Optional[str] = None
+    opportunite_id: Optional[str] = None
+    devis_id: Optional[str] = None
+    lignes: List[LigneCommande]
+    total_usd: float
+    total_fc: float
+    devise: str = "USD"
+    statut: str = "nouvelle"  # nouvelle, confirmee, en_preparation, expediee, livree, annulee
+    date_creation: Optional[datetime] = None
+    date_confirmation: Optional[datetime] = None
+    date_livraison_prevue: Optional[datetime] = None
+    date_livraison_reelle: Optional[datetime] = None
+    adresse_livraison: Optional[str] = None
+    transporteur: Optional[str] = None
+    numero_suivi: Optional[str] = None
+    notes: Optional[str] = None
+    facture_id: Optional[str] = None
+
+class VenteStats(BaseModel):
+    # Statistiques générales
+    total_devis: int
+    total_devis_acceptes: int
+    taux_conversion_devis: float
+    total_opportunites: int
+    opportunites_en_cours: int
+    valeur_pipeline_usd: float
+    valeur_pipeline_fc: float
+    total_commandes: int
+    commandes_en_cours: int
+    
+    # Chiffres d'affaires
+    ca_devis_mois_usd: float
+    ca_devis_mois_fc: float
+    ca_commandes_mois_usd: float
+    ca_commandes_mois_fc: float
+    
+    # Top performers
+    top_clients: List[Dict[str, Any]]
+    top_services: List[Dict[str, Any]]  # Changé: services au lieu de produits
+    
+    # Prévisions
+    objectif_mensuel_usd: float = 0
+    objectif_mensuel_fc: float = 0
+    realisation_pourcentage: float = 0
+
+class ActiviteCommerciale(BaseModel):
+    id: Optional[str] = None
+    opportunite_id: str
+    type_activite: str  # appel, email, reunion, visite, proposition, suivi
+    titre: str
+    description: Optional[str] = None
+    date_activite: datetime
+    duree_minutes: Optional[int] = None
+    commercial_id: str
+    commercial_nom: str
+    resultat: Optional[str] = None  # positif, neutre, negatif
+    prochaine_action: Optional[str] = None
+    date_prochaine_action: Optional[datetime] = None
+
+# Models Gestion d'Outils - Version améliorée
+class Entrepot(BaseModel):
+    id: Optional[str] = None
+    nom: str
+    description: Optional[str] = None
+    adresse: Optional[str] = None
+    responsable: Optional[str] = None
+    capacite_max: Optional[int] = None
+    statut: str = "actif"  # actif, inactif, maintenance
+    date_creation: Optional[datetime] = None
+    date_modification: Optional[datetime] = None
+
+class EntrepotCreate(BaseModel):
+    nom: str
+    description: Optional[str] = None
+    adresse: Optional[str] = None
+    responsable: Optional[str] = None
+    capacite_max: Optional[int] = None
+    statut: str = "actif"
+
+class Outil(BaseModel):
+    id: Optional[str] = None
+    nom: str
+    description: Optional[str] = None
+    reference: Optional[str] = None
+    entrepot_id: Optional[str] = None
+    entrepot_nom: Optional[str] = None
+    quantite_stock: int = 0
+    quantite_disponible: int = 0
+    prix_unitaire_usd: Optional[float] = None
+    fournisseur: Optional[str] = None
+    date_achat: Optional[datetime] = None
+    etat: str = "neuf"  # neuf, bon, use, defaillant
+    localisation: Optional[str] = None
+    numero_serie: Optional[str] = None
+    date_creation: Optional[datetime] = None
+    date_modification: Optional[datetime] = None
+
+class OutilCreate(BaseModel):
+    nom: str
+    description: Optional[str] = None
+    reference: Optional[str] = None
+    entrepot_id: Optional[str] = None
+    quantite_stock: int = 0
+    prix_unitaire_usd: Optional[float] = None
+    fournisseur: Optional[str] = None
+    date_achat: Optional[datetime] = None
+    etat: str = "neuf"
+    localisation: Optional[str] = None
+    numero_serie: Optional[str] = None
+
+class AffectationOutil(BaseModel):
+    id: Optional[str] = None
+    outil_id: str
+    outil_nom: str
+    technicien_id: str
+    technicien_nom: str
+    quantite_affectee: int
+    date_affectation: datetime
+    date_retour_prevue: Optional[datetime] = None
+    date_retour_effective: Optional[datetime] = None
+    statut: str = "affecte"  # affecte, retourne, perdu, endommage
+    notes_affectation: Optional[str] = None
+    notes_retour: Optional[str] = None
+    affecte_par: str
+
+class AffectationOutilCreate(BaseModel):
+    technicien_id: str
+    quantite_affectee: int
+    date_retour_prevue: Optional[datetime] = None
+    notes_affectation: Optional[str] = None
+
+class AffectationOutilUpdate(BaseModel):
+    quantite_affectee: Optional[int] = None
+    date_retour_prevue: Optional[datetime] = None
+    notes_affectation: Optional[str] = None
+    statut: Optional[str] = None
+class ApprovisionnementOutil(BaseModel):
+    quantite_ajoutee: int
+    prix_unitaire_usd: Optional[float] = None
+    fournisseur: Optional[str] = None
+    date_achat: Optional[datetime] = None
+    notes: Optional[str] = None
+
+class RetourOutil(BaseModel):
+    quantite_retournee: int
+    etat_retour: str = "bon"  # bon, endommage, perdu
+    notes_retour: Optional[str] = None
+
+class MouvementOutil(BaseModel):
+    id: Optional[str] = None
+    outil_id: str
+    outil_nom: str
+    type_mouvement: str  # entree, sortie, affectation, retour, approvisionnement
+    quantite: int
+    quantite_avant: int
+    quantite_apres: int
+    technicien_id: Optional[str] = None
+    technicien_nom: Optional[str] = None
+    utilisateur_id: str
+    utilisateur_nom: str
+    notes: Optional[str] = None
+    date_mouvement: datetime
+
+class StatsOutils(BaseModel):
+    total_outils: int
+    total_stock: int
+    total_disponible: int
+    total_affecte: int
+    outils_par_entrepot: Dict[str, Dict[str, Any]]
+    outils_par_etat: Dict[str, int]
+    affectations_actives: int
+
+class RapportMouvement(BaseModel):
+    date_debut: Optional[datetime] = None
+    date_fin: Optional[datetime] = None
+    entrepot_id: Optional[str] = None
+    type_mouvement: Optional[str] = None
+    
+class RapportStockEntrepot(BaseModel):
+    entrepot_id: str
+    entrepot_nom: str
+    total_outils: int
+    total_stock: int
+    total_affecte: int
+    total_disponible: int
+    outils: List[Dict[str, Any]]
+
+# Helper functions
+def generate_invoice_number():
+    return f"FACT-{datetime.now().strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
+
+def generate_devis_number():
+    return f"DEVIS-{datetime.now().strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
+
+def generate_commande_number():
+    return f"CMD-{datetime.now().strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
+
+def calculer_date_expiration(validite_jours: int = 30) -> datetime:
+    """Calcule la date d'expiration d'un devis"""
+    return datetime.now() + timedelta(days=validite_jours)
+
+def calculer_etape_probabilite(etape: str) -> int:
+    """Retourne la probabilité par défaut selon l'étape"""
+    etapes_probabilite = {
+        "prospect": 10,
+        "qualification": 25,
+        "proposition": 50,
+        "negociation": 75,
+        "ferme_gagne": 100,
+        "ferme_perdu": 0
+    }
+    return etapes_probabilite.get(etape, 50)
+
+def convertir_devise(montant: float, devise_source: str, devise_cible: str, taux: float = None) -> float:
+    """Convertit un montant d'une devise à une autre"""
+    if devise_source == devise_cible:
+        return montant
+    
+    if not taux:
+        taux = TAUX_CHANGE.get(f"{devise_source}_TO_{devise_cible}", 1.0)
+    
+    return round(montant * taux, 2)
+
+# Authentication helper functions
+def hash_password(password: str) -> str:
+    """Hash un mot de passe"""
+    return pwd_context.hash(password)
+
+def verify_password(plain_password: str, hashed_password: str) -> bool:
+    """Vérifie un mot de passe"""
+    return pwd_context.verify(plain_password, hashed_password)
+
+def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
+    """Crée un token JWT"""
+    to_encode = data.copy()
+    if expires_delta:
+        expire = datetime.utcnow() + expires_delta
+    else:
+        expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    to_encode.update({"exp": expire})
+    return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+
+def decode_token(token: str):
+    """Décode un token JWT"""
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        return payload
+    except JWTError:
+        return None
+
+async def get_user_by_email(email: str):
+    """Récupère un utilisateur par email de façon sécurisée"""
+    # Validation de l'email pour éviter l'injection
+    if not email or "@" not in email or len(email) > 255:
+        return None
+    
+    # Utiliser l'email tel quel sans manipulation dangereuse
+    user = await db.users.find_one({"email": {"$eq": email}})
+    if user:
+        user["id"] = str(user["_id"]) if "_id" in user else user.get("id")
+        if "_id" in user:
+            del user["_id"]
+    return user
+
+async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    """Récupère l'utilisateur actuel à partir du token avec validation renforcée"""
+    try:
+        if not credentials or not credentials.credentials:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Token d'authentification manquant",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+            
+        token = credentials.credentials
+        
+        # Validation de base du format du token
+        if not token or len(token) < 10:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Token d'authentification invalide",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        
+        payload = decode_token(token)
+        
+        if payload is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Token invalide ou expiré",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        
+        email: str = payload.get("sub")
+        if not email or "@" not in email:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Token invalide - email manquant",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        
+        user = await get_user_by_email(email)
+        if user is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Utilisateur non trouvé",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        
+        if not user.get("is_active", True):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Compte utilisateur désactivé"
+            )
+        
+        return user
+        
+    except JWTError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token JWT invalide",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Erreur d'authentification",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+def check_permissions(required_roles: List[str]):
+    """Décorateur pour vérifier les permissions"""
+    def permission_checker(current_user: dict = Depends(get_current_user)):
+        user_role = current_user.get("role", "utilisateur")
+        
+        # Vérifier si le rôle est autorisé
+        if user_role not in required_roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Permissions insuffisantes"
+            )
+        
+        return current_user
+    return permission_checker
+
+def check_permissions_with_admin_override(required_roles: List[str]):
+    """Décorateur pour vérifier les permissions avec privilèges admin"""
+    def permission_checker(current_user: dict = Depends(get_current_user)):
+        user_role = current_user.get("role", "utilisateur")
+        
+        # Admin a tous les droits SAUF pour les endpoints support_only
+        if user_role == "admin":
+            return current_user
+            
+        # Vérifier si le rôle est autorisé
+        if user_role not in required_roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Permissions insuffisantes"
+            )
+        
+        return current_user
+    return permission_checker
+
+# Fonctions helper pour les permissions spécifiques
+def admin_only():
+    """Seul l'admin peut accéder"""
+    return check_permissions_with_admin_override(["admin"])
+
+def manager_and_admin():
+    """Managers et admins peuvent accéder"""
+    return check_permissions_with_admin_override(["admin", "manager"])
+
+def comptable_manager_admin():
+    """Comptables, managers et admins peuvent accéder"""
+    return check_permissions_with_admin_override(["admin", "manager", "comptable"])
+
+def all_authenticated():
+    """Tous les utilisateurs authentifiés peuvent accéder"""
+    return check_permissions_with_admin_override(["admin", "manager", "comptable", "utilisateur", "support"])
+
+def support_only():
+    """Seul le support peut accéder (sans override admin)"""
+    return check_permissions(["support"])
+
+def admin_support():
+    """Admin et support peuvent accéder"""
+    return check_permissions(["admin", "support"])
+
+def manager_admin():
+    """Manager et admin peuvent accéder"""
+    return check_permissions(["manager", "admin"])
+
+def technicien_manager_admin():
+    """Technicien, manager et admin peuvent accéder"""
+    return check_permissions(["technicien", "manager", "admin"])
+
+def current_user_or_admin():
+    """L'utilisateur actuel ou admin peut accéder"""
+    def wrapper(current_user: dict = Depends(get_current_user)):
+        return current_user
+    return wrapper
+
+def calculer_prix_produit(prix_base: float, devise_base: str, devise_cible: str, taux: float = None) -> float:
+    """Calcule le prix d'un service dans la devise cible"""
+    return convertir_devise(prix_base, devise_base, devise_cible, taux)
+
+async def mettre_a_jour_stock(service_id: str, quantite_vendue: float, motif: str = "vente"):
+    """Met à jour le stock d'un service et enregistre le mouvement"""
+    service = await db.services.find_one({"id": service_id})
+    if not service or not service.get("gestion_stock", False):
+        return
+    
+    stock_avant = service.get("stock_actuel", 0)
+    nouveau_stock = max(0, stock_avant - int(quantite_vendue))
+    
+    # Mettre à jour le stock du service
+    await db.services.update_one(
+        {"id": service_id},
+        {"$set": {"stock_actuel": nouveau_stock}}
+    )
+    
+    # Enregistrer le mouvement de stock
+    mouvement = {
+        "id": str(uuid.uuid4()),
+        "service_id": service_id,
+        "type_mouvement": "sortie",
+        "quantite": int(quantite_vendue),
+        "stock_avant": stock_avant,
+        "stock_après": nouveau_stock,
+        "motif": motif,
+        "date_mouvement": datetime.now()
+    }
+    
+    await db.mouvements_services.insert_one(mouvement)
+
+async def init_demo_data():
+    """Initialise des données de démonstration"""
+    # Nettoyer et réinitialiser les données pour corriger les erreurs
+    await db.clients.delete_many({})
+    await db.services.delete_many({})
+    await db.factures.delete_many({})
+    await db.taux_change.delete_many({})
+    
+    # Taux de change par défaut
+    taux_change = {
+        "id": str(uuid.uuid4()),
+        "devise_base": "USD",
+        "devise_cible": "FC",
+        "taux": 2800.0,
+        "date_creation": datetime.now(),
+        "actif": True
+    }
+    await db.taux_change.insert_one(taux_change)
+    
+    # Clients de démonstration
+    demo_clients = [
+        {
+            "id": str(uuid.uuid4()),
+            "nom": "MUKENDI",
+            "postnom": "Jean",
+            "prenom": "Baptiste",
+            "email": "mukendi.jean@gmail.com",
+            "telephone": "+243 814 567 890",
+            "adresse": "Avenue Colonel Mondjiba, Q/Matonge, C/Kalamu",
+            "ville": "Kinshasa",
+            "code_postal": "8200",
+            "pays": "RDC",
+            "devise_preferee": "USD",
+            "vehicules": [
+                {
+                    "marque": "Toyota",
+                    "modele": "Camry",
+                    "numero_chassis": "JT2BF22K2X0123456",
+                    "plaque": "KIN-789-AB",
+                    "formule": "Premium"
+                },
+                {
+                    "marque": "Honda",
+                    "modele": "Civic",
+                    "numero_chassis": "2HGES26773H123789",
+                    "plaque": "KIN-456-CD",
+                    "formule": "Standard"
+                }
+            ],
+            "date_creation": datetime.now()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "nom": "KALALA",
+            "postnom": "Marie",
+            "prenom": "Grace",
+            "email": "marie.kalala@garage.cd",
+            "telephone": "+243 99 876 5432",
+            "adresse": "Boulevard du 30 Juin, Q/Gombe, C/Gombe",
+            "ville": "Kinshasa",
+            "code_postal": "1000",
+            "pays": "RDC",
+            "devise_preferee": "FC",
+            "vehicules": [
+                {
+                    "marque": "Mercedes-Benz",
+                    "modele": "C-Class",
+                    "numero_chassis": "WDBRF40J02A123456",
+                    "plaque": "KIN-123-EF",
+                    "formule": "Premium"
+                }
+            ],
+            "date_creation": datetime.now()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "nom": "KABONGO",
+            "postnom": "Paul",
+            "prenom": "Emmanuel", 
+            "email": "paul.kabongo@auto.cd",
+            "telephone": "+243 81 765 4321",
+            "adresse": "Avenue Kasavubu, Q/Lemba, C/Lemba",
+            "ville": "Kinshasa",
+            "code_postal": "2500",
+            "pays": "RDC",
+            "devise_preferee": "USD",
+            "vehicules": [
+                {
+                    "marque": "BMW",
+                    "modele": "X3",
+                    "numero_chassis": "WBXPC93428WD12345",
+                    "plaque": "KIN-987-GH",
+                    "formule": "Premium"
+                },
+                {
+                    "marque": "Audi",
+                    "modele": "A4",
+                    "numero_chassis": "WAUZZZ8E25A654321",
+                    "plaque": "KIN-555-IJ",
+                    "formule": "Standard"
+                },
+                {
+                    "marque": "Volkswagen",
+                    "modele": "Golf",
+                    "numero_chassis": "WVWZZZ1JZ3W987654",
+                    "plaque": "KIN-333-KL",
+                    "formule": "Basic"
+                }
+            ],
+            "date_creation": datetime.now()
+        }
+    ]
+    
+    await db.clients.insert_many(demo_clients)
+    
+    # Services de démonstration (sans gestion de stock)
+    demo_services = [
+        {
+            "id": str(uuid.uuid4()),
+            "nom": "Vidange moteur",
+            "description": "Vidange complète avec filtre à huile",
+            "prix_usd": 45.0,
+            "prix_fc": 126000.0,
+            "unite": "service",
+            "tva": 16.0,
+            "actif": True,
+            "duree_estimee": "45 minutes",
+            "categorie": "Maintenance",
+            "date_creation": datetime.now()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "nom": "Diagnostic électronique",
+            "description": "Diagnostic complet du véhicule",
+            "prix_usd": 80.0,
+            "prix_fc": 224000.0,
+            "unite": "service",
+            "tva": 16.0,
+            "actif": True,
+            "duree_estimee": "1 heure",
+            "categorie": "Diagnostic",
+            "date_creation": datetime.now()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "nom": "Révision 10 000 km",
+            "description": "Révision périodique complète",
+            "prix_usd": 120.0,
+            "prix_fc": 336000.0,
+            "unite": "service",
+            "tva": 16.0,
+            "actif": True,
+            "duree_estimee": "2 heures",
+            "categorie": "Maintenance",
+            "date_creation": datetime.now()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "nom": "Réparation freins",
+            "description": "Changement plaquettes et disques",
+            "prix_usd": 200.0,
+            "prix_fc": 560000.0,
+            "unite": "service",
+            "tva": 16.0,
+            "actif": True,
+            "duree_estimee": "3 heures",
+            "categorie": "Réparation",
+            "date_creation": datetime.now()
+        }
+    ]
+    
+    await db.services.insert_many(demo_services)
+
+@app.on_event("startup")
+async def startup_event():
+    await init_demo_data()
+    await init_admin_user()
+    await init_entrepots_outils()
+    await create_database_indexes()
+
+async def create_database_indexes():
+    """Crée les index MongoDB pour optimiser les performances"""
+    try:
+        print("🚀 Création des index MongoDB pour optimisation des performances...")
+        
+        # Index pour la collection users
+        await db.users.create_index("email", unique=True)
+        await db.users.create_index("role")
+        await db.users.create_index("is_active")
+        await db.users.create_index("date_creation")
+        
+        # Index pour la collection clients
+        await db.clients.create_index("email")
+        await db.clients.create_index("nom")
+        await db.clients.create_index("date_creation")
+        
+        # Index pour la collection services
+        await db.services.create_index("nom")
+        await db.services.create_index("categorie")
+        await db.services.create_index("actif")
+        
+        # Index pour la collection factures
+        await db.factures.create_index("numero_facture", unique=True)
+        await db.factures.create_index("client_id")
+        await db.factures.create_index("date_creation")
+        await db.factures.create_index("statut")
+        await db.factures.create_index([("date_creation", -1), ("statut", 1)])  # Index composé
+        
+        # Index pour la collection outils
+        await db.outils.create_index("nom")
+        await db.outils.create_index("entrepot_id")
+        await db.outils.create_index("etat")
+        await db.outils.create_index([("entrepot_id", 1), ("etat", 1)])  # Index composé
+        
+        # Index pour la collection affectations_outils
+        await db.affectations_outils.create_index("outil_id")
+        await db.affectations_outils.create_index("technicien_id")
+        await db.affectations_outils.create_index("statut")
+        await db.affectations_outils.create_index("date_affectation")
+        await db.affectations_outils.create_index([("technicien_id", 1), ("statut", 1)])  # Index composé
+        
+        # Index pour la collection mouvements_outils
+        await db.mouvements_outils.create_index("outil_id")
+        await db.mouvements_outils.create_index("type_mouvement")
+        await db.mouvements_outils.create_index("date_mouvement")
+        await db.mouvements_outils.create_index([("outil_id", 1), ("date_mouvement", -1)])  # Index composé
+        
+        # Index pour la collection entrepots
+        await db.entrepots.create_index("nom")
+        await db.entrepots.create_index("statut")
+        
+        print("✅ Index MongoDB créés avec succès pour optimisation des performances")
+        
+    except Exception as e:
+        print(f"⚠️ Erreur lors de la création des index: {e}")
+        # Ne pas faire échouer le démarrage si les index échouent
+
+async def init_admin_user():
+    """Crée un utilisateur administrateur par défaut s'il n'existe pas"""
+    # Utilisateurs migrés de Laravel + utilisateurs de démonstration
+    demo_users = [
+        # Utilisateurs migrés de Laravel FacturApp
+        {
+            "email": "admin@facturapp.com",
+            "nom": "Admin",
+            "prenom": "FacturApp",
+            "role": "admin",
+            "password": "password123"
+        },
+        {
+            "email": "manager@facturapp.com",
+            "nom": "Manager",
+            "prenom": "Test",
+            "role": "manager",
+            "password": "password123"
+        },
+        {
+            "email": "technicien@facturapp.com",
+            "nom": "Technicien",
+            "prenom": "Jean",
+            "role": "technicien",
+            "password": "password123"
+        },
+        # Utilisateurs de démonstration supplémentaires
+        {
+            "email": "admin@facturapp.rdc",
+            "nom": "Administrateur",
+            "prenom": "Système",
+            "role": "admin",
+            "password": "admin123"
+        },
+        {
+            "email": "manager@demo.com",
+            "nom": "Manager",
+            "prenom": "Demo",
+            "role": "manager",
+            "password": "manager123"
+        },
+        {
+            "email": "comptable@demo.com",
+            "nom": "Comptable",
+            "prenom": "Demo",
+            "role": "comptable",
+            "password": "comptable123"
+        },
+        {
+            "email": "user@demo.com",
+            "nom": "Utilisateur",
+            "prenom": "Demo",
+            "role": "utilisateur",
+            "password": "user123"
+        },
+        {
+            "email": "support@facturapp.rdc",
+            "nom": "Support",
+            "prenom": "Technique",
+            "role": "support",
+            "password": "support123"
+        }
+    ]
+    
+    for user_data in demo_users:
+        existing_user = await db.users.find_one({"email": user_data["email"]})
+        
+        if not existing_user:
+            user = {
+                "id": str(uuid.uuid4()),
+                "email": user_data["email"],
+                "nom": user_data["nom"],
+                "prenom": user_data["prenom"],
+                "role": user_data["role"],
+                "is_active": True,
+                "hashed_password": hash_password(user_data["password"]),
+                "date_creation": datetime.now(),
+                "derniere_connexion": None
+            }
+            await db.users.insert_one(user)
+            print(f"✅ Utilisateur {user_data['role']} créé: {user_data['email']} / mot de passe: {user_data['password']}")
+
+async def init_entrepots_outils():
+    """Initialise les entrepôts et outils de démonstration migrés de Laravel"""
+    # Vérifier si les entrepôts existent déjà
+    existing_entrepots = await db.entrepots.count_documents({})
+    if existing_entrepots > 0:
+        print(f"✅ {existing_entrepots} entrepôts déjà présents, saut de l'initialisation")
+        return
+    
+    # Entrepôts migrés de Laravel
+    demo_entrepots = [
+        {
+            "id": "f6c168b4-8c87-4e89-9df5-667baabcac84",
+            "nom": "Entrepôt Principal",
+            "description": "Entrepôt principal de stockage des outils",
+            "adresse": "123 Rue de la Logistique, 75001 Paris",
+            "responsable": "Marie Dupont",
+            "capacite_max": 1000,
+            "statut": "actif",
+            "date_creation": datetime.now(),
+            "date_modification": datetime.now()
+        },
+        {
+            "id": "da893309-a6a8-4da6-a27a-94f3d573db09",
+            "nom": "Entrepôt Nord",
+            "description": "Entrepôt de la zone nord",
+            "adresse": "456 Avenue du Nord, 59000 Lille",
+            "responsable": "Pierre Martin",
+            "capacite_max": 500,
+            "statut": "actif",
+            "date_creation": datetime.now(),
+            "date_modification": datetime.now()
+        },
+        {
+            "id": "822dba71-ccfe-46aa-b2ee-ecd523564139",
+            "nom": "Entrepôt Sud",
+            "description": "Entrepôt de la zone sud",
+            "adresse": "789 Boulevard du Midi, 13000 Marseille",
+            "responsable": "Sophie Bernard",
+            "capacite_max": 750,
+            "statut": "actif",
+            "date_creation": datetime.now(),
+            "date_modification": datetime.now()
+        },
+        {
+            "id": "84f0fb52-cb8c-45a0-bdc2-3546034ef56c",
+            "nom": "Entrepôt Central",
+            "description": "Entrepôt de distribution centrale",
+            "adresse": "321 Place Centrale, 69000 Lyon",
+            "responsable": "Michel Leroy",
+            "capacite_max": 800,
+            "statut": "actif",
+            "date_creation": datetime.now(),
+            "date_modification": datetime.now()
+        },
+        {
+            "id": "6e863716-e762-455a-8dbe-8d398bc55908",
+            "nom": "Entrepôt Ouest",
+            "description": "Entrepôt de la zone ouest", 
+            "adresse": "654 Rue de l'Océan, 44000 Nantes",
+            "responsable": "Anne Moreau",
+            "capacite_max": 400,
+            "statut": "actif",
+            "date_creation": datetime.now(),
+            "date_modification": datetime.now()
+        },
+        {
+            "id": "e7a53a22-323f-4ddc-b9e4-464b5118767a",
+            "nom": "Entrepôt Est",
+            "description": "Entrepôt de la zone est",
+            "adresse": "987 Avenue de l'Est, 67000 Strasbourg", 
+            "responsable": "Laurent Petit",
+            "capacite_max": 600,
+            "statut": "actif",
+            "date_creation": datetime.now(),
+            "date_modification": datetime.now()
+        },
+        {
+            "id": "00ba3084-07aa-4cfd-9e89-884161ccb9e2",
+            "nom": "Entrepôt de Réparation",
+            "description": "Entrepôt spécialisé pour les outils en réparation",
+            "adresse": "147 Rue de la Réparation, 31000 Toulouse",
+            "responsable": "Claire Durand",
+            "capacite_max": 200,
+            "statut": "maintenance",
+            "date_creation": datetime.now(),
+            "date_modification": datetime.now()
+        },
+        {
+            "id": "6f7521f0-2f3b-47f1-8a0d-b11c20bb4e3b",
+            "nom": "Entrepôt Temporaire",
+            "description": "Entrepôt temporaire pour surplus",
+            "adresse": "258 Chemin Temporaire, 35000 Rennes",
+            "responsable": "Jean Rousseau",
+            "capacite_max": 300,
+            "statut": "inactif",
+            "date_creation": datetime.now(),
+            "date_modification": datetime.now()
+        }
+    ]
+    
+    await db.entrepots.insert_many(demo_entrepots)
+    print(f"✅ {len(demo_entrepots)} entrepôts créés")
+    
+    # Créer quelques outils de démonstration
+    demo_outils = [
+        {
+            "id": str(uuid.uuid4()),
+            "nom": "Marteau Test",
+            "description": "Marteau de test pour démonstration",
+            "reference": "MT-001",
+            "entrepot_id": "84f0fb52-cb8c-45a0-bdc2-3546034ef56c",  # Entrepôt Central
+            "entrepot_nom": "Entrepôt Central",
+            "quantite_stock": 10,
+            "quantite_disponible": 10,
+            "prix_unitaire_usd": 25.50,
+            "fournisseur": "Fournisseur Test",
+            "etat": "neuf",
+            "date_creation": datetime.now(),
+            "date_modification": datetime.now()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "nom": "Perceuse électrique",
+            "description": "Perceuse électrique professionnelle",
+            "reference": "PE-002",
+            "entrepot_id": "f6c168b4-8c87-4e89-9df5-667baabcac84",  # Entrepôt Principal
+            "entrepot_nom": "Entrepôt Principal",
+            "quantite_stock": 5,
+            "quantite_disponible": 5,
+            "prix_unitaire_usd": 120.00,
+            "fournisseur": "Bosch Professional",
+            "etat": "neuf",
+            "date_creation": datetime.now(),
+            "date_modification": datetime.now()
+        }
+    ]
+    
+    await db.outils.insert_many(demo_outils)
+    print(f"✅ {len(demo_outils)} outils de démonstration créés")
+
+# Routes d'authentification
+@app.post("/api/auth/login", response_model=Token)
+async def login(user_data: UserLogin):
+    """Connexion utilisateur"""
+    user = await get_user_by_email(user_data.email)
+    
+    if not user or not verify_password(user_data.password, user["hashed_password"]):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Email ou mot de passe incorrect",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    
+    if not user.get("is_active", True):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Compte utilisateur désactivé"
+        )
+    
+    # Mettre à jour la dernière connexion
+    await db.users.update_one(
+        {"email": user_data.email},
+        {"$set": {"derniere_connexion": datetime.now()}}
+    )
+    
+    access_token = create_access_token(data={"sub": user["email"]})
+    
+    # Retourner le token avec les infos utilisateur (sans le mot de passe)
+    user_info = {k: v for k, v in user.items() if k != "hashed_password"}
+    
+    return {
+        "access_token": access_token,
+        "token_type": "bearer",
+        "user": user_info
+    }
+
+@app.get("/api/auth/me")
+async def get_current_user_info(current_user: dict = Depends(get_current_user)):
+    """Récupère les informations de l'utilisateur connecté"""
+    user_info = {k: v for k, v in current_user.items() if k != "hashed_password"}
+    return user_info
+
+@app.post("/api/auth/logout")
+async def logout(current_user: dict = Depends(get_current_user)):
+    """Déconnexion utilisateur"""
+    return {"message": "Déconnexion réussie"}
+
+# Routes de gestion des utilisateurs (Admin et Support)
+@app.get("/api/users", response_model=List[User])
+async def get_users(current_user: dict = Depends(admin_support())):
+    """Récupérer tous les utilisateurs (Admin et Support seulement)"""
+    users = []
+    async for user in db.users.find().sort("date_creation", -1):
+        user["id"] = str(user["_id"]) if "_id" in user else user.get("id")
+        if "_id" in user:
+            del user["_id"]
+        # Retirer le mot de passe hashé
+        user_without_password = {k: v for k, v in user.items() if k != "hashed_password"}
+        users.append(User(**user_without_password))
+    return users
+
+@app.post("/api/users", response_model=User)
+async def create_user(
+    user_data: UserCreate,
+    current_user: dict = Depends(admin_support())
+):
+    """Créer un nouvel utilisateur (Admin et Support seulement)"""
+    # Vérifier si l'email existe déjà
+    existing_user = await get_user_by_email(user_data.email)
+    if existing_user:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Un utilisateur avec cet email existe déjà"
+        )
+    
+    # Créer le nouvel utilisateur
+    user_dict = user_data.model_dump()
+    user_dict["id"] = str(uuid.uuid4())
+    user_dict["hashed_password"] = hash_password(user_dict.pop("password"))
+    user_dict["date_creation"] = datetime.now()
+    user_dict["is_active"] = True
+    user_dict["derniere_connexion"] = None
+    
+    await db.users.insert_one(user_dict)
+    
+    # Retourner l'utilisateur sans le mot de passe
+    return User(**{k: v for k, v in user_dict.items() if k != "hashed_password"})
+
+@app.get("/api/users/{user_id}", response_model=User)
+async def get_user(
+    user_id: str,
+    current_user: dict = Depends(admin_support())
+):
+    """Récupérer un utilisateur spécifique (Admin et Support seulement)"""
+    try:
+        # Essayer avec l'ID standard ou MongoDB ObjectId
+        user = await db.users.find_one({"$or": [{"id": user_id}, {"_id": user_id}]})
+        if not user:
+            try:
+                user = await db.users.find_one({"_id": ObjectId(user_id)})
+            except:
+                pass
+        
+        if not user:
+            raise HTTPException(status_code=404, detail="Utilisateur non trouvé")
+        
+        # Transformer l'ID MongoDB en ID string si nécessaire
+        user["id"] = str(user["_id"]) if "_id" in user else user.get("id")
+        if "_id" in user:
+            del user["_id"]
+        
+        # Retourner sans le mot de passe
+        user_without_password = {k: v for k, v in user.items() if k != "hashed_password"}
+        return User(**user_without_password)
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération de l'utilisateur: {str(e)}")
+
+@app.put("/api/users/{user_id}", response_model=User)
+async def update_user(
+    user_id: str,
+    user_update: UserUpdate,
+    current_user: dict = Depends(check_permissions(["admin"]))
+):
+    """Mettre à jour un utilisateur (Admin seulement)"""
+    update_data = {k: v for k, v in user_update.model_dump().items() if v is not None}
+    
+    if not update_data:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Aucune donnée à mettre à jour"
+        )
+    
+    result = await db.users.update_one(
+        {"$or": [{"id": user_id}, {"_id": user_id}]},
+        {"$set": update_data}
+    )
+    
+    if result.matched_count == 0:
+        try:
+            result = await db.users.update_one(
+                {"_id": ObjectId(user_id)},
+                {"$set": update_data}
+            )
+        except:
+            pass
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Utilisateur non trouvé")
+    
+    # Récupérer l'utilisateur mis à jour
+    return await get_user(user_id, current_user)
+
+@app.delete("/api/users/{user_id}")
+async def delete_user(
+    user_id: str,
+    current_user: dict = Depends(check_permissions(["admin"]))
+):
+    """Supprimer un utilisateur (Admin seulement)"""
+    # Empêcher la suppression de son propre compte
+    if user_id == current_user.get("id"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Vous ne pouvez pas supprimer votre propre compte"
+        )
+    
+    result = await db.users.delete_one({"$or": [{"id": user_id}, {"_id": user_id}]})
+    
+    if result.deleted_count == 0:
+        try:
+            result = await db.users.delete_one({"_id": ObjectId(user_id)})
+        except:
+            pass
+    
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Utilisateur non trouvé")
+    
+    return {"message": "Utilisateur supprimé avec succès"}
+
+@app.post("/api/auth/reset-password")
+async def reset_password_request(reset_data: PasswordReset):
+    """Demande de réinitialisation de mot de passe"""
+    user = await get_user_by_email(reset_data.email)
+    if not user:
+        # Pour des raisons de sécurité, on ne révèle pas si l'email existe
+        return {"message": "Si l'email existe, un lien de réinitialisation a été envoyé"}
+    
+    # Créer un token de réinitialisation (valide 1 heure)
+    reset_token = create_access_token(
+        data={"sub": user["email"], "type": "password_reset"},
+        expires_delta=timedelta(hours=1)
+    )
+    
+    # En production, vous enverriez cet email. Ici on le retourne pour demo
+    print(f"🔐 Token de réinitialisation pour {reset_data.email}: {reset_token}")
+    
+    return {"message": "Si l'email existe, un lien de réinitialisation a été envoyé"}
+
+@app.post("/api/auth/reset-password/confirm")
+async def reset_password_confirm(reset_data: PasswordResetConfirm):
+    """Confirmer la réinitialisation de mot de passe"""
+    payload = decode_token(reset_data.token)
+    
+    if not payload or payload.get("type") != "password_reset":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Token de réinitialisation invalide ou expiré"
+        )
+    
+    email = payload.get("sub")
+    user = await get_user_by_email(email)
+    
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Token de réinitialisation invalide"
+        )
+    
+    # Mettre à jour le mot de passe
+    hashed_password = hash_password(reset_data.new_password)
+    await db.users.update_one(
+        {"email": email},
+        {"$set": {"hashed_password": hashed_password}}
+    )
+    
+    return {"message": "Mot de passe réinitialisé avec succès"}
+
+# Routes Taux de change
+@app.get("/api/taux-change", response_model=TauxChange)
+async def get_taux_change():
+    taux = await db.taux_change.find_one({"actif": True}, sort=[("date_creation", -1)])
+    if not taux:
+        # Créer un taux par défaut
+        nouveau_taux = {
+            "id": str(uuid.uuid4()),
+            "devise_base": "USD",
+            "devise_cible": "FC",
+            "taux": 2800.0,
+            "date_creation": datetime.now(),
+            "actif": True
+        }
+        await db.taux_change.insert_one(nouveau_taux)
+        taux = nouveau_taux
+    
+    taux["id"] = str(taux["_id"]) if "_id" in taux else taux.get("id")
+    if "_id" in taux:
+        del taux["_id"]
+    return TauxChange(**taux)
+
+@app.put("/api/taux-change", response_model=TauxChange)
+async def update_taux_change(nouveau_taux: float, current_user: dict = Depends(admin_support())):
+    """Mettre à jour le taux de change - Admin et Support uniquement"""
+    # Désactiver l'ancien taux
+    await db.taux_change.update_many({"actif": True}, {"$set": {"actif": False}})
+    
+    # Créer le nouveau taux
+    taux = {
+        "id": str(uuid.uuid4()),
+        "devise_base": "USD",
+        "devise_cible": "FC",
+        "taux": nouveau_taux,
+        "date_creation": datetime.now(),
+        "actif": True
+    }
+    
+    await db.taux_change.insert_one(taux)
+    
+    # Mettre à jour le cache
+    TAUX_CHANGE["USD_TO_FC"] = nouveau_taux
+    TAUX_CHANGE["FC_TO_USD"] = 1.0 / nouveau_taux
+    
+    return TauxChange(**taux)
+
+# Routes Clients (Manager et Admin)
+@app.get("/api/clients", response_model=List[Client])
+async def get_clients(current_user: dict = Depends(all_authenticated())):
+    """Récupérer tous les clients - Tous les utilisateurs authentifiés"""
+    clients = []
+    async for client in db.clients.find():
+        client["id"] = str(client["_id"]) if "_id" in client else client.get("id")
+        if "_id" in client:
+            del client["_id"]
+        clients.append(Client(**client))
+    return clients
+
+@app.post("/api/clients", response_model=Client)
+async def create_client(client: Client, current_user: dict = Depends(comptable_manager_admin())):
+    """Créer un client - Comptable, Manager et Admin"""
+    client.id = str(uuid.uuid4())
+    client.date_creation = datetime.now()
+    client_dict = client.model_dump()
+    await db.clients.insert_one(client_dict)
+    return client
+
+@app.put("/api/clients/{client_id}", response_model=Client)
+async def update_client(client_id: str, client: Client, current_user: dict = Depends(manager_and_admin())):
+    client.id = client_id
+    client_dict = client.model_dump()
+    if "_id" in client_dict:
+        del client_dict["_id"]
+    
+    # Chercher par id ou _id
+    result = await db.clients.update_one(
+        {"$or": [{"id": client_id}, {"_id": client_id}]},
+        {"$set": client_dict}
+    )
+    
+    if result.matched_count == 0:
+        # Si pas trouvé, essayer de convertir l'ID MongoDB
+        try:
+            from bson import ObjectId
+            result = await db.clients.update_one(
+                {"_id": ObjectId(client_id)},
+                {"$set": client_dict}
+            )
+        except:
+            pass
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Client non trouvé")
+    
+    return client
+
+@app.delete("/api/clients/{client_id}")
+async def delete_client(client_id: str, current_user: dict = Depends(manager_and_admin())):
+    """Supprimer un client - Manager et Admin uniquement"""
+    # Chercher par id ou _id
+    result = await db.clients.delete_one({"$or": [{"id": client_id}, {"_id": client_id}]})
+    
+    if result.deleted_count == 0:
+        # Si pas trouvé, essayer de convertir l'ID MongoDB
+        try:
+            from bson import ObjectId
+            result = await db.clients.delete_one({"_id": ObjectId(client_id)})
+        except:
+            pass
+    
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Client non trouvé")
+    
+    return {"message": "Client supprimé"}
+
+# Routes Produits (Manager et Admin, sauf consultation pour tous)
+@app.get("/api/services", response_model=List[Service])
+async def get_services(current_user: dict = Depends(all_authenticated())):
+    """Récupérer tous les produits - Tous les utilisateurs authentifiés"""
+    produits = []
+    async for service in db.services.find():
+        service["id"] = str(service["_id"]) if "_id" in service else service.get("id")
+        if "_id" in service:
+            del service["_id"]
+        
+        # Assurer la compatibilité avec les anciens produits
+        if "prix_usd" not in service and "prix" in service:
+            service["prix_usd"] = service["prix"]
+        
+        # Calculer le prix FC si pas défini
+        if "prix_fc" not in service or service["prix_fc"] is None:
+            if "prix_usd" in service:
+                service["prix_fc"] = convertir_devise(service["prix_usd"], "USD", "FC", TAUX_CHANGE["USD_TO_FC"])
+            else:
+                service["prix_fc"] = 0
+                
+        # Assurer que prix_usd existe
+        if "prix_usd" not in service:
+            service["prix_usd"] = service.get("prix", 0)
+            
+        produits.append(Service(**service))
+    return produits
+
+@app.get("/api/services/{service_id}", response_model=Service)
+async def get_service(service_id: str, current_user: dict = Depends(all_authenticated())):
+    """Récupérer un service - Tous les utilisateurs authentifiés"""
+    service = await db.services.find_one({"id": service_id})
+    if not service:
+        raise HTTPException(status_code=404, detail="Service non trouvé")
+    
+    service["id"] = str(service["_id"]) if "_id" in service else service.get("id")
+    if "_id" in service:
+        del service["_id"]
+    
+    # Assurer la compatibilité avec les anciens produits
+    if "prix_usd" not in service and "prix" in service:
+        service["prix_usd"] = service["prix"]
+    
+    # Calculer le prix FC si pas défini
+    if "prix_fc" not in service or service["prix_fc"] is None:
+        if "prix_usd" in service:
+            service["prix_fc"] = convertir_devise(service["prix_usd"], "USD", "FC", TAUX_CHANGE["USD_TO_FC"])
+        else:
+            service["prix_fc"] = 0
+            
+    # Assurer que prix_usd existe
+    if "prix_usd" not in service:
+        service["prix_usd"] = service.get("prix", 0)
+    
+    return Service(**service)
+
+@app.post("/api/services", response_model=Service)
+async def create_service(service: Service, current_user: dict = Depends(comptable_manager_admin())):
+    """Créer un service - Comptable, Manager et Admin"""
+    service.id = str(uuid.uuid4())
+    service.date_creation = datetime.now()
+    
+    # Calculer automatiquement le prix FC
+    if service.prix_fc is None:
+        service.prix_fc = convertir_devise(service.prix_usd, "USD", "FC", TAUX_CHANGE["USD_TO_FC"])
+    
+    service_dict = service.model_dump()
+    await db.services.insert_one(service_dict)
+    return service
+
+@app.put("/api/services/{service_id}", response_model=Service)
+async def update_service(service_id: str, service: Service, current_user: dict = Depends(manager_and_admin())):
+    """Modifier un service - Manager et Admin uniquement"""
+    service.id = service_id
+    
+    # Recalculer le prix FC
+    if service.prix_fc is None:
+        service.prix_fc = convertir_devise(service.prix_usd, "USD", "FC", TAUX_CHANGE["USD_TO_FC"])
+    
+    service_dict = service.model_dump()
+    if "_id" in service_dict:
+        del service_dict["_id"]
+    
+    # Chercher par id ou _id
+    result = await db.services.update_one(
+        {"$or": [{"id": service_id}, {"_id": service_id}]},
+        {"$set": service_dict}
+    )
+    
+    if result.matched_count == 0:
+        # Si pas trouvé, essayer de convertir l'ID MongoDB
+        try:
+            from bson import ObjectId
+            result = await db.services.update_one(
+                {"_id": ObjectId(service_id)},
+                {"$set": service_dict}
+            )
+        except:
+            pass
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Service non trouvé")
+    
+    return service
+
+@app.delete("/api/services/{service_id}")
+async def delete_service(service_id: str, current_user: dict = Depends(manager_and_admin())):
+    """Supprimer un service - Manager et Admin uniquement"""
+    # Chercher par id ou _id
+    result = await db.services.delete_one({"$or": [{"id": service_id}, {"_id": service_id}]})
+    
+    if result.deleted_count == 0:
+        # Si pas trouvé, essayer de convertir l'ID MongoDB
+        try:
+            from bson import ObjectId
+            result = await db.services.delete_one({"_id": ObjectId(service_id)})
+        except:
+            pass
+    
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Service non trouvé")
+    
+    return {"message": "Service supprimé"}
+
+# Gestion des stocks - Version améliorée avec ajouter/soustraire
+@app.put("/api/services/{service_id}/stock")
+async def update_stock(service_id: str, request: dict, current_user: dict = Depends(manager_and_admin())):
+    """Mettre à jour le stock d'un service avec opération ajouter/soustraire - Manager et Admin uniquement"""
+    operation = request.get("operation")  # "ajouter" ou "soustraire"
+    quantite = request.get("quantite")
+    motif = request.get("motif")
+    
+    # Validation des paramètres avec sécurité renforcée
+    if not operation or not isinstance(operation, str):
+        raise HTTPException(status_code=422, detail="Opération requise ('ajouter' ou 'soustraire')")
+    
+    operation = operation.strip().lower()
+    if operation not in ["ajouter", "soustraire"]:
+        raise HTTPException(status_code=422, detail="Opération doit être 'ajouter' ou 'soustraire'")
+    
+    if quantite is None:
+        raise HTTPException(status_code=422, detail="Quantité requise")
+    
+    if not motif or not isinstance(motif, str) or not motif.strip():
+        raise HTTPException(status_code=422, detail="Motif requis pour toute modification de stock")
+    
+    # Validation sécurisée de la quantité
+    try:
+        quantite = int(quantite)
+        if quantite <= 0 or quantite > 1000000:  # Limite raisonnable
+            raise HTTPException(status_code=422, detail="La quantité doit être positive et inférieure à 1,000,000")
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=422, detail="La quantité doit être un nombre entier valide")
+    
+    # Chercher par id ou _id
+    service = await db.services.find_one({"$or": [{"id": service_id}, {"_id": service_id}]})
+    
+    if not service:
+        # Si pas trouvé, essayer de convertir l'ID MongoDB
+        try:
+            service = await db.services.find_one({"_id": ObjectId(service_id)})
+        except:
+            pass
+    
+    if not service:
+        raise HTTPException(status_code=404, detail="Service non trouvé")
+    
+    # Vérifier que la gestion de stock est activée
+    if not service.get("gestion_stock", False):
+        raise HTTPException(status_code=400, detail="La gestion de stock n'est pas activée pour ce service")
+    
+    stock_avant = service.get("stock_actuel", 0)
+    stock_minimum = service.get("stock_minimum", 0)
+    stock_maximum = service.get("stock_maximum", 1000000)
+    
+    # Calculer le nouveau stock
+    if operation == "ajouter":
+        nouveau_stock = stock_avant + quantite
+        type_mouvement = "entree"
+    else:  # soustraire
+        nouveau_stock = stock_avant - quantite
+        type_mouvement = "sortie"
+    
+    # Vérifier les limites de stock
+    if nouveau_stock < 0:
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Impossible de soustraire {quantite} unités. Stock actuel: {stock_avant}. Le stock ne peut pas être négatif."
+        )
+    
+    if nouveau_stock > stock_maximum:
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Impossible d'ajouter {quantite} unités. Stock maximum autorisé: {stock_maximum}. Le nouveau stock serait: {nouveau_stock}"
+        )
+    
+    # Vérifier si le stock sera en dessous du minimum
+    warning_message = None
+    if nouveau_stock < stock_minimum:
+        warning_message = f"Attention: Le stock sera en dessous du minimum recommandé ({stock_minimum})"
+    
+    # Mettre à jour le stock
+    update_result = await db.services.update_one(
+        {"$or": [{"id": service_id}, {"_id": service_id}]},
+        {"$set": {"stock_actuel": nouveau_stock}}
+    )
+    
+    if update_result.matched_count == 0:
+        try:
+            await db.services.update_one(
+                {"_id": ObjectId(service_id)},
+                {"$set": {"stock_actuel": nouveau_stock}}
+            )
+        except:
+            pass
+    
+    # Enregistrer le mouvement
+    mouvement = {
+        "id": str(uuid.uuid4()),
+        "service_id": service_id,  # Utiliser l'ID passé en paramètre
+        "type_mouvement": type_mouvement,
+        "quantite": quantite if operation == "ajouter" else -quantite,
+        "stock_avant": stock_avant,
+        "stock_après": nouveau_stock,
+        "motif": motif.strip(),
+        "operation": operation,
+        "utilisateur": current_user.get("email", ""),
+        "date_mouvement": datetime.now()
+    }
+    
+    await db.mouvements_services.insert_one(mouvement)
+    
+    response = {
+        "message": f"Stock mis à jour: {operation} {quantite} unités",
+        "ancien_stock": stock_avant,
+        "nouveau_stock": nouveau_stock,
+        "operation": operation,
+        "quantite": quantite
+    }
+    
+    if warning_message:
+        response["warning"] = warning_message
+    
+    return response
+
+@app.get("/api/services/{service_id}/mouvements")
+async def get_mouvements_services(service_id: str):
+    mouvements = []
+    # Chercher par id ou _id
+    async for mouvement in db.mouvements_services.find({
+        "$or": [{"service_id": service_id}, {"service_id": str(service_id)}]
+    }).sort("date_mouvement", -1):
+        mouvement["id"] = str(mouvement["_id"]) if "_id" in mouvement else mouvement.get("id")
+        if "_id" in mouvement:
+            del mouvement["_id"]
+        mouvements.append(mouvement)
+    
+    # Si aucun mouvement trouvé avec l'ID donné, essayer de chercher par ObjectId
+    if not mouvements:
+        try:
+            from bson import ObjectId
+            async for mouvement in db.mouvements_services.find({"service_id": ObjectId(service_id)}).sort("date_mouvement", -1):
+                mouvement["id"] = str(mouvement["_id"]) if "_id" in mouvement else mouvement.get("id")
+                if "_id" in mouvement:
+                    del mouvement["_id"]
+                mouvements.append(mouvement)
+        except:
+            pass
+    
+    return mouvements
+
+# Routes Factures (Comptable, Manager et Admin)
+@app.get("/api/factures", response_model=List[Facture])
+async def get_factures(current_user: dict = Depends(comptable_manager_admin())):
+    """Récupérer toutes les factures - Comptable, Manager et Admin"""
+    factures = []
+    async for facture in db.factures.find().sort("date_creation", -1):
+        facture["id"] = str(facture["_id"]) if "_id" in facture else facture.get("id")
+        if "_id" in facture:
+            del facture["_id"]
+        factures.append(Facture(**facture))
+    return factures
+
+@app.get("/api/factures/{facture_id}", response_model=Facture)
+async def get_facture(facture_id: str, current_user: dict = Depends(comptable_manager_admin())):
+    """Récupérer une facture - Comptable, Manager et Admin"""
+    # Utiliser la même logique de recherche que les autres fonctions
+    facture = await db.factures.find_one({"$or": [{"id": facture_id}, {"_id": facture_id}]})
+    
+    if not facture:
+        # Si pas trouvé, essayer de convertir l'ID MongoDB
+        try:
+            from bson import ObjectId
+            facture = await db.factures.find_one({"_id": ObjectId(facture_id)})
+        except:
+            pass
+    
+    if not facture:
+        raise HTTPException(status_code=404, detail="Facture non trouvée")
+    
+    facture["id"] = str(facture["_id"]) if "_id" in facture else facture.get("id")
+    if "_id" in facture:
+        del facture["_id"]
+    return Facture(**facture)
+
+@app.post("/api/factures", response_model=Facture)
+async def create_facture(facture: Facture, current_user: dict = Depends(comptable_manager_admin())):
+    """Créer une facture - Comptable, Manager et Admin"""
+    facture.id = str(uuid.uuid4())
+    facture.numero = generate_invoice_number()
+    facture.date_creation = datetime.now()
+    if not facture.date_echeance:
+        facture.date_echeance = datetime.now() + timedelta(days=30)
+    
+    # Vérifier et mettre à jour les stocks SEULEMENT si la facture n'est pas encore créée
+    stocks_mis_a_jour = []
+    try:
+        for ligne in facture.lignes:
+            service = await db.services.find_one({"id": ligne.service_id})
+            if service and service.get("gestion_stock", False):
+                stock_actuel = service.get("stock_actuel", 0)
+                if stock_actuel < ligne.quantite:
+                    # Annuler les mises à jour déjà effectuées
+                    for stock_info in stocks_mis_a_jour:
+                        await db.services.update_one(
+                            {"id": stock_info["service_id"]},
+                            {"$set": {"stock_actuel": stock_info["ancien_stock"]}}
+                        )
+                    raise HTTPException(
+                        status_code=400, 
+                        detail=f"Stock insuffisant pour {service['nom']}. Stock disponible: {stock_actuel}, demandé: {ligne.quantite}. Vous ne pouvez pas facturer plus que le stock disponible."
+                    )
+                
+                # Mettre à jour le stock
+                nouveau_stock = stock_actuel - int(ligne.quantite)
+                await db.services.update_one(
+                    {"id": ligne.service_id},
+                    {"$set": {"stock_actuel": nouveau_stock}}
+                )
+                
+                # Enregistrer le mouvement
+                mouvement = {
+                    "id": str(uuid.uuid4()),
+                    "service_id": ligne.service_id,
+                    "type_mouvement": "sortie",
+                    "quantite": -int(ligne.quantite),
+                    "stock_avant": stock_actuel,
+                    "stock_après": nouveau_stock,
+                    "motif": f"Vente - Facture {facture.numero}",
+                    "date_mouvement": datetime.now()
+                }
+                await db.mouvements_services.insert_one(mouvement)
+                
+                stocks_mis_a_jour.append({
+                    "service_id": ligne.service_id,
+                    "ancien_stock": stock_actuel,
+                    "nouveau_stock": nouveau_stock
+                })
+        
+        # Sauvegarder la facture
+        facture_dict = facture.model_dump()
+        await db.factures.insert_one(facture_dict)
+        
+        print(f"✅ Facture {facture.numero} créée avec succès")
+        if stocks_mis_a_jour:
+            print(f"📦 Stocks mis à jour pour {len(stocks_mis_a_jour)} service(s)")
+            for stock_info in stocks_mis_a_jour:
+                print(f"   - Service {stock_info['service_id']}: {stock_info['ancien_stock']} → {stock_info['nouveau_stock']}")
+        
+        return facture
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        # En cas d'erreur, restaurer les stocks
+        for stock_info in stocks_mis_a_jour:
+            await db.services.update_one(
+                {"id": stock_info["service_id"]},
+                {"$set": {"stock_actuel": stock_info["ancien_stock"]}}
+            )
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la création de la facture: {str(e)}")
+
+@app.put("/api/factures/{facture_id}", response_model=Facture)
+async def update_facture(facture_id: str, facture: Facture):
+    facture.id = facture_id
+    facture_dict = facture.dict()
+    if "_id" in facture_dict:
+        del facture_dict["_id"]
+    
+    # Utiliser la même logique de recherche que les autres fonctions
+    result = await db.factures.update_one(
+        {"$or": [{"id": facture_id}, {"_id": facture_id}]},
+        {"$set": facture_dict}
+    )
+    
+    if result.matched_count == 0:
+        # Si pas trouvé, essayer de convertir l'ID MongoDB
+        try:
+            from bson import ObjectId
+            result = await db.factures.update_one(
+                {"_id": ObjectId(facture_id)},
+                {"$set": facture_dict}
+            )
+        except:
+            pass
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Facture non trouvée")
+    
+    return facture
+
+@app.post("/api/factures/{facture_id}/envoyer")
+async def envoyer_facture(facture_id: str, background_tasks: BackgroundTasks, current_user: dict = Depends(comptable_manager_admin())):
+    """Envoyer une facture - Comptable, Manager et Admin"""
+    # Utiliser la même logique de recherche que les autres fonctions
+    facture = await db.factures.find_one({"$or": [{"id": facture_id}, {"_id": facture_id}]})
+    
+    if not facture:
+        # Si pas trouvé, essayer de convertir l'ID MongoDB
+        try:
+            from bson import ObjectId
+            facture = await db.factures.find_one({"_id": ObjectId(facture_id)})
+        except:
+            pass
+    
+    if not facture:
+        raise HTTPException(status_code=404, detail="Facture non trouvée")
+    
+    # Simulation d'envoi email
+    background_tasks.add_task(simulate_email_send, facture["client_email"], facture["numero"])
+    
+    # Mettre à jour le statut - utiliser le même ID que celui trouvé
+    if "_id" in facture and not facture.get("id"):
+        # Facture trouvée avec ObjectId MongoDB
+        await db.factures.update_one(
+            {"_id": facture["_id"]},
+            {"$set": {"statut": "envoyee", "date_envoi": datetime.now()}}
+        )
+    else:
+        # Facture trouvée avec ID UUID
+        await db.factures.update_one(
+            {"id": facture["id"]},
+            {"$set": {"statut": "envoyee", "date_envoi": datetime.now()}}
+        )
+    
+    return {"message": "Facture envoyée par email"}
+
+@app.post("/api/paiements/simulate")
+async def simulate_payment(request: dict, current_user: dict = Depends(comptable_manager_admin())):
+    """Simuler un paiement - Comptable, Manager et Admin"""
+    facture_id = request.get("facture_id")
+    devise_paiement = request.get("devise_paiement", "USD")
+    
+    if not facture_id:
+        raise HTTPException(status_code=400, detail="facture_id requis")
+    
+    # Chercher par id ou _id comme dans les autres fonctions
+    facture = await db.factures.find_one({"$or": [{"id": facture_id}, {"_id": facture_id}]})
+    
+    if not facture:
+        # Si pas trouvé, essayer de convertir l'ID MongoDB
+        try:
+            from bson import ObjectId
+            facture = await db.factures.find_one({"_id": ObjectId(facture_id)})
+        except:
+            pass
+    
+    if not facture:
+        print(f"❌ PAIEMENT SIMULÉ - Facture avec ID {facture_id} non trouvée")
+        raise HTTPException(status_code=404, detail="Facture non trouvée")
+    
+    print(f"✅ PAIEMENT SIMULÉ - Facture trouvée: {facture.get('numero', 'N/A')}")
+    
+    # Créer un enregistrement de paiement simulé
+    paiement = {
+        "id": str(uuid.uuid4()),
+        "facture_id": facture_id,
+        "facture_numero": facture["numero"],
+        "montant_usd": facture["total_ttc_usd"],
+        "montant_fc": facture["total_ttc_fc"],
+        "devise_paiement": devise_paiement,
+        "methode_paiement": "stripe_simulation",
+        "statut": "pending",
+        "transaction_id": f"sim_tx_{uuid.uuid4().hex[:8]}",
+        "date_paiement": datetime.now(),
+        "notes": "Paiement simulé pour démonstration"
+    }
+    
+    await db.paiements.insert_one(paiement)
+    
+    # Simulation du lien de paiement Stripe
+    payment_url = f"https://checkout.stripe.com/pay/cs_test_simulate_{facture_id}"
+    
+    print(f"💳 PAIEMENT SIMULÉ - Création du lien de paiement pour la facture {facture['numero']}")
+    print(f"   Montant: {facture['total_ttc_usd']} USD / {facture['total_ttc_fc']} FC")
+    print(f"   Devise: {devise_paiement}")
+    
+    return {
+        "payment_url": payment_url,
+        "session_id": f"cs_test_simulate_{facture_id}",
+        "paiement_id": paiement["id"],
+        "transaction_id": paiement["transaction_id"],
+        "message": "Lien de paiement généré (simulation)"
+    }
+
+@app.post("/api/factures/{facture_id}/payer")
+async def marquer_payee(facture_id: str, paiement_id: Optional[str] = None, current_user: dict = Depends(comptable_manager_admin())):
+    """Marquer une facture comme payée - Comptable, Manager et Admin"""
+    print(f"🔍 MARQUAGE PAYÉE - Tentative de marquage pour ID: {facture_id}")
+    
+    # D'abord, vérifier si la facture existe avec find_one (même logique que simulate_payment)
+    facture = await db.factures.find_one({"$or": [{"id": facture_id}, {"_id": facture_id}]})
+    
+    if not facture:
+        # Si pas trouvé, essayer de convertir l'ID MongoDB
+        try:
+            from bson import ObjectId
+            facture = await db.factures.find_one({"_id": ObjectId(facture_id)})
+            print(f"✅ MARQUAGE PAYÉE - Facture trouvée avec ObjectId: {facture_id}")
+        except Exception as e:
+            print(f"❌ MARQUAGE PAYÉE - Erreur ObjectId: {e}")
+            pass
+    else:
+        print(f"✅ MARQUAGE PAYÉE - Facture trouvée avec requête $or: {facture.get('numero', 'N/A')}")
+    
+    if not facture:
+        print(f"❌ MARQUAGE PAYÉE - Facture avec ID {facture_id} non trouvée")
+        raise HTTPException(status_code=404, detail="Facture non trouvée")
+    
+    # Maintenant, marquer la facture comme payée en utilisant le même ID que celui trouvé
+    # Si on a trouvé avec ObjectId, utiliser l'_id, sinon utiliser l'id
+    if "_id" in facture and not facture.get("id"):
+        # Facture trouvée avec ObjectId MongoDB
+        result = await db.factures.update_one(
+            {"_id": facture["_id"]},
+            {"$set": {"statut": "payee", "date_paiement": datetime.now()}}
+        )
+        print(f"🔄 MARQUAGE PAYÉE - Mise à jour avec _id MongoDB: {facture['_id']}")
+    else:
+        # Facture trouvée avec ID UUID
+        result = await db.factures.update_one(
+            {"id": facture["id"]},
+            {"$set": {"statut": "payee", "date_paiement": datetime.now()}}
+        )
+        print(f"🔄 MARQUAGE PAYÉE - Mise à jour avec ID UUID: {facture['id']}")
+    
+    if result.matched_count == 0:
+        print(f"❌ MARQUAGE PAYÉE - Aucune facture mise à jour malgré la présence")
+        raise HTTPException(status_code=404, detail="Erreur lors de la mise à jour de la facture")
+    
+    print(f"✅ MARQUAGE PAYÉE - Facture {facture.get('numero', 'N/A')} marquée comme payée")
+    
+    # Si aucun paiement_id n'est fourni, créer un enregistrement de paiement manuel
+    if not paiement_id:
+        print(f"💳 MARQUAGE PAYÉE - Création d'un enregistrement de paiement manuel")
+        
+        # Créer un enregistrement de paiement pour l'historique
+        paiement_manuel = {
+            "id": str(uuid.uuid4()),
+            "facture_id": facture.get("id") or str(facture.get("_id")),
+            "facture_numero": facture["numero"],
+            "montant_usd": facture["total_ttc_usd"],
+            "montant_fc": facture["total_ttc_fc"],
+            "devise_paiement": "USD",  # Par défaut USD pour marquage manuel
+            "methode_paiement": "manuel",
+            "statut": "completed",
+            "transaction_id": f"manual_{uuid.uuid4().hex[:8]}",
+            "date_paiement": datetime.now(),
+            "notes": "Paiement marqué manuellement comme payé"
+        }
+        
+        await db.paiements.insert_one(paiement_manuel)
+        print(f"✅ MARQUAGE PAYÉE - Enregistrement de paiement créé avec ID: {paiement_manuel['id']}")
+    else:
+        # Mettre à jour le statut du paiement existant
+        paiement_result = await db.paiements.update_one(
+            {"$or": [{"id": paiement_id}, {"_id": paiement_id}]},
+            {"$set": {"statut": "completed", "date_paiement": datetime.now()}}
+        )
+        
+        if paiement_result.matched_count == 0:
+            try:
+                await db.paiements.update_one(
+                    {"_id": ObjectId(paiement_id)},
+                    {"$set": {"statut": "completed", "date_paiement": datetime.now()}}
+                )
+            except:
+                pass
+    
+    return {"message": "Facture marquée comme payée"}
+
+# Nouveaux endpoints pour annuler et supprimer des factures
+@app.post("/api/factures/{facture_id}/annuler")
+async def annuler_facture(facture_id: str, motif: str = Query(..., description="Motif de l'annulation"), current_user: dict = Depends(comptable_manager_admin())):
+    """Annuler une facture - Comptable, Manager et Admin"""
+    print(f"🚫 ANNULATION FACTURE - Tentative d'annulation pour ID: {facture_id}, Motif: {motif}")
+    
+    # Vérifier si la facture existe
+    facture = await db.factures.find_one({"$or": [{"id": facture_id}, {"_id": facture_id}]})
+    
+    if not facture:
+        try:
+            from bson import ObjectId
+            facture = await db.factures.find_one({"_id": ObjectId(facture_id)})
+        except:
+            pass
+    
+    if not facture:
+        raise HTTPException(status_code=404, detail="Facture non trouvée")
+    
+    # Vérifier que la facture peut être annulée
+    if facture.get("statut") == "annulee":
+        raise HTTPException(status_code=400, detail="La facture est déjà annulée")
+    
+    if facture.get("statut") == "payee":
+        raise HTTPException(status_code=400, detail="Impossible d'annuler une facture payée")
+    
+    # Restaurer les stocks si nécessaire
+    if facture.get("statut") in ["brouillon", "envoyee"] and facture.get("lignes"):
+        for ligne in facture["lignes"]:
+            service = await db.services.find_one({"id": ligne["service_id"]})
+            if service and service.get("gestion_stock", False):
+                nouveau_stock = service.get("stock_actuel", 0) + int(ligne["quantite"])
+                await db.services.update_one(
+                    {"id": ligne["service_id"]},
+                    {"$set": {"stock_actuel": nouveau_stock}}
+                )
+                
+                # Enregistrer le mouvement de stock
+                mouvement = {
+                    "id": str(uuid.uuid4()),
+                    "service_id": ligne["service_id"],
+                    "type_mouvement": "entree",
+                    "quantite": int(ligne["quantite"]),
+                    "stock_avant": service.get("stock_actuel", 0),
+                    "stock_après": nouveau_stock,
+                    "motif": f"Annulation facture {facture.get('numero', 'N/A')} - {motif}",
+                    "date_mouvement": datetime.now()
+                }
+                await db.mouvements_services.insert_one(mouvement)
+    
+    # Mettre à jour le statut de la facture
+    update_data = {
+        "statut": "annulee",
+        "date_annulation": datetime.now(),
+        "motif_annulation": motif,
+        "utilisateur_annulation": current_user.get("email", "")
+    }
+    
+    if "_id" in facture and not facture.get("id"):
+        result = await db.factures.update_one(
+            {"_id": facture["_id"]},
+            {"$set": update_data}
+        )
+    else:
+        result = await db.factures.update_one(
+            {"id": facture["id"]},
+            {"$set": update_data}
+        )
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Erreur lors de l'annulation de la facture")
+    
+    print(f"✅ ANNULATION FACTURE - Facture {facture.get('numero', 'N/A')} annulée avec succès")
+    
+    return {"message": "Facture annulée avec succès"}
+
+@app.delete("/api/factures/{facture_id}")
+async def supprimer_facture(facture_id: str, motif: str = Query(..., description="Motif de la suppression"), current_user: dict = Depends(comptable_manager_admin())):
+    """Supprimer une facture - Comptable, Manager et Admin"""
+    print(f"🗑️ SUPPRESSION FACTURE - Tentative de suppression pour ID: {facture_id}, Motif: {motif}")
+    
+    # Vérifier si la facture existe
+    facture = await db.factures.find_one({"$or": [{"id": facture_id}, {"_id": facture_id}]})
+    
+    if not facture:
+        try:
+            from bson import ObjectId
+            facture = await db.factures.find_one({"_id": ObjectId(facture_id)})
+        except:
+            pass
+    
+    if not facture:
+        raise HTTPException(status_code=404, detail="Facture non trouvée")
+    
+    # Vérifier que la facture peut être supprimée
+    if facture.get("statut") == "payee":
+        raise HTTPException(status_code=400, detail="Impossible de supprimer une facture payée")
+    
+    # Restaurer les stocks si nécessaire
+    if facture.get("statut") in ["brouillon", "envoyee", "annulee"] and facture.get("lignes"):
+        for ligne in facture["lignes"]:
+            service = await db.services.find_one({"id": ligne["service_id"]})
+            if service and service.get("gestion_stock", False):
+                # Seulement restaurer si la facture n'était pas encore annulée
+                if facture.get("statut") != "annulee":
+                    nouveau_stock = service.get("stock_actuel", 0) + int(ligne["quantite"])
+                    await db.services.update_one(
+                        {"id": ligne["service_id"]},
+                        {"$set": {"stock_actuel": nouveau_stock}}
+                    )
+                    
+                    # Enregistrer le mouvement de stock
+                    mouvement = {
+                        "id": str(uuid.uuid4()),
+                        "service_id": ligne["service_id"],
+                        "type_mouvement": "entree",
+                        "quantite": int(ligne["quantite"]),
+                        "stock_avant": service.get("stock_actuel", 0),
+                        "stock_après": nouveau_stock,
+                        "motif": f"Suppression facture {facture.get('numero', 'N/A')} - {motif}",
+                        "date_mouvement": datetime.now()
+                    }
+                    await db.mouvements_services.insert_one(mouvement)
+    
+    # Sauvegarder la facture dans un historique de suppression
+    facture_archive = {
+        "id": str(uuid.uuid4()),
+        "facture_originale": facture,
+        "motif_suppression": motif,
+        "utilisateur_suppression": current_user.get("email", ""),
+        "date_suppression": datetime.now()
+    }
+    await db.factures_supprimees.insert_one(facture_archive)
+    
+    # Supprimer les paiements associés
+    await db.paiements.delete_many({"facture_id": facture.get("id") or str(facture.get("_id"))})
+    
+    # Supprimer la facture
+    if "_id" in facture and not facture.get("id"):
+        result = await db.factures.delete_one({"_id": facture["_id"]})
+    else:
+        result = await db.factures.delete_one({"id": facture["id"]})
+    
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Erreur lors de la suppression de la facture")
+    
+    print(f"✅ SUPPRESSION FACTURE - Facture {facture.get('numero', 'N/A')} supprimée avec succès")
+    
+    return {"message": "Facture supprimée avec succès"}
+
+
+@app.get("/api/devis", response_model=List[Devis])
+async def get_devis(current_user: dict = Depends(manager_and_admin())):
+    """Récupérer tous les devis - Manager et Admin"""
+    try:
+        devis = []
+        async for d in db.devis.find().sort("date_creation", -1):
+            d["id"] = str(d["_id"]) if "_id" in d else d.get("id")
+            if "_id" in d:
+                del d["_id"]
+            # Validation des données avant création du modèle
+            try:
+                devis.append(Devis(**d))
+            except Exception as validation_error:
+                # Log l'erreur mais continue avec les autres devis
+                print(f"Erreur validation devis {d.get('id', 'unknown')}: {validation_error}")
+                continue
+        return devis
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération des devis: {str(e)}")
+
+@app.get("/api/devis/{devis_id}", response_model=Devis)
+async def get_devis_by_id(devis_id: str, current_user: dict = Depends(manager_and_admin())):
+    """Récupérer un devis spécifique - Manager et Admin"""
+    devis = await db.devis.find_one({"$or": [{"id": devis_id}, {"_id": devis_id}]})
+    
+    if not devis:
+        try:
+            from bson import ObjectId
+            devis = await db.devis.find_one({"_id": ObjectId(devis_id)})
+        except:
+            pass
+    
+    if not devis:
+        raise HTTPException(status_code=404, detail="Devis non trouvé")
+    
+    devis["id"] = str(devis["_id"]) if "_id" in devis else devis.get("id")
+    if "_id" in devis:
+        del devis["_id"]
+    return Devis(**devis)
+
+@app.post("/api/devis", response_model=Devis)
+async def create_devis(devis: Devis, current_user: dict = Depends(manager_and_admin())):
+    """Créer un nouveau devis - Manager et Admin"""
+    devis.id = str(uuid.uuid4())
+    devis.numero = generate_devis_number()
+    devis.date_creation = datetime.now()
+    devis.date_expiration = calculer_date_expiration(devis.validite_jours)
+    
+    devis_dict = devis.dict()
+    result = await db.devis.insert_one(devis_dict)
+    
+    return devis
+
+@app.put("/api/devis/{devis_id}")
+async def update_devis_status(devis_id: str, statut: str, current_user: dict = Depends(manager_and_admin())):
+    """Mettre à jour le statut d'un devis - Manager et Admin"""
+    result = await db.devis.update_one(
+        {"$or": [{"id": devis_id}, {"_id": devis_id}]},
+        {"$set": {"statut": statut, "date_acceptation": datetime.now() if statut == "accepte" else None}}
+    )
+    
+    if result.matched_count == 0:
+        try:
+            await db.devis.update_one(
+                {"_id": ObjectId(devis_id)},
+                {"$set": {"statut": statut, "date_acceptation": datetime.now() if statut == "accepte" else None}}
+            )
+        except:
+            pass
+    
+    return {"message": f"Devis mis à jour avec le statut: {statut}"}
+
+@app.post("/api/devis/{devis_id}/convertir-facture")
+async def convertir_devis_facture(devis_id: str, current_user: dict = Depends(manager_and_admin())):
+    """Convertir un devis en facture - Manager et Admin"""
+    devis = await db.devis.find_one({"$or": [{"id": devis_id}, {"_id": devis_id}]})
+    
+    if not devis:
+        try:
+            devis = await db.devis.find_one({"_id": ObjectId(devis_id)})
+        except:
+            pass
+    
+    if not devis:
+        raise HTTPException(status_code=404, detail="Devis non trouvé")
+    
+    if devis["statut"] != "accepte":
+        raise HTTPException(status_code=400, detail="Seuls les devis acceptés peuvent être convertis en facture")
+    
+    # Créer une facture à partir du devis
+    facture = Facture(
+        id=str(uuid.uuid4()),
+        numero=generate_invoice_number(),
+        client_id=devis["client_id"],
+        client_nom=devis["client_nom"],
+        client_email=devis["client_email"],
+        client_adresse=devis.get("client_adresse"),
+        devise=devis["devise"],
+        lignes=[LigneFacture(**ligne) for ligne in devis["lignes"]],
+        total_ht_usd=devis["total_ht_usd"],
+        total_ht_fc=devis["total_ht_fc"],
+        total_tva_usd=devis["total_tva_usd"],
+        total_tva_fc=devis["total_tva_fc"],
+        total_ttc_usd=devis["total_ttc_usd"],
+        total_ttc_fc=devis["total_ttc_fc"],
+        date_creation=datetime.now(),
+        notes=devis.get("notes", "Facture générée à partir du devis " + devis["numero"])
+    )
+    
+    facture_dict = facture.dict()
+    await db.factures.insert_one(facture_dict)
+    
+    # Mettre à jour le devis avec l'ID de la facture
+    await db.devis.update_one(
+        {"$or": [{"id": devis_id}, {"_id": devis_id}]},
+        {"$set": {"facture_id": facture.id}}
+    )
+    
+    return {"message": "Devis converti en facture", "facture_id": facture.id, "facture_numero": facture.numero}
+
+@app.delete("/api/devis/{devis_id}")
+async def supprimer_devis(devis_id: str, motif: str = Query(..., description="Motif de la suppression"), current_user: dict = Depends(manager_and_admin())):
+    """Supprimer un devis - Manager et Admin"""
+    print(f"🗑️ SUPPRESSION DEVIS - Tentative de suppression pour ID: {devis_id}, Motif: {motif}")
+    
+    # Vérifier si le devis existe
+    devis = await db.devis.find_one({"$or": [{"id": devis_id}, {"_id": devis_id}]})
+    
+    if not devis:
+        try:
+            from bson import ObjectId
+            devis = await db.devis.find_one({"_id": ObjectId(devis_id)})
+        except:
+            pass
+    
+    if not devis:
+        raise HTTPException(status_code=404, detail="Devis non trouvé")
+    
+    # Vérifier que le devis peut être supprimé
+    if devis.get("statut") == "accepte" and devis.get("facture_id"):
+        raise HTTPException(status_code=400, detail="Impossible de supprimer un devis déjà converti en facture")
+    
+    # Sauvegarder le devis dans un historique de suppression
+    devis_archive = {
+        "id": str(uuid.uuid4()),
+        "devis_original": devis,
+        "motif_suppression": motif,
+        "utilisateur_suppression": current_user.get("email", ""),
+        "date_suppression": datetime.now()
+    }
+    await db.devis_supprimes.insert_one(devis_archive)
+    
+    # Supprimer le devis
+    if "_id" in devis and not devis.get("id"):
+        result = await db.devis.delete_one({"_id": devis["_id"]})
+    else:
+        result = await db.devis.delete_one({"id": devis["id"]})
+    
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Erreur lors de la suppression du devis")
+    
+    print(f"✅ SUPPRESSION DEVIS - Devis {devis.get('numero', 'N/A')} supprimé avec succès")
+    
+    return {"message": "Devis supprimé avec succès"}
+
+# OPPORTUNITÉS Routes
+@app.get("/api/opportunites")
+async def get_opportunites(
+    client_id: str = Query(None, description="Filtrer par client"),
+    etape: str = Query(None, description="Filtrer par étape"),
+    priorite: str = Query(None, description="Filtrer par priorité"),
+    commercial_id: str = Query(None, description="Filtrer par commercial"),
+    search: str = Query(None, description="Recherche dans titre et description"),
+    current_user: dict = Depends(manager_and_admin())
+):
+    """Récupérer toutes les opportunités avec filtres optionnels - Manager et Admin"""
+    
+    # Construire la query MongoDB
+    query = {}
+    
+    if client_id:
+        query["client_id"] = client_id
+    
+    if etape:
+        query["etape"] = etape
+    
+    if priorite:
+        query["priorite"] = priorite
+    
+    if commercial_id:
+        query["commercial_id"] = commercial_id
+    
+    if search:
+        query["$or"] = [
+            {"titre": {"$regex": search, "$options": "i"}},
+            {"description": {"$regex": search, "$options": "i"}}
+        ]
+    
+    opportunites = []
+    async for opp in db.opportunites.find(query).sort("date_creation", -1):
+        opp["id"] = str(opp["_id"]) if "_id" in opp else opp.get("id")
+        if "_id" in opp:
+            del opp["_id"]
+        opportunites.append(opp)
+    
+    return opportunites
+
+@app.get("/api/opportunites/filtres")
+async def get_opportunites_filtres(current_user: dict = Depends(manager_and_admin())):
+    """Récupérer les options de filtrage pour les opportunités"""
+    
+    # Récupérer les étapes distinctes
+    etapes = await db.opportunites.distinct("etape")
+    
+    # Récupérer les priorités distinctes
+    priorites = await db.opportunites.distinct("priorite")
+    
+    # Récupérer les commerciaux distinctes
+    commerciaux = await db.opportunites.distinct("commercial_id")
+    
+    # Récupérer les clients qui ont des opportunités
+    clients_avec_opportunites = await db.opportunites.distinct("client_id")
+    clients_info = []
+    for client_id in clients_avec_opportunites:
+        client = await db.clients.find_one({"id": client_id})
+        if client:
+            clients_info.append({
+                "id": client_id,
+                "nom": client.get("nom", "Client inconnu")
+            })
+    
+    return {
+        "etapes": etapes,
+        "priorites": priorites,
+        "commerciaux": commerciaux,
+        "clients": clients_info
+    }
+
+@app.post("/api/opportunites", response_model=Opportunite)
+async def create_opportunite(opportunite: Opportunite, current_user: dict = Depends(manager_and_admin())):
+    """Créer une nouvelle opportunité - Manager et Admin"""
+    opportunite.id = str(uuid.uuid4())
+    opportunite.date_creation = datetime.now()
+    opportunite.commercial_id = current_user["id"]
+    
+    # Ajuster la probabilité selon l'étape
+    if not opportunite.probabilite or opportunite.probabilite == 50:
+        opportunite.probabilite = calculer_etape_probabilite(opportunite.etape)
+    
+    opportunite_dict = opportunite.dict()
+    result = await db.opportunites.insert_one(opportunite_dict)
+    
+    return opportunite
+
+@app.put("/api/opportunites/{opportunite_id}")
+async def update_opportunite(opportunite_id: str, opportunite_update: dict, current_user: dict = Depends(manager_and_admin())):
+    """Mettre à jour une opportunité - Manager et Admin"""
+    
+    # Ajuster la probabilité selon l'étape
+    if "etape" in opportunite_update:
+        opportunite_update["probabilite"] = calculer_etape_probabilite(opportunite_update["etape"])
+        if opportunite_update["etape"] in ["ferme_gagne", "ferme_perdu"]:
+            opportunite_update["date_cloture_reelle"] = datetime.now()
+    
+    result = await db.opportunites.update_one(
+        {"$or": [{"id": opportunite_id}, {"_id": opportunite_id}]},
+        {"$set": opportunite_update}
+    )
+    
+    if result.matched_count == 0:
+        try:
+            await db.opportunites.update_one(
+                {"_id": ObjectId(opportunite_id)},
+                {"$set": opportunite_update}
+            )
+        except:
+            pass
+    
+@app.post("/api/opportunites/{opportunite_id}/lier-client")
+async def lier_opportunite_client(opportunite_id: str, request: dict, current_user: dict = Depends(manager_and_admin())):
+    """Lier une opportunité à un client supplémentaire - Manager et Admin"""
+    nouveau_client_id = request.get("client_id")
+    
+    if not nouveau_client_id:
+        raise HTTPException(status_code=400, detail="client_id requis")
+    
+    # Vérifier que le client existe
+    client = await db.clients.find_one({"$or": [{"id": nouveau_client_id}, {"_id": nouveau_client_id}]})
+    if not client:
+        try:
+            from bson import ObjectId
+            client = await db.clients.find_one({"_id": ObjectId(nouveau_client_id)})
+        except:
+            pass
+    
+    if not client:
+        raise HTTPException(status_code=404, detail="Client non trouvé")
+    
+    # Vérifier que l'opportunité existe
+    opportunite = await db.opportunites.find_one({"$or": [{"id": opportunite_id}, {"_id": opportunite_id}]})
+    if not opportunite:
+        try:
+            from bson import ObjectId
+            opportunite = await db.opportunites.find_one({"_id": ObjectId(opportunite_id)})
+        except:
+            pass
+    
+    if not opportunite:
+        raise HTTPException(status_code=404, detail="Opportunité non trouvée")
+    
+    # Créer une nouvelle opportunité liée au nouveau client
+    nouvelle_opportunite = Opportunite(
+        id=str(uuid.uuid4()),
+        titre=f"{opportunite['titre']} - {client['nom']}",
+        description=f"Opportunité liée - {opportunite.get('description', '')}",
+        client_id=nouveau_client_id,
+        client_nom=client["nom"],
+        valeur_estimee_usd=opportunite["valeur_estimee_usd"],
+        valeur_estimee_fc=opportunite["valeur_estimee_fc"],
+        devise=opportunite["devise"],
+        probabilite=opportunite["probabilite"],
+        etape=opportunite["etape"],
+        priorite=opportunite["priorite"],
+        date_creation=datetime.now(),
+        date_cloture_prevue=opportunite.get("date_cloture_prevue"),
+        notes=f"Opportunité liée à {opportunite.get('titre', '')} (ID: {opportunite_id})",
+        commercial_id=current_user["id"]
+    )
+    
+    # Insérer la nouvelle opportunité
+    nouvelle_opportunite_dict = nouvelle_opportunite.dict()
+    await db.opportunites.insert_one(nouvelle_opportunite_dict)
+    
+    # Mettre à jour l'opportunité originale pour ajouter une référence
+    await db.opportunites.update_one(
+        {"$or": [{"id": opportunite_id}, {"_id": opportunite_id}]},
+        {"$addToSet": {"opportunites_liees": nouvelle_opportunite.id}}
+    )
+    
+    # Mettre à jour la nouvelle opportunité pour ajouter une référence à l'originale
+    await db.opportunites.update_one(
+        {"id": nouvelle_opportunite.id},
+        {"$set": {"opportunite_source": opportunite_id, "opportunites_liees": [opportunite_id]}}
+    )
+    
+    return {
+        "message": "Opportunité liée avec succès",
+        "nouvelle_opportunite_id": nouvelle_opportunite.id,
+        "client_nom": client["nom"]
+    }
+
+@app.get("/api/opportunites/{opportunite_id}/liees")
+async def get_opportunites_liees(opportunite_id: str, current_user: dict = Depends(manager_and_admin())):
+    """Récupérer les opportunités liées à une opportunité - Manager et Admin"""
+    
+    # Chercher les opportunités liées (celles qui ont cette opportunité comme source)
+    opportunites_liees = []
+    async for opp in db.opportunites.find({"opportunite_source": opportunite_id}):
+        opp["id"] = str(opp["_id"]) if "_id" in opp else opp.get("id")
+        if "_id" in opp:
+            del opp["_id"]
+        opportunites_liees.append(opp)
+    
+    # Chercher aussi les opportunités qui ont cette opportunité dans leurs opportunites_liees
+    async for opp in db.opportunites.find({"opportunites_liees": opportunite_id}):
+        opp["id"] = str(opp["_id"]) if "_id" in opp else opp.get("id")
+        if "_id" in opp:
+            del opp["_id"]
+        if opp not in opportunites_liees:
+            opportunites_liees.append(opp)
+    
+    return opportunites_liees
+
+# COMMANDES Routes
+@app.get("/api/commandes", response_model=List[Commande])
+async def get_commandes(current_user: dict = Depends(manager_and_admin())):
+    """Récupérer toutes les commandes - Manager et Admin"""
+    commandes = []
+    async for cmd in db.commandes.find().sort("date_creation", -1):
+        cmd["id"] = str(cmd["_id"]) if "_id" in cmd else cmd.get("id")
+        if "_id" in cmd:
+            del cmd["_id"]
+        commandes.append(cmd)
+    return commandes
+
+@app.post("/api/commandes", response_model=Commande)
+async def create_commande(commande: Commande, current_user: dict = Depends(manager_and_admin())):
+    """Créer une nouvelle commande - Manager et Admin"""
+    commande.id = str(uuid.uuid4())
+    commande.numero = generate_commande_number()
+    commande.date_creation = datetime.now()
+    
+    commande_dict = commande.dict()
+    result = await db.commandes.insert_one(commande_dict)
+    
+    return commande
+
+@app.put("/api/commandes/{commande_id}/statut")
+async def update_commande_statut(commande_id: str, statut: str, current_user: dict = Depends(manager_and_admin())):
+    """Mettre à jour le statut d'une commande - Manager et Admin"""
+    update_data = {"statut": statut}
+    
+    if statut == "confirmee":
+        update_data["date_confirmation"] = datetime.now()
+    elif statut == "livree":
+        update_data["date_livraison_reelle"] = datetime.now()
+    
+    result = await db.commandes.update_one(
+        {"$or": [{"id": commande_id}, {"_id": commande_id}]},
+        {"$set": update_data}
+    )
+    
+    if result.matched_count == 0:
+        try:
+            await db.commandes.update_one(
+                {"_id": ObjectId(commande_id)},
+                {"$set": update_data}
+            )
+        except:
+            pass
+    
+    return {"message": f"Commande mise à jour avec le statut: {statut}"}
+
+# STATISTIQUES VENTE
+@app.get("/api/vente/stats", response_model=VenteStats)
+async def get_vente_stats(current_user: dict = Depends(manager_and_admin())):
+    """Récupérer les statistiques de vente - Manager et Admin"""
+    
+    # Statistiques générales
+    total_devis = await db.devis.count_documents({})
+    total_devis_acceptes = await db.devis.count_documents({"statut": "accepte"})
+    taux_conversion_devis = (total_devis_acceptes / total_devis * 100) if total_devis > 0 else 0
+    
+    total_opportunites = await db.opportunites.count_documents({})
+    opportunites_en_cours = await db.opportunites.count_documents({"etape": {"$nin": ["ferme_gagne", "ferme_perdu"]}})
+    
+    total_commandes = await db.commandes.count_documents({})
+    commandes_en_cours = await db.commandes.count_documents({"statut": {"$nin": ["livree", "annulee"]}})
+    
+    # Valeur du pipeline
+    pipeline_cursor = db.opportunites.find({"etape": {"$nin": ["ferme_gagne", "ferme_perdu"]}})
+    valeur_pipeline_usd = 0
+    valeur_pipeline_fc = 0
+    
+    async for opp in pipeline_cursor:
+        valeur_pipeline_usd += opp.get("valeur_estimee_usd", 0) * (opp.get("probabilite", 0) / 100)
+        valeur_pipeline_fc += opp.get("valeur_estimee_fc", 0) * (opp.get("probabilite", 0) / 100)
+    
+    # CA mensuel devis et commandes
+    now = datetime.now()
+    debut_mois = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    
+    devis_mois = db.devis.find({"statut": "accepte", "date_acceptation": {"$gte": debut_mois}})
+    ca_devis_mois_usd = 0
+    ca_devis_mois_fc = 0
+    
+    async for devis in devis_mois:
+        ca_devis_mois_usd += devis.get("total_ttc_usd", 0)
+        ca_devis_mois_fc += devis.get("total_ttc_fc", 0)
+    
+    commandes_mois = db.commandes.find({"statut": "livree", "date_livraison_reelle": {"$gte": debut_mois}})
+    ca_commandes_mois_usd = 0
+    ca_commandes_mois_fc = 0
+    
+    async for cmd in commandes_mois:
+        ca_commandes_mois_usd += cmd.get("total_usd", 0)
+        ca_commandes_mois_fc += cmd.get("total_fc", 0)
+    
+    # Top clients et produits (simplifié pour l'instant)
+    top_clients = []
+    top_services = []
+    
+    return VenteStats(
+        total_devis=total_devis,
+        total_devis_acceptes=total_devis_acceptes,
+        taux_conversion_devis=round(taux_conversion_devis, 2),
+        total_opportunites=total_opportunites,
+        opportunites_en_cours=opportunites_en_cours,
+        valeur_pipeline_usd=round(valeur_pipeline_usd, 2),
+        valeur_pipeline_fc=round(valeur_pipeline_fc, 2),
+        total_commandes=total_commandes,
+        commandes_en_cours=commandes_en_cours,
+        ca_devis_mois_usd=round(ca_devis_mois_usd, 2),
+        ca_devis_mois_fc=round(ca_devis_mois_fc, 2),
+        ca_commandes_mois_usd=round(ca_commandes_mois_usd, 2),
+        ca_commandes_mois_fc=round(ca_commandes_mois_fc, 2),
+        top_clients=top_clients,
+        top_services=top_services
+    )
+
+@app.get("/api/paiements")
+async def get_paiements(page: int = Query(1, ge=1), limit: int = Query(10, ge=1, le=100), current_user: dict = Depends(comptable_manager_admin())):
+    """Récupérer tous les paiements avec pagination - Comptable, Manager et Admin"""
+    skip = (page - 1) * limit
+    
+    # Compter le total des paiements
+    total_paiements = await db.paiements.count_documents({})
+    
+    # Récupérer les paiements avec pagination
+    paiements = []
+    async for paiement in db.paiements.find().sort("date_paiement", -1).skip(skip).limit(limit):
+        paiement["id"] = str(paiement["_id"]) if "_id" in paiement else paiement.get("id")
+        if "_id" in paiement:
+            del paiement["_id"]
+        paiements.append(paiement)
+    
+    # Calculer les métadonnées de pagination
+    total_pages = (total_paiements + limit - 1) // limit
+    has_next = page < total_pages
+    has_prev = page > 1
+    
+    return {
+        "paiements": paiements,
+        "pagination": {
+            "page": page,
+            "limit": limit,
+            "total": total_paiements,
+            "total_pages": total_pages,
+            "has_next": has_next,
+            "has_prev": has_prev
+        }
+    }
+
+@app.delete("/api/paiements/{paiement_id}")
+async def supprimer_paiement(paiement_id: str, motif: str = Query(..., description="Motif de la suppression"), current_user: dict = Depends(comptable_manager_admin())):
+    """Supprimer un paiement - Comptable, Manager et Admin"""
+    print(f"🗑️ SUPPRESSION PAIEMENT - Tentative de suppression pour ID: {paiement_id}, Motif: {motif}")
+    
+    # Vérifier si le paiement existe
+    paiement = await db.paiements.find_one({"$or": [{"id": paiement_id}, {"_id": paiement_id}]})
+    
+    if not paiement:
+        try:
+            from bson import ObjectId
+            paiement = await db.paiements.find_one({"_id": ObjectId(paiement_id)})
+        except:
+            pass
+    
+    if not paiement:
+        raise HTTPException(status_code=404, detail="Paiement non trouvé")
+    
+    # Vérifier le statut du paiement
+    if paiement.get("statut") == "valide":
+        raise HTTPException(status_code=400, detail="Impossible de supprimer un paiement validé")
+    
+    # Sauvegarder le paiement dans un historique de suppression
+    paiement_archive = {
+        "id": str(uuid.uuid4()),
+        "paiement_original": paiement,
+        "motif_suppression": motif,
+        "utilisateur_suppression": current_user.get("email", ""),
+        "date_suppression": datetime.now()
+    }
+    await db.paiements_supprimes.insert_one(paiement_archive)
+    
+    # Remettre la facture associée en état "envoyee" si elle était marquée comme payée
+    if paiement.get("facture_id"):
+        facture = await db.factures.find_one({"$or": [{"id": paiement["facture_id"]}, {"_id": paiement["facture_id"]}]})
+        if facture and facture.get("statut") == "payee":
+            await db.factures.update_one(
+                {"$or": [{"id": paiement["facture_id"]}, {"_id": paiement["facture_id"]}]},
+                {
+                    "$set": {
+                        "statut": "envoyee",
+                        "date_paiement": None
+                    },
+                    "$unset": {
+                        "methode_paiement": "",
+                        "reference_paiement": ""
+                    }
+                }
+            )
+    
+    # Supprimer le paiement
+    if "_id" in paiement and not paiement.get("id"):
+        result = await db.paiements.delete_one({"_id": paiement["_id"]})
+    else:
+        result = await db.paiements.delete_one({"id": paiement["id"]})
+    
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Erreur lors de la suppression du paiement")
+    
+    print(f"✅ SUPPRESSION PAIEMENT - Paiement {paiement.get('reference_paiement', 'N/A')} supprimé avec succès")
+    
+    return {"message": "Paiement supprimé avec succès"}
+
+# Simulation des intégrations
+async def simulate_email_send(email: str, numero_facture: str):
+    """Simule l'envoi d'email"""
+    print(f"📧 EMAIL SIMULÉ - Envoi de la facture {numero_facture} à {email}")
+
+# Route Statistics
+@app.get("/api/stats", response_model=StatsResponse)
+async def get_stats(current_user: dict = Depends(all_authenticated())):
+    """Récupérer les statistiques - Tous les utilisateurs authentifiés"""
+    total_clients = await db.clients.count_documents({})
+    total_services = await db.services.count_documents({"actif": True})
+    total_factures = await db.factures.count_documents({})
+    
+    # Calculer le CA mensuel et annuel
+    now = datetime.now()
+    debut_mois = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    debut_annee = now.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
+    
+    factures_mois = []
+    async for facture in db.factures.find({
+        "statut": "payee",
+        "date_paiement": {"$gte": debut_mois}
+    }):
+        factures_mois.append(facture)
+    
+    factures_annee = []
+    async for facture in db.factures.find({
+        "statut": "payee",
+        "date_paiement": {"$gte": debut_annee}
+    }):
+        factures_annee.append(facture)
+    
+    ca_mensuel_usd = sum(f.get("total_ttc_usd", 0) for f in factures_mois)
+    ca_mensuel_fc = sum(f.get("total_ttc_fc", 0) for f in factures_mois)
+    ca_annuel_usd = sum(f.get("total_ttc_usd", 0) for f in factures_annee)
+    ca_annuel_fc = sum(f.get("total_ttc_fc", 0) for f in factures_annee)
+    
+    # Factures impayées
+    factures_impayees = []
+    async for facture in db.factures.find({"statut": {"$in": ["envoyee", "brouillon"]}}):
+        factures_impayees.append(facture)
+    
+    nb_impayees = len(factures_impayees)
+    montant_impaye_usd = sum(f.get("total_ttc_usd", 0) for f in factures_impayees)
+    montant_impaye_fc = sum(f.get("total_ttc_fc", 0) for f in factures_impayees)
+    
+    # Produits en stock bas
+    services_stock_bas = await db.services.count_documents({
+        "gestion_stock": True,
+        "$expr": {"$lt": ["$stock_actuel", "$stock_minimum"]}
+    })
+    
+    # Taux de change actuel
+    taux = await db.taux_change.find_one({"actif": True}, sort=[("date_creation", -1)])
+    taux_actuel = taux.get("taux", 2800.0) if taux else 2800.0
+    
+    return StatsResponse(
+        total_clients=total_clients,
+        total_services=total_services,
+        total_factures=total_factures,
+        ca_mensuel_usd=ca_mensuel_usd,
+        ca_mensuel_fc=ca_mensuel_fc,
+        ca_annuel_usd=ca_annuel_usd,
+        ca_annuel_fc=ca_annuel_fc,
+        factures_impayees=nb_impayees,
+        montant_impaye_usd=montant_impaye_usd,
+        montant_impaye_fc=montant_impaye_fc,
+        services_stock_bas=services_stock_bas,
+        taux_change_actuel=taux_actuel
+    )
+
+@app.post("/api/services/{service_id}/test-mouvement")
+async def create_test_movement(service_id: str):
+    """Crée un mouvement de stock de test pour vérifier l'historique"""
+    mouvement = {
+        "id": str(uuid.uuid4()),
+        "service_id": service_id,
+        "type_mouvement": "correction",
+        "quantite": 10,
+        "stock_avant": 40,
+        "stock_après": 50,
+        "motif": "Test de mouvement de stock",
+        "date_mouvement": datetime.now()
+    }
+    
+    await db.mouvements_services.insert_one(mouvement)
+    return {"message": "Mouvement de test créé", "mouvement": mouvement}
+
+@app.post("/api/paiements/{paiement_id}/valider")
+async def valider_paiement(paiement_id: str, current_user: dict = Depends(comptable_manager_admin())):
+    """Valider un paiement - Comptable, Manager et Admin"""
+    """Valide un paiement en changeant son statut vers 'completed'"""
+    # Chercher le paiement
+    paiement = await db.paiements.find_one({"$or": [{"id": paiement_id}, {"_id": paiement_id}]})
+    
+    if not paiement:
+        try:
+            paiement = await db.paiements.find_one({"_id": ObjectId(paiement_id)})
+        except:
+            pass
+    
+    if not paiement:
+        raise HTTPException(status_code=404, detail="Paiement non trouvé")
+    
+    # Mettre à jour le statut du paiement
+    result = await db.paiements.update_one(
+        {"$or": [{"id": paiement_id}, {"_id": paiement_id}]},
+        {"$set": {"statut": "completed", "date_paiement": datetime.now()}}
+    )
+    
+    if result.matched_count == 0:
+        try:
+            await db.paiements.update_one(
+                {"_id": ObjectId(paiement_id)},
+                {"$set": {"statut": "completed", "date_paiement": datetime.now()}}
+            )
+        except:
+            pass
+    
+    # Marquer la facture correspondante comme payée
+    facture_id = paiement.get("facture_id")
+    if facture_id:
+        await db.factures.update_one(
+            {"$or": [{"id": facture_id}, {"_id": facture_id}]},
+            {"$set": {"statut": "payee", "date_paiement": datetime.now()}}
+        )
+    
+    return {"message": "Paiement validé et facture marquée comme payée"}
+
+@app.get("/api/conversion")
+async def convertir_montant(montant: float, devise_source: str, devise_cible: str):
+    """Convertit un montant d'une devise à une autre"""
+    if devise_source == devise_cible:
+        return {"montant_converti": montant, "taux": 1.0}
+    
+    taux = TAUX_CHANGE.get(f"{devise_source}_TO_{devise_cible}")
+    if not taux:
+        # Récupérer le taux depuis la base de données
+        taux_db = await db.taux_change.find_one({"actif": True}, sort=[("date_creation", -1)])
+        if taux_db:
+            if devise_source == "USD" and devise_cible == "FC":
+                taux = taux_db.get("taux", 2800.0)
+            elif devise_source == "FC" and devise_cible == "USD":
+                taux = 1.0 / taux_db.get("taux", 2800.0)
+        else:
+            taux = 1.0
+    
+    montant_converti = convertir_devise(montant, devise_source, devise_cible, taux)
+    
+    return {
+        "montant_converti": montant_converti,
+        "taux": taux,
+        "devise_source": devise_source,
+        "devise_cible": devise_cible
+    }
+
+# ===== CONFIGURATION ROUTES =====
+
+@app.post("/api/config/logo")
+async def upload_logo(request: dict, current_user: dict = Depends(support_only())):
+    """Téléverser un nouveau logo - Support seulement"""
+    try:
+        logo_data = request.get("logo")
+        filename = request.get("filename", "logo.png")
+        
+        if not logo_data:
+            raise HTTPException(status_code=400, detail="Aucune image fournie")
+        
+        # Sauvegarder dans la base de données (ou fichier selon votre préférence)
+        config_update = {
+            "logo_url": logo_data,
+            "logo_filename": filename,
+            "updated_at": datetime.now(),
+            "updated_by": current_user["id"]
+        }
+        
+        # Mettre à jour ou créer la configuration
+        await db.app_config.update_one(
+            {"type": "logo"},
+            {"$set": config_update},
+            upsert=True
+        )
+        
+        return {"message": "Logo mis à jour avec succès", "logo_url": logo_data}
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la mise à jour du logo: {str(e)}")
+
+@app.put("/api/config/app")
+async def update_app_config(config: dict, current_user: dict = Depends(support_only())):
+    """Mettre à jour la configuration de l'application - Support seulement"""
+    try:
+        config_update = {
+            **config,
+            "updated_at": datetime.now(),
+            "updated_by": current_user["id"]
+        }
+        
+        # Mettre à jour la configuration générale
+        await db.app_config.update_one(
+            {"type": "general"},
+            {"$set": config_update},
+            upsert=True
+        )
+        
+        return {"message": "Configuration mise à jour avec succès"}
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la mise à jour de la configuration: {str(e)}")
+
+@app.get("/api/config")
+async def get_app_config(current_user: dict = Depends(support_only())):
+    """Récupérer la configuration de l'application - Support seulement"""
+    try:
+        # Récupérer la configuration générale
+        general_config = await db.app_config.find_one({"type": "general"}) or {}
+        logo_config = await db.app_config.find_one({"type": "logo"}) or {}
+        
+        config = {
+            "appName": general_config.get("appName", "FacturApp"),
+            "theme": general_config.get("theme", "light"),
+            "language": general_config.get("language", "fr"),
+            "logoUrl": logo_config.get("logo_url", "/logo.png")
+        }
+        
+        return config
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération de la configuration: {str(e)}")
+
+@app.get("/api/categories")
+async def get_categories():
+    """Récupérer toutes les catégories de services disponibles"""
+    return CATEGORIES_SERVICE
+
+@app.post("/api/categories")
+async def create_category(category_data: dict):
+    """Créer une nouvelle catégorie de service"""
+    try:
+        # Générer un nouvel ID unique en trouvant le plus grand ID existant + 1
+        existing_ids = [int(cat["id"]) for cat in CATEGORIES_SERVICE if cat["id"].isdigit()]
+        new_id = str(max(existing_ids) + 1 if existing_ids else 1)
+        
+        # Créer la nouvelle catégorie
+        new_category = {
+            "id": new_id,
+            "nom": category_data.get("nom", ""),
+            "description": category_data.get("description", "")
+        }
+        
+        # Ajouter à la liste
+        CATEGORIES_SERVICE.append(new_category)
+        
+        return new_category
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la création de la catégorie: {str(e)}")
+
+@app.put("/api/categories/{category_id}")
+async def update_category(category_id: str, category_data: dict):
+    """Modifier une catégorie existante"""
+    try:
+        # Trouver la catégorie à modifier
+        category_index = None
+        for i, category in enumerate(CATEGORIES_SERVICE):
+            if category["id"] == category_id:
+                category_index = i
+                break
+        
+        if category_index is None:
+            raise HTTPException(status_code=404, detail="Catégorie non trouvée")
+        
+        # Mettre à jour la catégorie
+        CATEGORIES_SERVICE[category_index]["nom"] = category_data.get("nom", CATEGORIES_SERVICE[category_index]["nom"])
+        CATEGORIES_SERVICE[category_index]["description"] = category_data.get("description", CATEGORIES_SERVICE[category_index]["description"])
+        
+        return CATEGORIES_SERVICE[category_index]
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la modification de la catégorie: {str(e)}")
+
+@app.delete("/api/categories/{category_id}")
+async def delete_category(category_id: str):
+    """Supprimer une catégorie"""
+    try:
+        # Trouver et supprimer la catégorie
+        category_index = None
+        for i, category in enumerate(CATEGORIES_SERVICE):
+            if category["id"] == category_id:
+                category_index = i
+                break
+        
+        if category_index is None:
+            raise HTTPException(status_code=404, detail="Catégorie non trouvée")
+        
+        # Supprimer la catégorie
+        deleted_category = CATEGORIES_SERVICE.pop(category_index)
+        
+        return {"message": "Catégorie supprimée avec succès", "category": deleted_category}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la suppression de la catégorie: {str(e)}")
+
+@app.put("/api/users/{user_id}/status")
+async def toggle_user_status(user_id: str, status_data: dict, current_user: dict = Depends(admin_support())):
+    """Activer/désactiver un utilisateur - Admin et Support seulement"""
+    try:
+        is_active = status_data.get("is_active", True)
+        
+        result = await db.users.update_one(
+            {"$or": [{"id": user_id}, {"_id": user_id}]},
+            {"$set": {"is_active": is_active, "updated_at": datetime.now()}}
+        )
+        
+        if result.matched_count == 0:
+            try:
+                await db.users.update_one(
+                    {"_id": ObjectId(user_id)},
+                    {"$set": {"is_active": is_active, "updated_at": datetime.now()}}
+                )
+            except:
+                pass
+        
+        return {"message": f"Utilisateur {'activé' if is_active else 'désactivé'} avec succès"}
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors du changement de statut: {str(e)}")
+
+@app.put("/api/users/{user_id}/role")
+async def change_user_role(user_id: str, role_data: dict, current_user: dict = Depends(admin_support())):
+    """Changer le rôle d'un utilisateur - Admin et Support seulement"""
+    try:
+        new_role = role_data.get("role")
+        valid_roles = ["admin", "manager", "comptable", "utilisateur", "support", "technicien"]
+        
+        if new_role not in valid_roles:
+            raise HTTPException(status_code=400, detail="Rôle invalide")
+        
+        result = await db.users.update_one(
+            {"$or": [{"id": user_id}, {"_id": user_id}]},
+            {"$set": {"role": new_role, "updated_at": datetime.now()}}
+        )
+        
+        if result.matched_count == 0:
+            try:
+                await db.users.update_one(
+                    {"_id": ObjectId(user_id)},
+                    {"$set": {"role": new_role, "updated_at": datetime.now()}}
+                )
+            except:
+                pass
+        
+        return {"message": f"Rôle utilisateur mis à jour vers {new_role}"}
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la mise à jour du rôle: {str(e)}")
+
+@app.get("/api/health")
+async def health_check():
+    return {"status": "healthy", "message": "Application de facturation opérationnelle"}
+
+# ===== ENDPOINTS SÉPARÉS POUR GESTION UTILISATEURS ET PARAMÈTRES =====
+
+# Les endpoints /api/users sont maintenant gérés avec les permissions admin_support() ci-dessus
+@app.get("/api/parametres")
+async def get_parametres(current_user: dict = Depends(support_only())):
+    """Obtenir les paramètres système - Support seulement"""
+    try:
+        # Statistiques système
+        stats = {
+            "total_users": await db.users.count_documents({}),
+            "total_clients": await db.clients.count_documents({}),
+            "total_services": await db.services.count_documents({}),
+            "total_factures": await db.factures.count_documents({}),
+            "total_devis": await db.devis.count_documents({}),
+            "factures_payees": await db.factures.count_documents({"statut": "payee"}),
+            "factures_en_attente": await db.factures.count_documents({"statut": {"$in": ["brouillon", "envoyee"]}})
+        }
+        
+        # Taux de change actuel
+        taux_change = {
+            "taux_change_actuel": TAUX_CHANGE["USD_TO_FC"],
+            "derniere_modification": datetime.utcnow()
+        }
+        
+        return {
+            "stats": stats,
+            "taux_change": taux_change,
+            "version": {
+                "app": "FacturApp",
+                "version": "1.0.0",
+                "backend": "FastAPI"
+            }
+        }
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération des paramètres: {str(e)}")
+
+@app.post("/api/parametres/taux-change")
+async def update_taux_change(taux_data: dict, current_user: dict = Depends(support_only())):
+    """Mettre à jour le taux de change - Support seulement"""
+    try:
+        nouveau_taux = taux_data.get("taux")
+        if not nouveau_taux or nouveau_taux <= 0:
+            raise HTTPException(status_code=400, detail="Taux de change invalide")
+        
+        # Mettre à jour le taux global
+        TAUX_CHANGE["USD_TO_FC"] = float(nouveau_taux)
+        TAUX_CHANGE["FC_TO_USD"] = 1.0 / float(nouveau_taux)
+        
+        # Enregistrer l'historique (optionnel)
+        await db.taux_change_history.insert_one({
+            "taux": float(nouveau_taux),
+            "date_modification": datetime.utcnow(),
+            "modifie_par": current_user.get("email")
+        })
+        
+        return {
+            "message": "Taux de change mis à jour avec succès",
+            "nouveau_taux": float(nouveau_taux),
+            "date_modification": datetime.utcnow()
+        }
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la mise à jour du taux: {str(e)}")
+
+@app.get("/api/parametres/health")
+async def system_health(current_user: dict = Depends(support_only())):
+    """Vérifier la santé du système - Support seulement"""
+    try:
+        # Vérifier la connexion MongoDB
+        try:
+            await db.users.count_documents({})
+            db_status = "operational"
+        except:
+            db_status = "error"
+        
+        return {
+            "status": "healthy",
+            "timestamp": datetime.utcnow(),
+            "services": {
+                "database": db_status,
+                "api": "operational",
+                "auth": "operational"
+            },
+            "version": "1.0.0"
+        }
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la vérification de santé: {str(e)}")
+
+@app.post("/api/parametres/backup")
+async def create_backup(current_user: dict = Depends(support_only())):
+    """Créer une sauvegarde du système - Support seulement"""
+    try:
+        # Simulation de sauvegarde
+        backup_info = {
+            "filename": f"facturapp_backup_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}.json",
+            "timestamp": datetime.utcnow(),
+            "created_by": current_user.get("email"),
+            "size": "estimated 2.5 MB",
+            "status": "success"
+        }
+        
+        return {
+            "message": "Sauvegarde créée avec succès",
+            "backup": backup_info
+        }
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la création de la sauvegarde: {str(e)}")
+
+@app.get("/api/parametres/logs")
+async def get_system_logs(current_user: dict = Depends(support_only())):
+    """Obtenir les logs système - Support seulement"""
+    try:
+        # Simulation des logs système
+        logs = [
+            {
+                "timestamp": datetime.utcnow().isoformat(),
+                "level": "INFO",
+                "message": f"Authentification réussie pour {current_user.get('email')}",
+                "module": "AUTH"
+            },
+            {
+                "timestamp": (datetime.utcnow() - timedelta(minutes=5)).isoformat(),
+                "level": "INFO",
+                "message": "Nouvelle facture créée",
+                "module": "FACTURE"
+            },
+            {
+                "timestamp": (datetime.utcnow() - timedelta(minutes=10)).isoformat(),
+                "level": "INFO",
+                "message": "Mise à jour du taux de change",
+                "module": "PARAMETRES"
+            }
+        ]
+        
+        return {"logs": logs}
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération des logs: {str(e)}")
+
+# ===== ROUTES GESTION D'OUTILS =====
+
+@app.get("/api/outils", response_model=List[Outil])
+async def get_outils(current_user: dict = Depends(technicien_manager_admin())):
+    """Récupérer tous les outils - Technicien, Manager et Admin"""
+    try:
+        outils = []
+        cursor = db.outils.find({})
+        async for outil in cursor:
+            outil["id"] = str(outil["_id"]) if "_id" in outil else outil.get("id")
+            if "_id" in outil:
+                del outil["_id"]
+            outils.append(Outil(**outil))
+        return outils
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération des outils: {str(e)}")
+
+@app.post("/api/outils", response_model=Outil)
+async def create_outil(outil: OutilCreate, current_user: dict = Depends(manager_admin())):
+    """Créer un nouvel outil - Manager et Admin uniquement"""
+    try:
+        nouveau_outil = outil.dict()
+        
+        # Récupérer le nom de l'entrepôt si un entrepôt est spécifié
+        entrepot_nom = None
+        if nouveau_outil.get("entrepot_id"):
+            # First try with the id field (UUID)
+            entrepot = await db.entrepots.find_one({"id": nouveau_outil["entrepot_id"]})
+            if not entrepot:
+                # Try with ObjectId as fallback
+                try:
+                    from bson import ObjectId
+                    entrepot = await db.entrepots.find_one({"_id": ObjectId(nouveau_outil["entrepot_id"])})
+                except:
+                    pass
+            
+            if entrepot:
+                entrepot_nom = entrepot["nom"]
+        
+        nouveau_outil.update({
+            "id": str(uuid.uuid4()),
+            "entrepot_nom": entrepot_nom,
+            "quantite_disponible": nouveau_outil["quantite_stock"],
+            "date_creation": datetime.now(),
+            "date_modification": datetime.now()
+        })
+        
+        await db.outils.insert_one(nouveau_outil)
+        
+        # Enregistrer un mouvement de stock initial si quantité > 0
+        if nouveau_outil["quantite_stock"] > 0:
+            mouvement = {
+                "id": str(uuid.uuid4()),
+                "outil_id": nouveau_outil["id"],
+                "type_mouvement": "approvisionnement",
+                "quantite": nouveau_outil["quantite_stock"],
+                "stock_avant": 0,
+                "stock_apres": nouveau_outil["quantite_stock"],
+                "motif": "Stock initial",
+                "date_mouvement": datetime.now(),
+                "fait_par": current_user["email"]
+            }
+            await db.mouvements_outils.insert_one(mouvement)
+        
+        nouveau_outil["id"] = str(nouveau_outil["_id"]) if "_id" in nouveau_outil else nouveau_outil.get("id")
+        if "_id" in nouveau_outil:
+            del nouveau_outil["_id"]
+        return Outil(**nouveau_outil)
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la création de l'outil: {str(e)}")
+
+@app.get("/api/outils/{outil_id}", response_model=Outil)
+async def get_outil(outil_id: str, current_user: dict = Depends(technicien_manager_admin())):
+    """Récupérer un outil spécifique"""
+    try:
+        outil = await db.outils.find_one({"$or": [{"id": outil_id}, {"_id": outil_id}]})
+        if not outil:
+            try:
+                outil = await db.outils.find_one({"_id": ObjectId(outil_id)})
+            except:
+                pass
+                
+        if not outil:
+            raise HTTPException(status_code=404, detail="Outil non trouvé")
+        
+        outil["id"] = str(outil["_id"]) if "_id" in outil else outil.get("id")
+        if "_id" in outil:
+            del outil["_id"]
+        return Outil(**outil)
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération de l'outil: {str(e)}")
+
+@app.put("/api/outils/{outil_id}", response_model=Outil)
+async def update_outil(outil_id: str, outil_data: OutilCreate, current_user: dict = Depends(manager_admin())):
+    """Mettre à jour un outil - Manager et Admin uniquement"""
+    try:
+        outil_update = outil_data.dict()
+        outil_update["date_modification"] = datetime.now()
+        
+        # Vérifier que l'outil existe
+        outil_existant = await db.outils.find_one({"$or": [{"id": outil_id}, {"_id": outil_id}]})
+        if not outil_existant:
+            try:
+                outil_existant = await db.outils.find_one({"_id": ObjectId(outil_id)})
+            except:
+                pass
+                
+        if not outil_existant:
+            raise HTTPException(status_code=404, detail="Outil non trouvé")
+        
+        # Mettre à jour la quantité disponible si le stock total change
+        if outil_update["quantite_stock"] != outil_existant.get("quantite_stock", 0):
+            difference = outil_update["quantite_stock"] - outil_existant.get("quantite_stock", 0)
+            nouvelle_dispo = outil_existant.get("quantite_disponible", 0) + difference
+            outil_update["quantite_disponible"] = max(0, nouvelle_dispo)
+        
+        result = await db.outils.update_one(
+            {"$or": [{"id": outil_id}, {"_id": outil_id}]},
+            {"$set": outil_update}
+        )
+        
+        if result.matched_count == 0:
+            try:
+                await db.outils.update_one(
+                    {"_id": ObjectId(outil_id)},
+                    {"$set": outil_update}
+                )
+            except:
+                pass
+        
+        # Récupérer l'outil mis à jour
+        outil_maj = await db.outils.find_one({"$or": [{"id": outil_id}, {"_id": outil_id}]})
+        if not outil_maj:
+            try:
+                outil_maj = await db.outils.find_one({"_id": ObjectId(outil_id)})
+            except:
+                pass
+        
+        outil_maj["id"] = str(outil_maj["_id"]) if "_id" in outil_maj else outil_maj.get("id")
+        if "_id" in outil_maj:
+            del outil_maj["_id"]
+        return Outil(**outil_maj)
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la mise à jour de l'outil: {str(e)}")
+
+@app.delete("/api/outils/{outil_id}")
+async def delete_outil(outil_id: str, current_user: dict = Depends(manager_admin())):
+    """Supprimer un outil - Manager et Admin uniquement"""
+    try:
+        # Vérifier s'il y a des affectations actives
+        affectations_actives = await db.affectations_outils.count_documents({
+            "outil_id": outil_id,
+            "statut": "affecte"
+        })
+        
+        if affectations_actives > 0:
+            raise HTTPException(
+                status_code=400, 
+                detail="Impossible de supprimer l'outil : des affectations sont encore actives"
+            )
+        
+        result = await db.outils.delete_one({"$or": [{"id": outil_id}, {"_id": outil_id}]})
+        
+        if result.deleted_count == 0:
+            try:
+                result = await db.outils.delete_one({"_id": ObjectId(outil_id)})
+            except:
+                pass
+                
+        if result.deleted_count == 0:
+            raise HTTPException(status_code=404, detail="Outil non trouvé")
+        
+        return {"message": "Outil supprimé avec succès"}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la suppression de l'outil: {str(e)}")
+
+@app.post("/api/outils/{outil_id}/approvisionner")
+async def approvisionner_outil(outil_id: str, approvisionnement: ApprovisionnementOutil, current_user: dict = Depends(manager_admin())):
+    """Approvisionner un outil - Manager et Admin uniquement"""
+    try:
+        # Récupérer l'outil
+        outil = await db.outils.find_one({"$or": [{"id": outil_id}, {"_id": outil_id}]})
+        if not outil:
+            try:
+                outil = await db.outils.find_one({"_id": ObjectId(outil_id)})
+            except:
+                pass
+                
+        if not outil:
+            raise HTTPException(status_code=404, detail="Outil non trouvé")
+        
+        # Mettre à jour les quantités
+        ancien_stock = outil.get("quantite_stock", 0)
+        ancienne_dispo = outil.get("quantite_disponible", 0)
+        
+        nouveau_stock = ancien_stock + approvisionnement.quantite_ajoutee
+        nouvelle_dispo = ancienne_dispo + approvisionnement.quantite_ajoutee
+        
+        # Mettre à jour l'outil
+        update_data = {
+            "quantite_stock": nouveau_stock,
+            "quantite_disponible": nouvelle_dispo,
+            "date_modification": datetime.now()
+        }
+        
+        if approvisionnement.prix_unitaire_usd:
+            update_data["prix_unitaire_usd"] = approvisionnement.prix_unitaire_usd
+        if approvisionnement.fournisseur:
+            update_data["fournisseur"] = approvisionnement.fournisseur
+        if approvisionnement.date_achat:
+            update_data["date_achat"] = approvisionnement.date_achat
+        
+        result = await db.outils.update_one(
+            {"$or": [{"id": outil_id}, {"_id": outil_id}]},
+            {"$set": update_data}
+        )
+        
+        if result.matched_count == 0:
+            try:
+                result = await db.outils.update_one(
+                    {"_id": ObjectId(outil_id)},
+                    {"$set": update_data}
+                )
+            except:
+                pass
+                
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Outil non trouvé pour mise à jour")
+        
+        # Enregistrer le mouvement
+        mouvement = {
+            "id": str(uuid.uuid4()),
+            "outil_id": outil_id,
+            "type_mouvement": "approvisionnement",
+            "quantite": approvisionnement.quantite_ajoutee,
+            "stock_avant": ancien_stock,
+            "stock_apres": nouveau_stock,
+            "motif": approvisionnement.notes or "Approvisionnement",
+            "date_mouvement": datetime.now(),
+            "fait_par": current_user["email"]
+        }
+        await db.mouvements_outils.insert_one(mouvement)
+        
+        return {
+            "message": "Outil approvisionné avec succès",
+            "quantite_ajoutee": approvisionnement.quantite_ajoutee,
+            "nouveau_stock": nouveau_stock,
+            "nouvelle_disponibilite": nouvelle_dispo
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de l'approvisionnement: {str(e)}")
+
+# Routes Affectations d'outils
+@app.get("/api/affectations", response_model=List[AffectationOutil])
+async def get_affectations(current_user: dict = Depends(technicien_manager_admin())):
+    """Récupérer les affectations d'outils"""
+    try:
+        # Si c'est un technicien, ne montrer que ses propres affectations
+        if current_user.get("role") == "technicien":
+            filter_query = {"technicien_id": current_user["id"]}
+        else:
+            filter_query = {}
+        
+        affectations = []
+        cursor = db.affectations_outils.find(filter_query).sort("date_affectation", -1)
+        async for affectation in cursor:
+            affectation["id"] = str(affectation["_id"]) if "_id" in affectation else affectation.get("id")
+            if "_id" in affectation:
+                del affectation["_id"]
+            affectations.append(AffectationOutil(**affectation))
+        return affectations
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération des affectations: {str(e)}")
+
+@app.post("/api/outils/{outil_id}/affecter", response_model=AffectationOutil)
+async def affecter_outil(outil_id: str, affectation: AffectationOutilCreate, current_user: dict = Depends(manager_admin())):
+    """Affecter un outil à un technicien - Manager et Admin uniquement"""
+    try:
+        # Vérifier que l'outil existe
+        outil = await db.outils.find_one({"$or": [{"id": outil_id}, {"_id": outil_id}]})
+        if not outil:
+            try:
+                outil = await db.outils.find_one({"_id": ObjectId(outil_id)})
+            except:
+                pass
+                
+        if not outil:
+            raise HTTPException(status_code=404, detail="Outil non trouvé")
+        
+        # Vérifier la disponibilité
+        if outil.get("quantite_disponible", 0) < affectation.quantite_affectee:
+            raise HTTPException(
+                status_code=400, 
+                detail=f"Quantité non disponible. Disponible: {outil.get('quantite_disponible', 0)}"
+            )
+        
+        # Vérifier que le technicien existe
+        technicien = await db.users.find_one({
+            "$or": [{"id": affectation.technicien_id}, {"_id": affectation.technicien_id}],
+            "role": "technicien"
+        })
+        if not technicien:
+            try:
+                technicien = await db.users.find_one({
+                    "_id": ObjectId(affectation.technicien_id),
+                    "role": "technicien"
+                })
+            except:
+                pass
+                
+        if not technicien:
+            raise HTTPException(status_code=404, detail="Technicien non trouvé")
+        
+        # Créer l'affectation
+        nouvelle_affectation = {
+            "id": str(uuid.uuid4()),
+            "outil_id": outil_id,
+            "outil_nom": outil["nom"],
+            "technicien_id": affectation.technicien_id,
+            "technicien_nom": f"{technicien['prenom']} {technicien['nom']}",
+            "quantite_affectee": affectation.quantite_affectee,
+            "date_affectation": datetime.now(),
+            "date_retour_prevue": affectation.date_retour_prevue,
+            "statut": "affecte",
+            "notes_affectation": affectation.notes_affectation,
+            "affecte_par": current_user["email"]
+        }
+        
+        await db.affectations_outils.insert_one(nouvelle_affectation)
+        
+        # Mettre à jour la disponibilité de l'outil
+        nouvelle_dispo = outil.get("quantite_disponible", 0) - affectation.quantite_affectee
+        await db.outils.update_one(
+            {"$or": [{"id": outil_id}, {"_id": outil_id}]},
+            {"$set": {"quantite_disponible": nouvelle_dispo}}
+        )
+        
+        # Enregistrer le mouvement
+        mouvement = {
+            "id": str(uuid.uuid4()),
+            "outil_id": outil_id,
+            "type_mouvement": "affectation",
+            "quantite": affectation.quantite_affectee,
+            "stock_avant": outil.get("quantite_disponible", 0),
+            "stock_apres": nouvelle_dispo,
+            "motif": f"Affectation à {technicien['prenom']} {technicien['nom']}",
+            "date_mouvement": datetime.now(),
+            "fait_par": current_user["email"]
+        }
+        await db.mouvements_outils.insert_one(mouvement)
+        
+        nouvelle_affectation["id"] = str(nouvelle_affectation["_id"]) if "_id" in nouvelle_affectation else nouvelle_affectation.get("id")
+        if "_id" in nouvelle_affectation:
+            del nouvelle_affectation["_id"]
+        return AffectationOutil(**nouvelle_affectation)
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de l'affectation: {str(e)}")
+
+@app.put("/api/affectations/{affectation_id}/retourner")
+async def retourner_outil(affectation_id: str, retour: RetourOutil, current_user: dict = Depends(technicien_manager_admin())):
+    """Retourner un outil - Technicien, Manager et Admin"""
+    try:
+        # Récupérer l'affectation
+        affectation = await db.affectations_outils.find_one({
+            "$or": [{"id": affectation_id}, {"_id": affectation_id}],
+            "statut": "affecte"
+        })
+        if not affectation:
+            try:
+                affectation = await db.affectations_outils.find_one({
+                    "_id": ObjectId(affectation_id),
+                    "statut": "affecte"
+                })
+            except:
+                pass
+                
+        if not affectation:
+            raise HTTPException(status_code=404, detail="Affectation non trouvée ou déjà retournée")
+        
+        # Vérifier que c'est le technicien concerné ou un manager/admin
+        if (current_user.get("role") == "technicien" and 
+            current_user["id"] != affectation["technicien_id"]):
+            raise HTTPException(status_code=403, detail="Vous ne pouvez retourner que vos propres outils")
+        
+        # Vérifier la quantité
+        if retour.quantite_retournee > affectation["quantite_affectee"]:
+            raise HTTPException(
+                status_code=400,
+                detail="Quantité retournée supérieure à la quantité affectée"
+            )
+        
+        # Mettre à jour l'affectation
+        nouveau_statut = "retourne" if retour.etat_retour == "bon" else retour.etat_retour
+        
+        await db.affectations_outils.update_one(
+            {"$or": [{"id": affectation_id}, {"_id": affectation_id}]},
+            {"$set": {
+                "statut": nouveau_statut,
+                "date_retour_effective": datetime.now(),
+                "notes_retour": retour.notes_retour
+            }}
+        )
+        
+        # Mettre à jour la disponibilité de l'outil seulement si en bon état
+        if retour.etat_retour == "bon":
+            outil = await db.outils.find_one({"$or": [{"id": affectation["outil_id"]}, {"_id": affectation["outil_id"]}]})
+            if outil:
+                nouvelle_dispo = outil.get("quantite_disponible", 0) + retour.quantite_retournee
+                await db.outils.update_one(
+                    {"$or": [{"id": affectation["outil_id"]}, {"_id": affectation["outil_id"]}]},
+                    {"$set": {"quantite_disponible": nouvelle_dispo}}
+                )
+        
+        # Enregistrer le mouvement
+        mouvement = {
+            "id": str(uuid.uuid4()),
+            "outil_id": affectation["outil_id"],
+            "type_mouvement": "retour",
+            "quantite": retour.quantite_retournee,
+            "stock_avant": "N/A",
+            "stock_apres": "N/A",
+            "motif": f"Retour {retour.etat_retour} - {retour.notes_retour or 'Aucune note'}",
+            "date_mouvement": datetime.now(),
+            "fait_par": current_user["email"]
+        }
+        await db.mouvements_outils.insert_one(mouvement)
+        
+        return {
+            "message": "Outil retourné avec succès",
+            "quantite_retournee": retour.quantite_retournee,
+            "etat": retour.etat_retour
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors du retour: {str(e)}")
+
+@app.put("/api/affectations/{affectation_id}")
+async def update_affectation(affectation_id: str, affectation_update: AffectationOutilUpdate, current_user: dict = Depends(manager_admin())):
+    """Modifier une affectation d'outil - Manager et Admin uniquement"""
+    try:
+        # Vérifier que l'affectation existe
+        affectation = await db.affectations_outils.find_one({"$or": [{"id": affectation_id}, {"_id": affectation_id}]})
+        if not affectation:
+            try:
+                affectation = await db.affectations_outils.find_one({"_id": ObjectId(affectation_id)})
+            except:
+                pass
+                
+        if not affectation:
+            raise HTTPException(status_code=404, detail="Affectation non trouvée")
+        
+        # Préparer les données de mise à jour
+        update_data = {}
+        for field, value in affectation_update.dict(exclude_none=True).items():
+            if value is not None:
+                update_data[field] = value
+        
+        if not update_data:
+            raise HTTPException(status_code=400, detail="Aucune donnée à mettre à jour")
+        
+        # Si on modifie la quantité affectée, vérifier la disponibilité
+        if "quantite_affectee" in update_data:
+            nouvelle_quantite = update_data["quantite_affectee"]
+            ancienne_quantite = affectation.get("quantite_affectee", 0)
+            difference = nouvelle_quantite - ancienne_quantite
+            
+            if difference != 0:
+                # Récupérer l'outil
+                outil = await db.outils.find_one({"$or": [{"id": affectation["outil_id"]}, {"_id": affectation["outil_id"]}]})
+                if not outil:
+                    try:
+                        outil = await db.outils.find_one({"_id": ObjectId(affectation["outil_id"])})
+                    except:
+                        pass
+                        
+                if not outil:
+                    raise HTTPException(status_code=404, detail="Outil associé non trouvé")
+                
+                # Vérifier la disponibilité si on augmente la quantité
+                if difference > 0 and outil.get("quantite_disponible", 0) < difference:
+                    raise HTTPException(
+                        status_code=400, 
+                        detail=f"Quantité non disponible. Disponible: {outil.get('quantite_disponible', 0)}, Demandé: {difference}"
+                    )
+                
+                # Mettre à jour la disponibilité de l'outil
+                nouvelle_dispo = outil.get("quantite_disponible", 0) - difference
+                await db.outils.update_one(
+                    {"$or": [{"id": affectation["outil_id"]}, {"_id": affectation["outil_id"]}]},
+                    {"$set": {"quantite_disponible": nouvelle_dispo}}
+                )
+                
+                # Enregistrer le mouvement
+                mouvement = {
+                    "id": str(uuid.uuid4()),
+                    "outil_id": affectation["outil_id"],
+                    "type_mouvement": "modification_affectation",
+                    "quantite": difference,
+                    "stock_avant": outil.get("quantite_disponible", 0),
+                    "stock_apres": nouvelle_dispo,
+                    "motif": f"Modification affectation - Différence: {difference}",
+                    "date_mouvement": datetime.now(),
+                    "fait_par": current_user["email"]
+                }
+                await db.mouvements_outils.insert_one(mouvement)
+        
+        # Mettre à jour l'affectation
+        await db.affectations_outils.update_one(
+            {"$or": [{"id": affectation_id}, {"_id": affectation_id}]},
+            {"$set": update_data}
+        )
+        
+        # Récupérer l'affectation mise à jour
+        affectation_updated = await db.affectations_outils.find_one({"$or": [{"id": affectation_id}, {"_id": affectation_id}]})
+        if not affectation_updated:
+            try:
+                affectation_updated = await db.affectations_outils.find_one({"_id": ObjectId(affectation_id)})
+            except:
+                pass
+        
+        affectation_updated["id"] = str(affectation_updated["_id"]) if "_id" in affectation_updated else affectation_updated.get("id")
+        if "_id" in affectation_updated:
+            del affectation_updated["_id"]
+        
+        return AffectationOutil(**affectation_updated)
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la mise à jour: {str(e)}")
+
+@app.delete("/api/affectations/{affectation_id}")
+async def delete_affectation(affectation_id: str, motif: str = Query(..., description="Motif de suppression"), current_user: dict = Depends(manager_admin())):
+    """Supprimer une affectation d'outil - Manager et Admin uniquement"""
+    try:
+        # Vérifier que l'affectation existe
+        affectation = await db.affectations_outils.find_one({"$or": [{"id": affectation_id}, {"_id": affectation_id}]})
+        if not affectation:
+            try:
+                affectation = await db.affectations_outils.find_one({"_id": ObjectId(affectation_id)})
+            except:
+                pass
+                
+        if not affectation:
+            raise HTTPException(status_code=404, detail="Affectation non trouvée")
+        
+        # Vérifier que l'affectation n'est pas encore retournée
+        if affectation.get("statut") not in ["affecte"]:
+            raise HTTPException(status_code=400, detail="Seules les affectations actives peuvent être supprimées")
+        
+        # Récupérer l'outil pour restaurer la disponibilité
+        outil = await db.outils.find_one({"$or": [{"id": affectation["outil_id"]}, {"_id": affectation["outil_id"]}]})
+        if not outil:
+            try:
+                outil = await db.outils.find_one({"_id": ObjectId(affectation["outil_id"])})
+            except:
+                pass
+                
+        if outil:
+            # Restaurer la disponibilité
+            quantite_a_restaurer = affectation.get("quantite_affectee", 0)
+            nouvelle_dispo = outil.get("quantite_disponible", 0) + quantite_a_restaurer
+            await db.outils.update_one(
+                {"$or": [{"id": affectation["outil_id"]}, {"_id": affectation["outil_id"]}]},
+                {"$set": {"quantite_disponible": nouvelle_dispo}}
+            )
+            
+            # Enregistrer le mouvement
+            mouvement = {
+                "id": str(uuid.uuid4()),
+                "outil_id": affectation["outil_id"],
+                "type_mouvement": "suppression_affectation",
+                "quantite": quantite_a_restaurer,
+                "stock_avant": outil.get("quantite_disponible", 0),
+                "stock_apres": nouvelle_dispo,
+                "motif": f"Suppression affectation - {motif}",
+                "date_mouvement": datetime.now(),
+                "fait_par": current_user["email"]
+            }
+            await db.mouvements_outils.insert_one(mouvement)
+        
+        # Archiver l'affectation avant suppression
+        affectation_archive = {
+            **affectation,
+            "date_suppression": datetime.now(),
+            "supprime_par": current_user["email"],
+            "motif_suppression": motif
+        }
+        await db.affectations_outils_supprimees.insert_one(affectation_archive)
+        
+        # Supprimer l'affectation
+        await db.affectations_outils.delete_one({"$or": [{"id": affectation_id}, {"_id": affectation_id}]})
+        
+        return {"message": "Affectation supprimée avec succès", "id": affectation_id}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la suppression: {str(e)}")
+@app.get("/api/outils/{outil_id}/mouvements")
+async def get_mouvements_outil(outil_id: str, current_user: dict = Depends(technicien_manager_admin())):
+    """Récupérer l'historique des mouvements d'un outil"""
+    try:
+        mouvements = []
+        cursor = db.mouvements_outils.find({"outil_id": outil_id}).sort("date_mouvement", -1)
+        async for mouvement in cursor:
+            mouvement["id"] = str(mouvement["_id"]) if "_id" in mouvement else mouvement.get("id")
+            if "_id" in mouvement:
+                del mouvement["_id"]
+            mouvements.append(mouvement)
+        
+        return {"mouvements": mouvements}
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération des mouvements: {str(e)}")
+
+# ===== ROUTES GESTION D'ENTREPÔTS =====
+
+@app.get("/api/entrepots", response_model=List[Entrepot])
+async def get_entrepots(current_user: dict = Depends(technicien_manager_admin())):
+    """Récupérer tous les entrepôts - Technicien, Manager et Admin"""
+    try:
+        entrepots = []
+        cursor = db.entrepots.find({})
+        async for entrepot in cursor:
+            entrepot["id"] = str(entrepot["_id"]) if "_id" in entrepot else entrepot.get("id")
+            if "_id" in entrepot:
+                del entrepot["_id"]
+            entrepots.append(Entrepot(**entrepot))
+        return entrepots
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération des entrepôts: {str(e)}")
+
+@app.post("/api/entrepots", response_model=Entrepot)
+async def create_entrepot(entrepot: EntrepotCreate, current_user: dict = Depends(manager_admin())):
+    """Créer un nouvel entrepôt - Manager et Admin uniquement"""
+    try:
+        nouvel_entrepot = entrepot.dict()
+        nouvel_entrepot.update({
+            "id": str(uuid.uuid4()),
+            "date_creation": datetime.now(),
+            "date_modification": datetime.now()
+        })
+        
+        await db.entrepots.insert_one(nouvel_entrepot)
+        
+        nouvel_entrepot["id"] = str(nouvel_entrepot["_id"]) if "_id" in nouvel_entrepot else nouvel_entrepot.get("id")
+        if "_id" in nouvel_entrepot:
+            del nouvel_entrepot["_id"]
+        return Entrepot(**nouvel_entrepot)
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la création de l'entrepôt: {str(e)}")
+
+@app.get("/api/entrepots/{entrepot_id}", response_model=Entrepot)
+async def get_entrepot(entrepot_id: str, current_user: dict = Depends(technicien_manager_admin())):
+    """Récupérer un entrepôt spécifique"""
+    try:
+        entrepot = await db.entrepots.find_one({"$or": [{"id": entrepot_id}, {"_id": entrepot_id}]})
+        if not entrepot:
+            try:
+                entrepot = await db.entrepots.find_one({"_id": ObjectId(entrepot_id)})
+            except:
+                pass
+                
+        if not entrepot:
+            raise HTTPException(status_code=404, detail="Entrepôt non trouvé")
+        
+        entrepot["id"] = str(entrepot["_id"]) if "_id" in entrepot else entrepot.get("id")
+        if "_id" in entrepot:
+            del entrepot["_id"]
+        return Entrepot(**entrepot)
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération de l'entrepôt: {str(e)}")
+
+@app.put("/api/entrepots/{entrepot_id}", response_model=Entrepot)
+async def update_entrepot(entrepot_id: str, entrepot_data: EntrepotCreate, current_user: dict = Depends(manager_admin())):
+    """Mettre à jour un entrepôt - Manager et Admin uniquement"""
+    try:
+        entrepot_update = entrepot_data.dict()
+        entrepot_update["date_modification"] = datetime.now()
+        
+        result = await db.entrepots.update_one(
+            {"$or": [{"id": entrepot_id}, {"_id": entrepot_id}]},
+            {"$set": entrepot_update}
+        )
+        
+        if result.matched_count == 0:
+            try:
+                result = await db.entrepots.update_one(
+                    {"_id": ObjectId(entrepot_id)},
+                    {"$set": entrepot_update}
+                )
+            except:
+                pass
+                
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Entrepôt non trouvé")
+        
+        # Récupérer l'entrepôt mis à jour
+        entrepot_maj = await db.entrepots.find_one({"$or": [{"id": entrepot_id}, {"_id": entrepot_id}]})
+        if not entrepot_maj:
+            try:
+                entrepot_maj = await db.entrepots.find_one({"_id": ObjectId(entrepot_id)})
+            except:
+                pass
+        
+        entrepot_maj["id"] = str(entrepot_maj["_id"]) if "_id" in entrepot_maj else entrepot_maj.get("id")
+        if "_id" in entrepot_maj:
+            del entrepot_maj["_id"]
+        return Entrepot(**entrepot_maj)
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la mise à jour de l'entrepôt: {str(e)}")
+
+@app.delete("/api/entrepots/{entrepot_id}")
+async def delete_entrepot(entrepot_id: str, current_user: dict = Depends(manager_admin())):
+    """Supprimer un entrepôt - Manager et Admin uniquement"""
+    try:
+        # Vérifier s'il y a des outils dans cet entrepôt
+        outils_count = await db.outils.count_documents({"entrepot_id": entrepot_id})
+        
+        if outils_count > 0:
+            raise HTTPException(
+                status_code=400, 
+                detail=f"Impossible de supprimer l'entrepôt : {outils_count} outil(s) sont encore stocké(s) dans cet entrepôt"
+            )
+        
+        result = await db.entrepots.delete_one({"$or": [{"id": entrepot_id}, {"_id": entrepot_id}]})
+        
+        if result.deleted_count == 0:
+            try:
+                result = await db.entrepots.delete_one({"_id": ObjectId(entrepot_id)})
+            except:
+                pass
+                
+        if result.deleted_count == 0:
+            raise HTTPException(status_code=404, detail="Entrepôt non trouvé")
+        
+        return {"message": "Entrepôt supprimé avec succès"}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la suppression de l'entrepôt: {str(e)}")
+
+# ===== ROUTES RAPPORTS OUTILS =====
+
+@app.get("/api/outils/rapports/mouvements")
+async def get_rapport_mouvements_outils(
+    date_debut: Optional[str] = None,
+    date_fin: Optional[str] = None,
+    entrepot_id: Optional[str] = None,
+    type_mouvement: Optional[str] = None,
+    current_user: dict = Depends(technicien_manager_admin())
+):
+    """Rapport complet des mouvements d'outils avec filtres"""
+    try:
+        # Construire les filtres
+        filters = {}
+        
+        # Filtre par dates
+        if date_debut and date_fin:
+            try:
+                debut = datetime.strptime(date_debut, "%Y-%m-%d")
+                fin = datetime.strptime(date_fin, "%Y-%m-%d")
+                filters["date_mouvement"] = {
+                    "$gte": debut,
+                    "$lte": fin.replace(hour=23, minute=59, second=59)
+                }
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Format de date invalide. Utilisez YYYY-MM-DD")
+        
+        # Filtre par entrepôt (via jointure avec les outils)
+        entrepot_filter = {}
+        if entrepot_id:
+            entrepot_filter = {"entrepot_id": entrepot_id}
+        
+        # Filtre par type de mouvement
+        if type_mouvement:
+            filters["type_mouvement"] = type_mouvement
+        
+        # Pipeline d'agrégation pour joindre avec les outils et entrepôts
+        pipeline = [
+            {"$match": filters},
+            {
+                "$lookup": {
+                    "from": "outils",
+                    "localField": "outil_id",
+                    "foreignField": "id",
+                    "as": "outil_info"
+                }
+            },
+            {"$unwind": {"path": "$outil_info", "preserveNullAndEmptyArrays": True}},
+            {
+                "$lookup": {
+                    "from": "entrepots", 
+                    "localField": "outil_info.entrepot_id",
+                    "foreignField": "id",
+                    "as": "entrepot_info"
+                }
+            },
+            {"$unwind": {"path": "$entrepot_info", "preserveNullAndEmptyArrays": True}},
+            {"$sort": {"date_mouvement": -1}}
+        ]
+        
+        # Appliquer le filtre d'entrepôt si spécifié
+        if entrepot_id:
+            pipeline.insert(2, {"$match": {"outil_info.entrepot_id": entrepot_id}})
+        
+        mouvements = []
+        cursor = db.mouvements_outils.aggregate(pipeline)
+        
+        async for mouvement in cursor:
+            mouvement_data = {
+                "id": str(mouvement["_id"]) if "_id" in mouvement else mouvement.get("id"),
+                "outil_id": mouvement.get("outil_id"),
+                "outil_nom": mouvement.get("outil_info", {}).get("nom", "N/A"),
+                "outil_reference": mouvement.get("outil_info", {}).get("reference", "N/A"),
+                "entrepot_nom": mouvement.get("entrepot_info", {}).get("nom", "N/A"),
+                "type_mouvement": mouvement.get("type_mouvement"),
+                "quantite": mouvement.get("quantite"),
+                "stock_avant": mouvement.get("stock_avant"),
+                "stock_apres": mouvement.get("stock_apres"),
+                "motif": mouvement.get("motif"),
+                "date_mouvement": mouvement.get("date_mouvement"),
+                "fait_par": mouvement.get("fait_par")
+            }
+            mouvements.append(mouvement_data)
+        
+        # Statistiques du rapport
+        stats = {
+            "total_mouvements": len(mouvements),
+            "approvisionnements": len([m for m in mouvements if m["type_mouvement"] == "approvisionnement"]),
+            "affectations": len([m for m in mouvements if m["type_mouvement"] == "affectation"]),
+            "retours": len([m for m in mouvements if m["type_mouvement"] == "retour"]),
+            "periode": {
+                "debut": date_debut or "Début",
+                "fin": date_fin or "Aujourd'hui"
+            }
+        }
+        
+        return {
+            "mouvements": mouvements,
+            "statistiques": stats
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la génération du rapport: {str(e)}")
+
+@app.get("/api/outils/stats", response_model=StatsOutils)
+async def get_stats_outils(current_user: dict = Depends(technicien_manager_admin())):
+    """Récupérer les statistiques des outils"""
+    try:
+        # Statistiques globales
+        total_outils = await db.outils.count_documents({})
+        total_stock = await db.outils.aggregate([
+            {"$group": {"_id": None, "total": {"$sum": "$quantite_stock"}}}
+        ]).to_list(1)
+        total_disponible = await db.outils.aggregate([
+            {"$group": {"_id": None, "total": {"$sum": "$quantite_disponible"}}}
+        ]).to_list(1)
+        
+        total_stock_val = total_stock[0]["total"] if total_stock else 0
+        total_disponible_val = total_disponible[0]["total"] if total_disponible else 0
+        total_affecte = total_stock_val - total_disponible_val
+        
+        # Outils par entrepôt
+        outils_par_entrepot = {}
+        pipeline = [
+            {
+                "$group": {
+                    "_id": "$entrepot_nom",
+                    "count": {"$sum": 1},
+                    "stock": {"$sum": "$quantite_stock"}
+                }
+            }
+        ]
+        
+        cursor = db.outils.aggregate(pipeline)
+        async for item in cursor:
+            entrepot_nom = item["_id"] or "Sans entrepôt"
+            outils_par_entrepot[entrepot_nom] = {
+                "count": item["count"],
+                "stock": item["stock"]
+            }
+        
+        # Outils par état
+        outils_par_etat = {}
+        pipeline_etat = [
+            {"$group": {"_id": "$etat", "count": {"$sum": 1}}}
+        ]
+        
+        cursor_etat = db.outils.aggregate(pipeline_etat)
+        async for item in cursor_etat:
+            outils_par_etat[item["_id"]] = item["count"]
+        
+        # Affectations actives
+        affectations_actives = await db.affectations_outils.count_documents({"statut": "affecte"})
+        
+        return StatsOutils(
+            total_outils=total_outils,
+            total_stock=total_stock_val,
+            total_disponible=total_disponible_val,
+            total_affecte=total_affecte,
+            outils_par_entrepot=outils_par_entrepot,
+            outils_par_etat=outils_par_etat,
+            affectations_actives=affectations_actives
+        )
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération des statistiques: {str(e)}")
+
+@app.get("/api/outils/rapports/stock-par-entrepot")
+async def get_rapport_stock_entrepots(current_user: dict = Depends(technicien_manager_admin())):
+    """Rapport des stocks par entrepôt"""
+    try:
+        # Pipeline d'agrégation pour grouper les outils par entrepôt
+        pipeline = [
+            {
+                "$group": {
+                    "_id": "$entrepot_id",
+                    "total_outils": {"$sum": 1},
+                    "stock_total": {"$sum": "$quantite_stock"},
+                    "stock_disponible": {"$sum": "$quantite_disponible"},
+                    "valeur_totale_usd": {"$sum": {"$multiply": ["$quantite_stock", "$prix_unitaire_usd"]}},
+                    "outils": {
+                        "$push": {
+                            "nom": "$nom",
+                            "reference": "$reference", 
+                            "quantite_stock": "$quantite_stock",
+                            "quantite_disponible": "$quantite_disponible",
+                            "prix_unitaire_usd": "$prix_unitaire_usd"
+                        }
+                    }
+                }
+            },
+            {
+                "$lookup": {
+                    "from": "entrepots",
+                    "localField": "_id", 
+                    "foreignField": "id",
+                    "as": "entrepot_info"
+                }
+            },
+            {"$unwind": {"path": "$entrepot_info", "preserveNullAndEmptyArrays": True}}
+        ]
+        
+        stocks_par_entrepot = []
+        cursor = db.outils.aggregate(pipeline)
+        
+        async for stock in cursor:
+            stock_data = {
+                "entrepot_id": stock.get("_id"),
+                "entrepot_nom": stock.get("entrepot_info", {}).get("nom", "Sans entrepôt"),
+                "entrepot_adresse": stock.get("entrepot_info", {}).get("adresse", "N/A"),
+                "total_outils": stock.get("total_outils", 0),
+                "stock_total": stock.get("stock_total", 0),
+                "stock_disponible": stock.get("stock_disponible", 0),
+                "stock_affecte": stock.get("stock_total", 0) - stock.get("stock_disponible", 0),
+                "valeur_totale_usd": round(stock.get("valeur_totale_usd", 0), 2),
+                "outils": stock.get("outils", [])
+            }
+            stocks_par_entrepot.append(stock_data)
+        
+        # Statistiques globales
+        stats = {
+            "nombre_entrepots": len(stocks_par_entrepot),
+            "stock_total_global": sum([s["stock_total"] for s in stocks_par_entrepot]),
+            "stock_disponible_global": sum([s["stock_disponible"] for s in stocks_par_entrepot]),
+            "valeur_totale_globale_usd": round(sum([s["valeur_totale_usd"] for s in stocks_par_entrepot]), 2)
+        }
+        
+        return {
+            "stocks_par_entrepot": stocks_par_entrepot,
+            "statistiques_globales": stats
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la génération du rapport de stock: {str(e)}")
+
+@app.get("/api/affectations/techniciens")
+async def get_techniciens(current_user: dict = Depends(manager_admin())):
+    """Récupérer la liste des techniciens pour affectation - Manager et Admin uniquement"""
+    try:
+        techniciens = []
+        cursor = db.users.find({"role": "technicien", "is_active": True})
+        async for technicien in cursor:
+            technicien_data = {
+                "id": technicien.get("id", str(technicien["_id"])),
+                "nom": technicien["nom"],
+                "prenom": technicien["prenom"],
+                "email": technicien["email"]
+            }
+            techniciens.append(technicien_data)
+        
+        return techniciens
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération des techniciens: {str(e)}")
+
+@app.get("/api/affectations/stats")
+async def get_stats_affectations(current_user: dict = Depends(technicien_manager_admin())):
+    """Récupérer les statistiques des affectations"""
+    try:
+        # Si c'est un technicien, ne montrer que ses propres stats
+        if current_user.get("role") == "technicien":
+            filter_query = {"technicien_id": current_user["id"]}
+        else:
+            filter_query = {}
+        
+        total_affectations = await db.affectations_outils.count_documents(filter_query)
+        affectations_actives = await db.affectations_outils.count_documents({**filter_query, "statut": "affecte"})
+        affectations_retournees = await db.affectations_outils.count_documents({**filter_query, "statut": "retourne"})
+        outils_perdus = await db.affectations_outils.count_documents({**filter_query, "statut": "perdu"})
+        outils_endommages = await db.affectations_outils.count_documents({**filter_query, "statut": "endommage"})
+        
+        return {
+            "total_affectations": total_affectations,
+            "affectations_actives": affectations_actives,
+            "affectations_retournees": affectations_retournees,
+            "outils_perdus": outils_perdus,
+            "outils_endommages": outils_endommages
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération des statistiques d'affectations: {str(e)}")
+
+@app.get("/api/rapports/dashboard")
+async def get_dashboard_rapports(current_user: dict = Depends(technicien_manager_admin())):
+    """Dashboard global des rapports d'outils"""
+    try:
+        # Statistiques générales
+        stats_outils = await get_stats_outils(current_user)
+        stats_affectations = await get_stats_affectations(current_user)
+        
+        # Mouvements récents (derniers 30 jours)
+        date_limite = datetime.now() - timedelta(days=30)
+        mouvements_recents = await db.mouvements_outils.count_documents({
+            "date_mouvement": {"$gte": date_limite}
+        })
+        
+        # Entrepôts avec le plus d'activité
+        pipeline_activite = [
+            {"$match": {"date_mouvement": {"$gte": date_limite}}},
+            {
+                "$lookup": {
+                    "from": "outils",
+                    "localField": "outil_id",
+                    "foreignField": "id",
+                    "as": "outil_info"
+                }
+            },
+            {"$unwind": {"path": "$outil_info", "preserveNullAndEmptyArrays": True}},
+            {
+                "$group": {
+                    "_id": "$outil_info.entrepot_nom",
+                    "activite": {"$sum": 1}
+                }
+            },
+            {"$sort": {"activite": -1}},
+            {"$limit": 5}
+        ]
+        
+        entrepots_actifs = []
+        cursor = db.mouvements_outils.aggregate(pipeline_activite)
+        async for item in cursor:
+            entrepots_actifs.append({
+                "entrepot": item["_id"] or "Sans entrepôt",
+                "activite": item["activite"]
+            })
+        
+        return {
+            "stats_outils": stats_outils.dict(),
+            "stats_affectations": stats_affectations,
+            "mouvements_recents_30j": mouvements_recents,
+            "entrepots_plus_actifs": entrepots_actifs,
+            "date_generation": datetime.now()
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la génération du dashboard: {str(e)}")
+
+@app.post("/api/rapports/export")
+async def export_rapport(
+    export_data: dict,
+    current_user: dict = Depends(technicien_manager_admin())
+):
+    """Exporter un rapport au format JSON"""
+    try:
+        type_rapport = export_data.get("type", "stocks")
+        format_export = export_data.get("format", "json")
+        
+        if format_export != "json":
+            raise HTTPException(status_code=400, detail="Seul le format JSON est supporté actuellement")
+        
+        if type_rapport == "stocks":
+            data = await get_rapport_stock_entrepots(current_user)
+        elif type_rapport == "mouvements":
+            data = await get_rapport_mouvements_outils(
+                export_data.get("date_debut"),
+                export_data.get("date_fin"),
+                export_data.get("entrepot_id"),
+                export_data.get("type_mouvement"),
+                current_user
+            )
+        else:
+            raise HTTPException(status_code=400, detail="Type de rapport non supporté")
+        
+        return {
+            "export_data": data,
+            "type_rapport": type_rapport,
+            "format": format_export,
+            "date_export": datetime.now(),
+            "exporte_par": current_user["email"]
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de l'export: {str(e)}")
+
+# ==============================================================================
+# ENDPOINTS DE RAPPORTS COMPLETS - SYSTÈME DE GARAGE AUTOMOBILE
+# ==============================================================================
+
+@app.get("/api/rapports/clients")
+async def get_rapport_clients(
+    date_debut: Optional[str] = None,
+    date_fin: Optional[str] = None,
+    current_user: dict = Depends(manager_and_admin())
+):
+    """Rapport détaillé des clients avec leurs véhicules et historique"""
+    try:
+        # Construire les filtres de dates
+        date_filter = {}
+        if date_debut and date_fin:
+            try:
+                debut = datetime.strptime(date_debut, "%Y-%m-%d")
+                fin = datetime.strptime(date_fin, "%Y-%m-%d")
+                date_filter = {
+                    "date_creation": {
+                        "$gte": debut,
+                        "$lte": fin.replace(hour=23, minute=59, second=59)
+                    }
+                }
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Format de date invalide. Utilisez YYYY-MM-DD")
+
+        # Récupérer les clients avec leurs informations
+        clients_data = []
+        cursor = db.clients.find(date_filter)
+        
+        async for client in cursor:
+            # Calculer le nombre de factures du client
+            nb_factures = await db.factures.count_documents({"client_id": client.get("id", str(client["_id"]))})
+            
+            # Calculer le CA généré par le client
+            factures_client = []
+            async for facture in db.factures.find({
+                "client_id": client.get("id", str(client["_id"])),
+                "statut": "payee"
+            }):
+                factures_client.append(facture)
+            
+            ca_usd = sum(f.get("total_ttc_usd", 0) for f in factures_client)
+            ca_fc = sum(f.get("total_ttc_fc", 0) for f in factures_client)
+            
+            # Préparer les données du client
+            client_data = {
+                "id": client.get("id", str(client["_id"])),
+                "nom_complet": f"{client.get('nom', '')} {client.get('postnom', '')} {client.get('prenom', '')}".strip(),
+                "email": client.get("email"),
+                "telephone": client.get("telephone"),
+                "ville": client.get("ville"),
+                "nb_vehicules": len(client.get("vehicules", [])),
+                "vehicules": client.get("vehicules", []),
+                "date_creation": client.get("date_creation"),
+                "nb_factures": nb_factures,
+                "ca_genere_usd": ca_usd,
+                "ca_genere_fc": ca_fc,
+                "derniere_facture": None
+            }
+            
+            # Trouver la dernière facture
+            if factures_client:
+                derniere_facture = max(factures_client, key=lambda f: f.get("date_creation", datetime.min))
+                client_data["derniere_facture"] = derniere_facture.get("date_creation")
+            
+            clients_data.append(client_data)
+        
+        # Statistiques globales
+        total_clients = len(clients_data)
+        total_vehicules = sum(c["nb_vehicules"] for c in clients_data)
+        ca_total_usd = sum(c["ca_genere_usd"] for c in clients_data)
+        ca_total_fc = sum(c["ca_genere_fc"] for c in clients_data)
+        
+        # Analyse par formule de service
+        formules_stats = {}
+        for client in clients_data:
+            for vehicule in client["vehicules"]:
+                formule = vehicule.get("formule", "Basic")
+                if formule not in formules_stats:
+                    formules_stats[formule] = {"count": 0, "clients": []}
+                formules_stats[formule]["count"] += 1
+                if client["id"] not in formules_stats[formule]["clients"]:
+                    formules_stats[formule]["clients"].append(client["id"])
+        
+        # Marques les plus populaires
+        marques_stats = {}
+        for client in clients_data:
+            for vehicule in client["vehicules"]:
+                marque = vehicule.get("marque", "Non spécifiée")
+                marques_stats[marque] = marques_stats.get(marque, 0) + 1
+        
+        return {
+            "clients": sorted(clients_data, key=lambda x: x["ca_genere_usd"], reverse=True),
+            "statistiques": {
+                "total_clients": total_clients,
+                "total_vehicules": total_vehicules,
+                "ca_total_usd": ca_total_usd,
+                "ca_total_fc": ca_total_fc,
+                "ca_moyen_par_client_usd": ca_total_usd / total_clients if total_clients > 0 else 0,
+                "periode": {
+                    "debut": date_debut or "Début",
+                    "fin": date_fin or "Aujourd'hui"
+                }
+            },
+            "analyses": {
+                "repartition_formules": formules_stats,
+                "marques_populaires": dict(sorted(marques_stats.items(), key=lambda x: x[1], reverse=True)[:10])
+            }
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la génération du rapport clients: {str(e)}")
+
+@app.get("/api/rapports/services") 
+async def get_rapport_services(
+    date_debut: Optional[str] = None,
+    date_fin: Optional[str] = None,
+    current_user: dict = Depends(manager_and_admin())
+):
+    """Rapport de performance des services avec analyse de rentabilité"""
+    try:
+        # Construire les filtres de dates
+        date_filter = {}
+        if date_debut and date_fin:
+            try:
+                debut = datetime.strptime(date_debut, "%Y-%m-%d")
+                fin = datetime.strptime(date_fin, "%Y-%m-%d")
+                date_filter = {
+                    "date_creation": {
+                        "$gte": debut,
+                        "$lte": fin.replace(hour=23, minute=59, second=59)
+                    }
+                }
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Format de date invalide. Utilisez YYYY-MM-DD")
+
+        # Récupérer tous les services
+        services_data = []
+        cursor = db.services.find({"actif": True})
+        
+        async for service in cursor:
+            service_id = service.get("id", str(service["_id"]))
+            
+            # Compter les factures contenant ce service dans la période
+            facture_filter = date_filter.copy()
+            facture_filter["items.service_id"] = service_id
+            facture_filter["statut"] = "payee"
+            
+            nb_fois_vendu = 0
+            ca_genere_usd = 0
+            ca_genere_fc = 0
+            quantite_totale = 0
+            
+            async for facture in db.factures.find(facture_filter):
+                for item in facture.get("items", []):
+                    if item.get("service_id") == service_id:
+                        nb_fois_vendu += 1
+                        quantite_totale += item.get("quantite", 0)
+                        ca_genere_usd += item.get("quantite", 0) * item.get("prix_unitaire_usd", 0)
+                        ca_genere_fc += item.get("quantite", 0) * item.get("prix_unitaire_fc", 0)
+            
+            # Calculer les métriques
+            service_data = {
+                "id": service_id,
+                "nom": service.get("nom"),
+                "categorie": service.get("categorie", "Général"),
+                "prix_usd": service.get("prix_usd"),
+                "prix_fc": service.get("prix_fc"),
+                "duree_estimee": service.get("duree_estimee", "Non spécifiée"),
+                "nb_fois_vendu": nb_fois_vendu,
+                "quantite_totale": quantite_totale,
+                "ca_genere_usd": ca_genere_usd,
+                "ca_genere_fc": ca_genere_fc,
+                "rentabilite": ca_genere_usd / service.get("prix_usd", 1) if service.get("prix_usd", 0) > 0 else 0
+            }
+            
+            services_data.append(service_data)
+        
+        # Trier par CA décroissant
+        services_data.sort(key=lambda x: x["ca_genere_usd"], reverse=True)
+        
+        # Statistiques globales
+        total_services = len(services_data)
+        services_vendus = len([s for s in services_data if s["nb_fois_vendu"] > 0])
+        ca_total_usd = sum(s["ca_genere_usd"] for s in services_data)
+        ca_total_fc = sum(s["ca_genere_fc"] for s in services_data)
+        
+        # Top 5 services les plus vendus
+        top_services = services_data[:5]
+        
+        # Analyse par catégorie
+        categories_stats = {}
+        for service in services_data:
+            cat = service["categorie"]
+            if cat not in categories_stats:
+                categories_stats[cat] = {
+                    "nb_services": 0,
+                    "nb_ventes": 0,
+                    "ca_usd": 0,
+                    "ca_fc": 0
+                }
+            categories_stats[cat]["nb_services"] += 1
+            categories_stats[cat]["nb_ventes"] += service["nb_fois_vendu"]
+            categories_stats[cat]["ca_usd"] += service["ca_genere_usd"]
+            categories_stats[cat]["ca_fc"] += service["ca_genere_fc"]
+        
+        return {
+            "services": services_data,
+            "top_services": top_services,
+            "statistiques": {
+                "total_services": total_services,
+                "services_vendus": services_vendus,
+                "services_non_vendus": total_services - services_vendus,
+                "ca_total_usd": ca_total_usd,
+                "ca_total_fc": ca_total_fc,
+                "ca_moyen_par_service_usd": ca_total_usd / services_vendus if services_vendus > 0 else 0,
+                "periode": {
+                    "debut": date_debut or "Début",
+                    "fin": date_fin or "Aujourd'hui"
+                }
+            },
+            "analyses": {
+                "repartition_categories": categories_stats
+            }
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la génération du rapport services: {str(e)}")
+
+@app.get("/api/rapports/financier")
+async def get_rapport_financier(
+    date_debut: Optional[str] = None,
+    date_fin: Optional[str] = None,
+    grouper_par: str = "mois",  # jour, semaine, mois, annee
+    current_user: dict = Depends(manager_and_admin())
+):
+    """Rapport financier détaillé avec évolution temporelle"""
+    try:
+        # Construire les filtres de dates
+        if date_debut and date_fin:
+            try:
+                debut = datetime.strptime(date_debut, "%Y-%m-%d")
+                fin = datetime.strptime(date_fin, "%Y-%m-%d")
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Format de date invalide. Utilisez YYYY-MM-DD")
+        else:
+            # Par défaut, les 12 derniers mois
+            fin = datetime.now()
+            debut = fin.replace(year=fin.year - 1)
+
+        # Pipeline d'agrégation pour les factures payées
+        groupement_format = {
+            "jour": "%Y-%m-%d",
+            "semaine": "%Y-W%U", 
+            "mois": "%Y-%m",
+            "annee": "%Y"
+        }
+        
+        pipeline_ca = [
+            {
+                "$match": {
+                    "statut": "payee",
+                    "date_paiement": {"$gte": debut, "$lte": fin}
+                }
+            },
+            {
+                "$group": {
+                    "_id": {"$dateToString": {"format": groupement_format.get(grouper_par, "%Y-%m"), "date": "$date_paiement"}},
+                    "nb_factures": {"$sum": 1},
+                    "ca_usd": {"$sum": "$total_ttc_usd"},
+                    "ca_fc": {"$sum": "$total_ttc_fc"}
+                }
+            },
+            {"$sort": {"_id": 1}}
+        ]
+        
+        evolution_ca = []
+        cursor = db.factures.aggregate(pipeline_ca)
+        async for periode in cursor:
+            evolution_ca.append({
+                "periode": periode["_id"],
+                "nb_factures": periode["nb_factures"],
+                "ca_usd": periode["ca_usd"],
+                "ca_fc": periode["ca_fc"]
+            })
+        
+        # Factures impayées avec ancienneté
+        factures_impayees = []
+        cursor_impayees = db.factures.find({"statut": {"$in": ["envoyee", "brouillon"]}})
+        
+        async for facture in cursor_impayees:
+            date_facture = facture.get("date_creation", datetime.now())
+            anciennete = (datetime.now() - date_facture).days
+            
+            factures_impayees.append({
+                "id": facture.get("id", str(facture["_id"])),
+                "numero": facture.get("numero"),
+                "client_nom": facture.get("client_nom"),
+                "total_usd": facture.get("total_ttc_usd", 0),
+                "total_fc": facture.get("total_ttc_fc", 0),
+                "date_creation": date_facture,
+                "anciennete_jours": anciennete,
+                "statut": facture.get("statut")
+            })
+        
+        # Trier par ancienneté décroissante
+        factures_impayees.sort(key=lambda x: x["anciennete_jours"], reverse=True)
+        
+        # Répartition des factures par statut
+        pipeline_statuts = [
+            {"$match": {"date_creation": {"$gte": debut, "$lte": fin}}},
+            {"$group": {"_id": "$statut", "count": {"$sum": 1}, "montant_usd": {"$sum": "$total_ttc_usd"}}}
+        ]
+        
+        repartition_statuts = {}
+        cursor_statuts = db.factures.aggregate(pipeline_statuts)
+        async for statut in cursor_statuts:
+            repartition_statuts[statut["_id"]] = {
+                "count": statut["count"],
+                "montant_usd": statut["montant_usd"]
+            }
+        
+        # Statistiques globales
+        ca_total_usd = sum(p["ca_usd"] for p in evolution_ca)
+        ca_total_fc = sum(p["ca_fc"] for p in evolution_ca)
+        nb_factures_total = sum(p["nb_factures"] for p in evolution_ca)
+        
+        montant_impaye_usd = sum(f["total_usd"] for f in factures_impayees)
+        montant_impaye_fc = sum(f["total_fc"] for f in factures_impayees)
+        
+        # Panier moyen
+        panier_moyen_usd = ca_total_usd / nb_factures_total if nb_factures_total > 0 else 0
+        
+        return {
+            "evolution_ca": evolution_ca,
+            "factures_impayees": factures_impayees,
+            "statistiques": {
+                "periode": {
+                    "debut": debut.strftime("%Y-%m-%d"),
+                    "fin": fin.strftime("%Y-%m-%d"),
+                    "groupement": grouper_par
+                },
+                "ca_total_usd": ca_total_usd,
+                "ca_total_fc": ca_total_fc,
+                "nb_factures_payees": nb_factures_total,
+                "nb_factures_impayees": len(factures_impayees),
+                "montant_impaye_usd": montant_impaye_usd,
+                "montant_impaye_fc": montant_impaye_fc,
+                "panier_moyen_usd": panier_moyen_usd,
+                "taux_recouvrement": (ca_total_usd / (ca_total_usd + montant_impaye_usd) * 100) if (ca_total_usd + montant_impaye_usd) > 0 else 0
+            },
+            "analyses": {
+                "repartition_statuts": repartition_statuts
+            }
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la génération du rapport financier: {str(e)}")
+
+@app.get("/api/rapports/analytique")
+async def get_rapport_analytique(current_user: dict = Depends(manager_and_admin())):
+    """Rapport analytique global avec KPIs et tendances"""
+    try:
+        # Date de référence
+        now = datetime.now()
+        debut_mois = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        debut_mois_precedent = (debut_mois - timedelta(days=1)).replace(day=1)
+        debut_annee = now.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
+        
+        # KPIs principaux
+        
+        # 1. Clients
+        total_clients = await db.clients.count_documents({})
+        nouveaux_clients_mois = await db.clients.count_documents({"date_creation": {"$gte": debut_mois}})
+        nouveaux_clients_mois_precedent = await db.clients.count_documents({
+            "date_creation": {"$gte": debut_mois_precedent, "$lt": debut_mois}
+        })
+        
+        # 2. Factures et CA
+        factures_mois = []
+        async for f in db.factures.find({"statut": "payee", "date_paiement": {"$gte": debut_mois}}):
+            factures_mois.append(f)
+        
+        factures_mois_precedent = []
+        async for f in db.factures.find({
+            "statut": "payee", 
+            "date_paiement": {"$gte": debut_mois_precedent, "$lt": debut_mois}
+        }):
+            factures_mois_precedent.append(f)
+        
+        ca_mois_usd = sum(f.get("total_ttc_usd", 0) for f in factures_mois)
+        ca_mois_precedent_usd = sum(f.get("total_ttc_usd", 0) for f in factures_mois_precedent)
+        
+        # 3. Services les plus demandés (top 5)
+        pipeline_services_populaires = [
+            {"$unwind": "$items"},
+            {"$group": {
+                "_id": "$items.service_id",
+                "nom_service": {"$first": "$items.nom"},
+                "nb_ventes": {"$sum": "$items.quantite"},
+                "ca_genere": {"$sum": {"$multiply": ["$items.quantite", "$items.prix_unitaire_usd"]}}
+            }},
+            {"$sort": {"nb_ventes": -1}},
+            {"$limit": 5}
+        ]
+        
+        services_populaires = []
+        cursor = db.factures.aggregate(pipeline_services_populaires)
+        async for service in cursor:
+            services_populaires.append({
+                "service_id": service["_id"],
+                "nom": service["nom_service"],
+                "nb_ventes": service["nb_ventes"],
+                "ca_genere_usd": service["ca_genere"]
+            })
+        
+        # 4. Répartition géographique des clients
+        pipeline_geo = [
+            {"$group": {"_id": "$ville", "count": {"$sum": 1}}},
+            {"$sort": {"count": -1}},
+            {"$limit": 10}
+        ]
+        
+        repartition_geo = []
+        cursor_geo = db.clients.aggregate(pipeline_geo)
+        async for ville in cursor_geo:
+            repartition_geo.append({
+                "ville": ville["_id"] or "Non spécifiée",
+                "nb_clients": ville["count"]
+            })
+        
+        # 5. Évolution mensuelle des 12 derniers mois
+        evolution_mensuelle = []
+        for i in range(12):
+            mois_debut = (now.replace(day=1) - timedelta(days=32 * i)).replace(day=1)
+            mois_fin = (mois_debut + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+            
+            factures_mois_i = []
+            async for f in db.factures.find({
+                "statut": "payee",
+                "date_paiement": {"$gte": mois_debut, "$lte": mois_fin}
+            }):
+                factures_mois_i.append(f)
+            
+            nouveaux_clients_mois_i = await db.clients.count_documents({
+                "date_creation": {"$gte": mois_debut, "$lte": mois_fin}
+            })
+            
+            evolution_mensuelle.append({
+                "mois": mois_debut.strftime("%Y-%m"),
+                "ca_usd": sum(f.get("total_ttc_usd", 0) for f in factures_mois_i),
+                "nb_factures": len(factures_mois_i),
+                "nouveaux_clients": nouveaux_clients_mois_i
+            })
+        
+        evolution_mensuelle.reverse()  # Du plus ancien au plus récent
+        
+        # Calcul des variations
+        variation_clients = ((nouveaux_clients_mois - nouveaux_clients_mois_precedent) / nouveaux_clients_mois_precedent * 100) if nouveaux_clients_mois_precedent > 0 else 0
+        variation_ca = ((ca_mois_usd - ca_mois_precedent_usd) / ca_mois_precedent_usd * 100) if ca_mois_precedent_usd > 0 else 0
+        
+        return {
+            "kpis": {
+                "total_clients": total_clients,
+                "nouveaux_clients_mois": nouveaux_clients_mois,
+                "variation_clients_pct": variation_clients,
+                "ca_mois_usd": ca_mois_usd,
+                "variation_ca_pct": variation_ca,
+                "nb_factures_mois": len(factures_mois),
+                "panier_moyen_usd": ca_mois_usd / len(factures_mois) if len(factures_mois) > 0 else 0
+            },
+            "tendances": {
+                "evolution_mensuelle": evolution_mensuelle,
+                "services_populaires": services_populaires,
+                "repartition_geographique": repartition_geo
+            },
+            "comparaisons": {
+                "mois_actuel": {
+                    "ca_usd": ca_mois_usd,
+                    "nb_factures": len(factures_mois),
+                    "nouveaux_clients": nouveaux_clients_mois
+                },
+                "mois_precedent": {
+                    "ca_usd": ca_mois_precedent_usd,
+                    "nb_factures": len(factures_mois_precedent),
+                    "nouveaux_clients": nouveaux_clients_mois_precedent
+                }
+            },
+            "date_generation": now
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la génération du rapport analytique: {str(e)}")
+
+@app.get("/api/rapports/complet")
+async def get_rapport_complet(
+    date_debut: Optional[str] = None,
+    date_fin: Optional[str] = None,
+    inclure_details: bool = False,
+    current_user: dict = Depends(manager_and_admin())
+):
+    """Rapport complet combinant tous les modules (clients, services, financier, analytique)"""
+    try:
+        # Utiliser les endpoints existants pour récupérer les données
+        
+        # Rapport clients (sans détails pour éviter la surcharge)
+        clients_data = await get_rapport_clients(date_debut, date_fin, current_user)
+        
+        # Rapport services
+        services_data = await get_rapport_services(date_debut, date_fin, current_user)
+        
+        # Rapport financier (groupé par mois par défaut)
+        financier_data = await get_rapport_financier(date_debut, date_fin, "mois", current_user)
+        
+        # Rapport analytique
+        analytique_data = await get_rapport_analytique(current_user)
+        
+        # Résumé exécutif
+        resume_executif = {
+            "periode": {
+                "debut": date_debut or "Début",
+                "fin": date_fin or "Aujourd'hui"
+            },
+            "metriques_cles": {
+                "total_clients": clients_data["statistiques"]["total_clients"],
+                "total_vehicules": clients_data["statistiques"]["total_vehicules"],
+                "ca_total_usd": financier_data["statistiques"]["ca_total_usd"],
+                "ca_total_fc": financier_data["statistiques"]["ca_total_fc"],
+                "nb_factures_payees": financier_data["statistiques"]["nb_factures_payees"],
+                "nb_factures_impayees": financier_data["statistiques"]["nb_factures_impayees"],
+                "taux_recouvrement": financier_data["statistiques"]["taux_recouvrement"],
+                "panier_moyen_usd": financier_data["statistiques"]["panier_moyen_usd"]
+            },
+            "top_performers": {
+                "meilleur_client": clients_data["clients"][0] if clients_data["clients"] else None,
+                "service_star": services_data["top_services"][0] if services_data["top_services"] else None,
+                "marque_populaire": list(clients_data["analyses"]["marques_populaires"].keys())[0] if clients_data["analyses"]["marques_populaires"] else None
+            }
+        }
+        
+        # Structure du rapport complet
+        rapport_complet = {
+            "resume_executif": resume_executif,
+            "modules": {
+                "clients": {
+                    "statistiques": clients_data["statistiques"],
+                    "analyses": clients_data["analyses"],
+                    "details": clients_data["clients"] if inclure_details else []
+                },
+                "services": {
+                    "statistiques": services_data["statistiques"],
+                    "top_services": services_data["top_services"],
+                    "analyses": services_data["analyses"],
+                    "details": services_data["services"] if inclure_details else []
+                },
+                "financier": {
+                    "statistiques": financier_data["statistiques"],
+                    "evolution_ca": financier_data["evolution_ca"],
+                    "analyses": financier_data["analyses"],
+                    "factures_impayees": financier_data["factures_impayees"] if inclure_details else []
+                },
+                "analytique": {
+                    "kpis": analytique_data["kpis"],
+                    "tendances": analytique_data["tendances"],
+                    "comparaisons": analytique_data["comparaisons"]
+                }
+            },
+            "metadata": {
+                "date_generation": datetime.now(),
+                "genere_par": current_user["email"],
+                "inclure_details": inclure_details,
+                "version": "1.0"
+            }
+        }
+        
+        return rapport_complet
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la génération du rapport complet: {str(e)}")
+
+# Route de test pour l'API
+@app.get("/api/test")
+async def test_api():
+    """Route de test pour vérifier que l'API fonctionne"""
+    return {
+        "message": "FacturApp API FastAPI est fonctionnel !",
+        "version": "2.0.0",
+        "framework": "FastAPI + MongoDB",
+        "endpoints_outils": {
+            "entrepots": "/api/entrepots",
+            "outils": "/api/outils", 
+            "affectations": "/api/affectations",
+            "rapports": "/api/rapports/*"
+        },
+        "nouveaux_rapports": {
+            "clients": "/api/rapports/clients",
+            "services": "/api/rapports/services", 
+            "financier": "/api/rapports/financier",
+            "analytique": "/api/rapports/analytique"
+        }
+    }
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8001)

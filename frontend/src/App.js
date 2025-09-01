@@ -1,0 +1,4929 @@
+import React, { useState, useEffect, useRef } from 'react';
+import './App.css';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { ThemeProvider, useTheme } from './contexts/ThemeContext';
+import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
+import ProtectedRoute from './components/ProtectedRoute';
+import Login from './components/Login';
+import UserManagement from './components/UserManagement';
+import ThemeToggle from './components/ThemeToggle';
+import LanguageSelector from './components/LanguageSelector';
+import axios from 'axios';
+
+// Constantes pour l'automobile
+const MARQUES_AUTOMOBILES = [
+  "Acura", "Alfa Romeo", "Aston Martin", "Audi", "Bentley", "BMW", "Bugatti", "Buick", 
+  "Cadillac", "Chevrolet", "Chrysler", "Citroën", "Dacia", "Daewoo", "Daihatsu", 
+  "Dodge", "Ferrari", "Fiat", "Ford", "Genesis", "GMC", "Honda", "Hyundai", "Infiniti",
+  "Isuzu", "Jaguar", "Jeep", "Kia", "Lamborghini", "Land Rover", "Lexus", "Lincoln",
+  "Lotus", "Maserati", "Mazda", "McLaren", "Mercedes-Benz", "Mini", "Mitsubishi", 
+  "Nissan", "Opel", "Peugeot", "Porsche", "Ram", "Renault", "Rolls-Royce", "Saab",
+  "Seat", "Skoda", "Subaru", "Suzuki", "Tesla", "Toyota", "Volkswagen", "Volvo"
+];
+
+const MODELES_POPULAIRES = [
+  "Accord", "Altima", "Camry", "Civic", "Corolla", "Cruze", "Elantra", "Equinox", 
+  "Escape", "Explorer", "F-150", "Fusion", "Impreza", "Malibu", "Maxima", "Optima",
+  "Outback", "Passat", "Pilot", "Prius", "Rav4", "Sentra", "Silverado", "Sonata",
+  "Tucson", "CX-5", "CR-V", "Highlander", "Jetta", "Legacy", "Murano",
+  "Pathfinder", "Rogue", "Santa Fe", "Sienna", "Tacoma", "Tundra", "Versa", "X-Trail"
+];
+
+const FORMULES_SERVICE = ["Basic", "Standard", "Premium"];
+
+const AppContent = () => {
+  const { user, logout, accessToken } = useAuth();
+  const { t } = useLanguage();
+  const { theme, toggleTheme } = useTheme();
+  
+  // États pour le menu latéral fixe
+  const [activeSection, setActiveSection] = useState('dashboard');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  
+  // États de données
+  const [clients, setClients] = useState([]);
+  const [services, setServices] = useState([]);
+  const [factures, setFactures] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [users, setUsers] = useState([]);
+  const [stats, setStats] = useState({});
+  const [tauxChange, setTauxChange] = useState({ taux_change_actuel: 2800 });
+  const [loading, setLoading] = useState(false);
+  const [notification, setNotification] = useState(null);
+
+  // Modal states
+  const [showClientModal, setShowClientModal] = useState(false);
+  const [showClientDetailsModal, setShowClientDetailsModal] = useState(false);
+  const [selectedClientDetails, setSelectedClientDetails] = useState(null);
+  const [showServiceModal, setShowServiceModal] = useState(false);
+  const [showFactureModal, setShowFactureModal] = useState(false);
+  const [showFactureDetailsModal, setShowFactureDetailsModal] = useState(false);
+  const [selectedFactureDetails, setSelectedFactureDetails] = useState(null);
+  const [showPaiementDetailsModal, setShowPaiementDetailsModal] = useState(false);
+  const [selectedPaiementDetails, setSelectedPaiementDetails] = useState(null);
+  const [showDevisDetailsModal, setShowDevisDetailsModal] = useState(false);
+  const [selectedDevisDetails, setSelectedDevisDetails] = useState(null);
+  const [showOpportuniteDetailsModal, setShowOpportuniteDetailsModal] = useState(false);
+  const [selectedOpportuniteDetails, setSelectedOpportuniteDetails] = useState(null);
+  const [showCategoriesListModal, setShowCategoriesListModal] = useState(false); // Modal pour voir et gérer les catégories
+  const [showPaiementModal, setShowPaiementModal] = useState(false);
+  const [showDevisModal, setShowDevisModal] = useState(false);
+  const [showOpportuniteModal, setShowOpportuniteModal] = useState(false);
+  const [showOutilModal, setShowOutilModal] = useState(false);
+  const [showEntrepotModal, setShowEntrepotModal] = useState(false);
+  const [showRapportModal, setShowRapportModal] = useState(false);
+
+  // Form states
+  const [clientForm, setClientForm] = useState({ 
+    nom: '', 
+    postnom: '',
+    prenom: '',
+    email: '', 
+    telephone: '', 
+    adresse: '',
+    ville: 'Kinshasa',
+    code_postal: '',
+    pays: 'RDC',
+    devise_preferee: 'USD',
+    vehicules: [
+      { marque: '', modele: '', numero_chassis: '', plaque: '', formule: 'Basic' }
+    ]
+  });
+  const [serviceForm, setServiceForm] = useState({ nom: '', description: '', prix_usd: '', prix_fc: '', categorie: '', duree_estimee: '' });
+  const [factureForm, setFactureForm] = useState({ 
+    client_id: '', 
+    items: [{ service_id: '', quantite: 1, prix_unitaire: '', description: '' }], 
+    devise: 'USD', 
+    notes: '', 
+    numero: '' 
+  });
+  const [categoryForm, setCategoryForm] = useState({ nom: '', description: '' });
+  const [paiementForm, setPaiementForm] = useState({
+    facture_id: '',
+    montant: '',
+    devise: 'USD', 
+    methode_paiement: 'especes',
+    reference_transaction: '',
+    notes: ''
+  });
+  const [devisForm, setDevisForm] = useState({ 
+    client_id: '', 
+    items: [{ service_id: '', quantite: 1, prix_unitaire: '', description: '' }], 
+    devise: 'USD', 
+    notes: '', 
+    validite_jours: 30 
+  });
+  const [opportuniteForm, setOpportuniteForm] = useState({ 
+    titre: '', 
+    description: '', 
+    client_id: '', 
+    valeur_estimee_usd: '', 
+    devise: 'USD', 
+    probabilite: 50, 
+    etape: 'prospect', 
+    priorite: 'moyenne', 
+    notes: '' 
+  });
+  const [outilForm, setOutilForm] = useState({
+    nom: '', 
+    description: '', 
+    reference: '', 
+    entrepot_id: '', 
+    quantite_stock: 0, 
+    prix_unitaire_usd: '',
+    fournisseur: '', 
+    date_achat: '', 
+    etat: 'neuf', 
+    localisation: '', 
+    numero_serie: ''
+  });
+  const [entrepotForm, setEntrepotForm] = useState({
+    nom: '', 
+    description: '', 
+    adresse: ''
+  });
+  const [rapportForm, setRapportForm] = useState({
+    type_rapport: 'clients',
+    date_debut: '',
+    date_fin: '',
+    client_id: '',
+    service_id: ''
+  });
+  
+  // Edition states
+  const [editingClient, setEditingClient] = useState(null);
+  const [editingService, setEditingService] = useState(null);
+  const [editingCategory, setEditingCategory] = useState(null);
+  const [editingFacture, setEditingFacture] = useState(null);
+  const [editingOutil, setEditingOutil] = useState(null);
+  const [editingEntrepot, setEditingEntrepot] = useState(null);
+
+  // Additional data states
+  const [paiements, setPaiements] = useState([]);
+  const [devis, setDevis] = useState([]);
+  const [opportunites, setOpportunites] = useState([]);
+  const [outils, setOutils] = useState([]);
+  const [entrepots, setEntrepots] = useState([]);
+  const [selectedFacture, setSelectedFacture] = useState(null);
+  const [notifications, setNotifications] = useState([
+    {
+      id: 1,
+      type: 'info',
+      title: 'Nouvelle facture créée',
+      message: 'La facture #FAC-001 a été créée pour Client Test',
+      date: new Date().toISOString(),
+      read: false
+    },
+    {
+      id: 2,
+      type: 'success',
+      title: 'Paiement reçu',
+      message: 'Paiement de $150 reçu pour la facture #FAC-002',
+      date: new Date(Date.now() - 3600000).toISOString(),
+      read: false
+    },
+    {
+      id: 3,
+      type: 'warning',
+      title: 'Stock faible',
+      message: 'Le stock de Perceuse électrique est faible (2 unités)',
+      date: new Date(Date.now() - 7200000).toISOString(),
+      read: true
+    }
+  ]);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [showAllNotifications, setShowAllNotifications] = useState(false);
+
+  // Configuration de l'app
+  const [appConfig, setAppConfig] = useState({
+    appName: 'FacturApp',
+    logoUrl: '/logo.png',
+    theme: 'light',
+    language: 'fr'
+  });
+
+  // Navigation items
+  const navigationItems = [
+    { id: 'dashboard', label: 'Tableau de bord', icon: '📊', roles: [] },
+    { id: 'clients', label: 'Clients', icon: '👥', roles: [] },
+    { id: 'services', label: 'Services', icon: '⚙️', roles: ['admin', 'manager', 'comptable'] },
+    { id: 'factures', label: 'Factures', icon: '📄', roles: [] },
+    { id: 'payments', label: 'Paiements', icon: '💳', roles: [] },
+    { id: 'sales', label: 'Ventes', icon: '💰', roles: [] },
+    { id: 'tools', label: 'Outils', icon: '🔧', roles: ['admin', 'manager', 'technicien'] },
+    { id: 'users', label: 'Utilisateurs', icon: '👤', roles: ['admin', 'manager'] },
+    { id: 'reports', label: 'Rapports', icon: '📈', roles: ['admin', 'manager', 'comptable'] },
+  ];
+
+  const canAccessSection = (section) => {
+    if (section.roles.length === 0) return true;
+    return section.roles.includes(user?.role);
+  };
+
+  // Fonctions API simplifiées
+  const apiCall = async (method, url, data = null) => {
+    const baseURL = process.env.REACT_APP_BACKEND_URL;
+    const config = {
+      method,
+      url: `${baseURL}${url}`,
+      headers: {}
+    };
+
+    if (accessToken) {
+      config.headers.Authorization = `Bearer ${accessToken}`;
+    }
+
+    if (data && (method === 'POST' || method === 'PUT')) {
+      config.data = data;
+      config.headers['Content-Type'] = 'application/json';
+    }
+
+    return axios(config);
+  };
+
+  // Chargement des données
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      
+      // Charger les données de base
+      const [clientsRes, servicesRes, facturesRes, statsRes, tauxRes, categoriesRes, usersRes, paiementsRes, devisRes, opportunitesRes, outilsRes, entrepotsRes] = await Promise.allSettled([
+        apiCall('GET', '/api/clients'),
+        apiCall('GET', '/api/services'), 
+        apiCall('GET', '/api/factures'),
+        apiCall('GET', '/api/stats'),
+        apiCall('GET', '/api/taux-change'),
+        apiCall('GET', '/api/categories'),
+        apiCall('GET', '/api/users'),
+        apiCall('GET', '/api/paiements'),
+        apiCall('GET', '/api/devis'),
+        apiCall('GET', '/api/opportunites'),
+        apiCall('GET', '/api/outils'),
+        apiCall('GET', '/api/entrepots')
+      ]);
+
+      if (clientsRes.status === 'fulfilled') setClients(clientsRes.value.data || []);
+      if (servicesRes.status === 'fulfilled') setServices(servicesRes.value.data || []);
+      if (facturesRes.status === 'fulfilled') setFactures(facturesRes.value.data || []);
+      if (statsRes.status === 'fulfilled') setStats(statsRes.value.data || {});
+      if (categoriesRes.status === 'fulfilled') setCategories(categoriesRes.value || []);
+      if (usersRes.status === 'fulfilled') setUsers(usersRes.value.data || []);
+      if (paiementsRes.status === 'fulfilled') setPaiements(paiementsRes.value.data || []);
+      if (devisRes.status === 'fulfilled') setDevis(devisRes.value.data || []);
+      if (opportunitesRes.status === 'fulfilled') setOpportunites(opportunitesRes.value.data || []);
+      if (outilsRes.status === 'fulfilled') setOutils(outilsRes.value.data || []);
+      if (entrepotsRes.status === 'fulfilled') setEntrepots(entrepotsRes.value.data || []);
+      if (tauxRes.status === 'fulfilled') {
+        const taux = tauxRes.value.data;
+        setTauxChange({ taux_change_actuel: taux.taux || taux.taux_change_actuel || 2800 });
+      }
+    } catch (error) {
+      console.error('Erreur chargement données:', error);
+      showNotification('Erreur lors du chargement des données', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Fonctions CRUD Clients
+  const saveClient = async (e) => {
+    e.preventDefault();
+    try {
+      if (editingClient) {
+        await apiCall('PUT', `/api/clients/${editingClient.id}`, clientForm);
+      } else {
+        await apiCall('POST', '/api/clients', clientForm);
+      }
+
+      // Séquencer les actions pour éviter les modifications DOM simultanées
+      
+      // 1. Fermer le modal d'abord
+      setShowClientModal(false);
+      
+      // 2. Délai avant de modifier les states
+      setTimeout(async () => {
+        // 3. Recharger seulement les clients (pas toutes les données)
+        try {
+          const response = await apiCall('GET', '/api/clients');
+          setClients(response.data || []);
+        } catch (error) {
+          console.error('Erreur rechargement clients:', error);
+        }
+        
+        // 4. Reset du formulaire après un petit délai
+        setTimeout(() => {
+          resetClientForm();
+          setEditingClient(null);
+          
+          // 5. Notifications en dernier
+          showNotification(editingClient ? 'Client modifié avec succès' : 'Client créé avec succès', 'success');
+          
+          // 6. Ajouter une notification système
+          addNotification(
+            'success',
+            editingClient ? 'Client modifié' : 'Nouveau client',
+            `Le client ${clientForm.nom} ${clientForm.prenom} a été ${editingClient ? 'modifié' : 'ajouté'} avec succès`
+          );
+        }, 100);
+        
+      }, 200);
+      
+    } catch (error) {
+      console.error('Erreur sauvegarde client:', error);
+      showNotification('Erreur lors de la sauvegarde du client', 'error');
+    }
+  };
+
+  const resetClientForm = () => {
+    setClientForm({ 
+      nom: '', postnom: '', prenom: '', email: '', telephone: '', adresse: '', ville: 'Kinshasa', 
+      code_postal: '', pays: 'RDC', devise_preferee: 'USD', 
+      vehicules: [
+        { marque: '', modele: '', numero_chassis: '', plaque: '', formule: 'Basic' }
+      ]
+    });
+  };
+
+  // Fonctions CRUD Services
+  const saveService = async (e) => {
+    e.preventDefault();
+    try {
+      const serviceData = {
+        ...serviceForm,
+        prix_usd: parseFloat(serviceForm.prix_usd),
+        prix_fc: parseFloat(serviceForm.prix_fc),
+        duree_estimee: serviceForm.duree_estimee || null
+      };
+
+      if (editingService) {
+        await apiCall('PUT', `/api/services/${editingService.id}`, serviceData);
+      } else {
+        await apiCall('POST', '/api/services', serviceData);
+      }
+
+      loadData();
+      setShowServiceModal(false);
+      setServiceForm({ nom: '', description: '', prix_usd: '', prix_fc: '', categorie: '', duree_estimee: '' });
+      setEditingService(null);
+      showNotification(editingService ? 'Service modifié avec succès' : 'Service créé avec succès');
+    } catch (error) {
+      console.error('Erreur sauvegarde service:', error);
+      showNotification('Erreur lors de la sauvegarde du service', 'error');
+    }
+  };
+
+  // Fonctions CRUD Factures
+  const saveFacture = async (e) => {
+    e.preventDefault();
+    try {
+      const factureData = {
+        ...factureForm,
+        items: factureForm.items.filter(item => item.service_id && item.quantite > 0)
+      };
+
+      if (editingFacture) {
+        await apiCall('PUT', `/api/factures/${editingFacture.id}`, factureData);
+      } else {
+        await apiCall('POST', '/api/factures', factureData);
+      }
+
+      loadData();
+      setShowFactureModal(false);
+      setFactureForm({ 
+        client_id: '', 
+        items: [{ service_id: '', quantite: 1, prix_unitaire: '', description: '' }], 
+        devise: 'USD', 
+        notes: '', 
+        numero: '' 
+      });
+      setEditingFacture(null);
+      showNotification(editingFacture ? 'Facture modifiée avec succès' : 'Facture créée avec succès');
+    } catch (error) {
+      console.error('Erreur sauvegarde facture:', error);
+      showNotification('Erreur lors de la sauvegarde de la facture', 'error');
+    }
+  };
+
+  // Fonctions CRUD Paiements
+  const savePaiement = async (e) => {
+    e.preventDefault();
+    try {
+      const paiementData = {
+        ...paiementForm,
+        montant: parseFloat(paiementForm.montant)
+      };
+
+      await apiCall('POST', '/api/paiements', paiementData);
+
+      loadData();
+      setShowPaiementModal(false);
+      setPaiementForm({
+        facture_id: '',
+        montant: '',
+        devise: 'USD', 
+        methode_paiement: 'especes',
+        reference_transaction: '',
+        notes: ''
+      });
+      showNotification('Paiement enregistré avec succès');
+    } catch (error) {
+      console.error('Erreur sauvegarde paiement:', error);
+      showNotification('Erreur lors de la sauvegarde du paiement', 'error');
+    }
+  };
+
+  // Fonctions CRUD Devis
+  const saveDevis = async (e) => {
+    e.preventDefault();
+    try {
+      const devisData = {
+        ...devisForm,
+        items: devisForm.items.filter(item => item.service_id && item.quantite > 0),
+        validite_jours: parseInt(devisForm.validite_jours)
+      };
+
+      await apiCall('POST', '/api/devis', devisData);
+
+      loadData();
+      setShowDevisModal(false);
+      setDevisForm({ 
+        client_id: '', 
+        items: [{ service_id: '', quantite: 1, prix_unitaire: '', description: '' }], 
+        devise: 'USD', 
+        notes: '', 
+        validite_jours: 30 
+      });
+      showNotification('Devis créé avec succès');
+    } catch (error) {
+      console.error('Erreur sauvegarde devis:', error);
+      showNotification('Erreur lors de la sauvegarde du devis', 'error');
+    }
+  };
+
+  // Fonctions CRUD Opportunités
+  const saveOpportunite = async (e) => {
+    e.preventDefault();
+    try {
+      const opportuniteData = {
+        ...opportuniteForm,
+        valeur_estimee_usd: parseFloat(opportuniteForm.valeur_estimee_usd),
+        probabilite: parseInt(opportuniteForm.probabilite)
+      };
+
+      await apiCall('POST', '/api/opportunites', opportuniteData);
+
+      loadData();
+      setShowOpportuniteModal(false);
+      setOpportuniteForm({ 
+        titre: '', 
+        description: '', 
+        client_id: '', 
+        valeur_estimee_usd: '', 
+        devise: 'USD', 
+        probabilite: 50, 
+        etape: 'prospect', 
+        priorite: 'moyenne', 
+        notes: '' 
+      });
+      showNotification('Opportunité créée avec succès');
+    } catch (error) {
+      console.error('Erreur sauvegarde opportunité:', error);
+      showNotification('Erreur lors de la sauvegarde de l\'opportunité', 'error');
+    }
+  };
+
+  // Fonctions CRUD Outils
+  const saveOutil = async (e) => {
+    e.preventDefault();
+    try {
+      const outilData = {
+        ...outilForm,
+        quantite_stock: parseInt(outilForm.quantite_stock),
+        prix_unitaire_usd: parseFloat(outilForm.prix_unitaire_usd)
+      };
+
+      if (editingOutil) {
+        await apiCall('PUT', `/api/outils/${editingOutil.id}`, outilData);
+      } else {
+        await apiCall('POST', '/api/outils', outilData);
+      }
+
+      loadData();
+      setShowOutilModal(false);
+      setOutilForm({
+        nom: '', 
+        description: '', 
+        reference: '', 
+        entrepot_id: '', 
+        quantite_stock: 0, 
+        prix_unitaire_usd: '',
+        fournisseur: '', 
+        date_achat: '', 
+        etat: 'neuf', 
+        localisation: '', 
+        numero_serie: ''
+      });
+      setEditingOutil(null);
+      showNotification(editingOutil ? 'Outil modifié avec succès' : 'Outil créé avec succès');
+    } catch (error) {
+      console.error('Erreur sauvegarde outil:', error);
+      showNotification('Erreur lors de la sauvegarde de l\'outil', 'error');
+    }
+  };
+
+  // Fonctions CRUD Entrepôts
+  const saveEntrepot = async (e) => {
+    e.preventDefault();
+    try {
+      if (editingEntrepot) {
+        await apiCall('PUT', `/api/entrepots/${editingEntrepot.id}`, entrepotForm);
+      } else {
+        await apiCall('POST', '/api/entrepots', entrepotForm);
+      }
+
+      loadData();
+      setShowEntrepotModal(false);
+      setEntrepotForm({
+        nom: '', 
+        description: '', 
+        adresse: ''
+      });
+      setEditingEntrepot(null);
+      showNotification(editingEntrepot ? 'Entrepôt modifié avec succès' : 'Entrepôt créé avec succès');
+    } catch (error) {
+      console.error('Erreur sauvegarde entrepôt:', error);
+      showNotification('Erreur lors de la sauvegarde de l\'entrepôt', 'error');
+    }
+  };
+  const saveCategory = async (e) => {
+    e.preventDefault();
+    try {
+      if (editingCategory) {
+        await apiCall('PUT', `/api/categories/${editingCategory.id}`, categoryForm);
+        showNotification('Catégorie modifiée avec succès', 'success');
+      } else {
+        await apiCall('POST', '/api/categories', categoryForm);
+        showNotification('Catégorie créée avec succès', 'success');
+      }
+
+      // Recharger les catégories
+      const categoriesRes = await apiCall('GET', '/api/categories');
+      setCategories(categoriesRes.data || categoriesRes || []);
+      
+      setCategoryForm({ nom: '', description: '' });
+      setEditingCategory(null);
+    } catch (error) {
+      console.error('Erreur sauvegarde catégorie:', error);
+      showNotification('Erreur lors de la sauvegarde de la catégorie', 'error');
+    }
+  };
+
+  const deleteCategory = async (categoryId) => {
+    try {
+      await apiCall('DELETE', `/api/categories/${categoryId}`);
+      
+      // Recharger les catégories après suppression
+      const categoriesRes = await apiCall('GET', '/api/categories');
+      setCategories(categoriesRes.data || categoriesRes || []);
+      
+      showNotification('Catégorie supprimée avec succès', 'success');
+    } catch (error) {
+      console.error('Erreur suppression catégorie:', error);
+      showNotification('Erreur lors de la suppression de la catégorie', 'error');
+    }
+  };
+
+
+  // Fonction pour fermer tous les modals
+  const closeAllModals = () => {
+    setShowClientModal(false);
+    setShowClientDetailsModal(false);
+    setShowServiceModal(false);
+    setShowFactureModal(false);
+    setShowPaiementModal(false);
+    setShowDevisModal(false);
+    setShowOpportuniteModal(false);
+    setShowOutilModal(false);
+    setShowEntrepotModal(false);
+    setShowRapportModal(false);
+    setEditingClient(null);
+    setEditingService(null);
+    setEditingCategory(null);
+    setEditingFacture(null);
+    setEditingOutil(null);
+    setEditingEntrepot(null);
+    setSelectedClientDetails(null);
+    setSelectedFacture(null);
+  };
+
+  // Notification system avec gestion propre des timeouts
+  const showNotification = (message, type = 'info') => {
+    try {
+      // Système de notifications discrètes - affichage en haut à droite
+      setNotification({ message, type });
+      
+      // Auto-masquer après 3 secondes
+      setTimeout(() => {
+        setNotification(null);
+      }, 3000);
+      
+    } catch (error) {
+      console.warn('Erreur lors de l\'affichage de la notification:', error);
+    }
+  };
+
+  // Fonctions de gestion des notifications
+  const markNotificationAsRead = (notificationId) => {
+    setNotifications(prevNotifications => prevNotifications.map(notif => 
+      notif.id === notificationId ? { ...notif, read: true } : notif
+    ));
+  };
+
+  const markAllNotificationsAsRead = () => {
+    setNotifications(prevNotifications => prevNotifications.map(notif => ({ ...notif, read: true })));
+  };
+
+  const deleteNotification = (notificationId) => {
+    setNotifications(prevNotifications => prevNotifications.filter(notif => notif.id !== notificationId));
+  };
+
+  const addNotification = (type, title, message) => {
+    try {
+      const newNotification = {
+        id: Date.now(),
+        type,
+        title,
+        message,
+        date: new Date().toISOString(),
+        read: false
+      };
+      setNotifications(prevNotifications => [newNotification, ...prevNotifications]);
+    } catch (error) {
+      console.warn('Erreur lors de l\'ajout de notification:', error);
+    }
+  };
+
+  const getUnreadNotificationsCount = () => {
+    return notifications.filter(notif => !notif.read).length;
+  };
+
+  const getNotificationIcon = (type) => {
+    switch (type) {
+      case 'success': return '✅';
+      case 'warning': return '⚠️';
+      case 'error': return '❌';
+      case 'info':
+      default: return 'ℹ️';
+    }
+  };
+
+  const getNotificationColor = (type) => {
+    switch (type) {
+      case 'success': return 'text-green-600 dark:text-green-400';
+      case 'warning': return 'text-yellow-600 dark:text-yellow-400';
+      case 'error': return 'text-red-600 dark:text-red-400';
+      case 'info':
+      default: return 'text-blue-600 dark:text-blue-400';
+    }
+  };
+
+  // Charger les données au démarrage de l'application
+  useEffect(() => {
+    // Chargement initial des données
+    loadData();
+  }, []);
+
+  // Protection globale contre ResizeObserver errors
+  useEffect(() => {
+    const handleError = (event) => {
+      if (event.error && event.error.message && 
+          event.error.message.includes('ResizeObserver loop')) {
+        console.warn('ResizeObserver error intercepted (développement seulement):', event.error.message);
+        event.preventDefault();
+        event.stopPropagation();
+        return false;
+      }
+    };
+
+    const handleUnhandledRejection = (event) => {
+      if (event.reason && event.reason.message && 
+          event.reason.message.includes('ResizeObserver loop')) {
+        console.warn('ResizeObserver promise rejection intercepted:', event.reason.message);
+        event.preventDefault();
+        return false;
+      }
+    };
+
+    window.addEventListener('error', handleError);
+    window.addEventListener('unhandledrejection', handleUnhandledRejection);
+
+    return () => {
+      window.removeEventListener('error', handleError);
+      window.removeEventListener('unhandledrejection', handleUnhandledRejection);
+    };
+  }, []);
+
+  // Charger les données au montage
+  useEffect(() => {
+    if (user) {
+      loadData();
+    }
+  }, [user]);
+
+  // Fermer le dropdown des notifications quand on clique ailleurs
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (showNotifications && !event.target.closest('.notifications-dropdown')) {
+        setShowNotifications(false);
+      }
+    };
+
+    if (showNotifications) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showNotifications]);
+
+  // Configuration React pour éviter les avertissements de développement
+  useEffect(() => {
+    // Simple configuration pour le développement
+    if (process.env.NODE_ENV === 'development') {
+      console.log('FacturApp - Mode développement activé');
+    }
+  }, []);
+
+  // Nettoyage spécifique lors du démontage des modals
+  useEffect(() => {
+    // Cleanup spécifique pour éviter les fuites mémoire sans interférer avec React
+    return () => {
+      // Nettoyer seulement les éléments DOM spécifiques si nécessaire
+      const modalsOpen = showClientDetailsModal || showFactureDetailsModal || showPaiementDetailsModal || showDevisDetailsModal || showOpportuniteDetailsModal;
+      if (!modalsOpen) {
+        // Cleanup léger uniquement quand tous les modals sont fermés
+        document.body.style.overflow = 'unset';
+      }
+    };
+  }, [showClientDetailsModal, showFactureDetailsModal, showPaiementDetailsModal, showDevisDetailsModal, showOpportuniteDetailsModal]);
+
+  // Fonctions de rendu des sections
+  const renderDashboardContent = () => (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {/* Stats cards */}
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+          <div className="flex items-center">
+            <div className="flex-shrink-0">
+              <div className="w-8 h-8 bg-blue-500 rounded-md flex items-center justify-center">
+                <span className="text-white text-sm font-bold">👥</span>
+              </div>
+            </div>
+            <div className="ml-5 w-0 flex-1">
+              <dl>
+                <dt className="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">
+                  Total Clients
+                </dt>
+                <dd className="text-lg font-medium text-gray-900 dark:text-white">
+                  {stats.totalClients || clients.length || 0}
+                </dd>
+              </dl>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+          <div className="flex items-center">
+            <div className="flex-shrink-0">
+              <div className="w-8 h-8 bg-green-500 rounded-md flex items-center justify-center">
+                <span className="text-white text-sm font-bold">⚙️</span>
+              </div>
+            </div>
+            <div className="ml-5 w-0 flex-1">
+              <dl>
+                <dt className="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">
+                  Total Services
+                </dt>
+                <dd className="text-lg font-medium text-gray-900 dark:text-white">
+                  {stats.totalServices || services.length || 0}
+                </dd>
+              </dl>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+          <div className="flex items-center">
+            <div className="flex-shrink-0">
+              <div className="w-8 h-8 bg-purple-500 rounded-md flex items-center justify-center">
+                <span className="text-white text-sm font-bold">📄</span>
+              </div>
+            </div>
+            <div className="ml-5 w-0 flex-1">
+              <dl>
+                <dt className="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">
+                  Total Factures
+                </dt>
+                <dd className="text-lg font-medium text-gray-900 dark:text-white">
+                  {stats.totalFactures || factures.length || 0}
+                </dd>
+              </dl>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+          <div className="flex items-center">
+            <div className="flex-shrink-0">
+              <div className="w-8 h-8 bg-yellow-500 rounded-md flex items-center justify-center">
+                <span className="text-white text-sm font-bold">💰</span>
+              </div>
+            </div>
+            <div className="ml-5 w-0 flex-1">
+              <dl>
+                <dt className="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">
+                  Revenus Total
+                </dt>
+                <dd className="text-lg font-medium text-gray-900 dark:text-white">
+                  ${stats.totalRevenu || 0}
+                </dd>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Taux de change */}
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <div className="flex justify-between items-center">
+          <div>
+            <h3 className="text-lg font-medium text-gray-900 dark:text-white">
+              💱 Taux de change USD/FC
+            </h3>
+            <p className="text-3xl font-bold text-green-600 mt-2">
+              1 USD = {tauxChange.taux_change_actuel.toLocaleString()} FC
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderClientsContent = () => (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <h3 className="text-lg font-medium text-gray-900 dark:text-white">Gestion des clients</h3>
+        <button 
+          onClick={() => {
+            closeAllModals();
+            resetClientForm();
+            setShowClientModal(true);
+          }}
+          className="bg-purple-500 text-white px-4 py-2 rounded-lg hover:bg-purple-600 transition flex items-center gap-2"
+        >
+          <span>👥</span> Nouveau Client
+        </button>
+      </div>
+
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+            <thead className="bg-gray-50 dark:bg-gray-700">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                  Client
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                  Contact
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                  Véhicules / Formules
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+              {clients.map((client) => (
+                <tr key={client.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="flex items-center">
+                      <div className="h-10 w-10 flex-shrink-0">
+                        <div className="h-10 w-10 rounded-full bg-purple-500 flex items-center justify-center">
+                          <span className="text-sm font-medium text-white">
+                            {client.nom.charAt(0)}{client.prenom ? client.prenom.charAt(0) : ''}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="ml-4">
+                        <div className="text-sm font-medium text-gray-900 dark:text-white">
+                          {`${client.prenom || ''} ${client.nom} ${client.postnom || ''}`.trim()}
+                        </div>
+                        <div className="text-sm text-gray-500 dark:text-gray-400">
+                          ID: {client.id}
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm text-gray-900 dark:text-white">{client.email}</div>
+                    <div className="text-sm text-gray-500 dark:text-gray-400">{client.telephone || 'Non renseigné'}</div>
+                  </td>
+                  <td className="px-6 py-4">
+                    <div className="text-sm text-gray-900 dark:text-white">
+                      {client.vehicules && client.vehicules.length > 0 ? (
+                        <div className="space-y-2">
+                          {/* Affichage véhicules : Premier véhicule + nombre total */}
+                          <div className="flex items-center space-x-2">
+                            <span className="text-gray-600 dark:text-gray-400">
+                              🚗 {client.vehicules[0].marque} {client.vehicules[0].modele}
+                              {client.vehicules.length > 1 && (
+                                <span className="ml-2 px-2 py-1 bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 rounded-full text-xs font-medium">
+                                  +{client.vehicules.length - 1}
+                                </span>
+                              )}
+                            </span>
+                          </div>
+                          
+                          {/* Affichage forfaits : Premier forfait + nombre total */}
+                          {(() => {
+                            const forfaits = client.vehicules.filter(v => v.formule).map(v => v.formule);
+                            const uniqueForfaits = [...new Set(forfaits)];
+                            
+                            if (uniqueForfaits.length > 0) {
+                              return (
+                                <div className="flex items-center space-x-2">
+                                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                                    uniqueForfaits[0] === 'Premium' ? 'bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200' :
+                                    uniqueForfaits[0] === 'Standard' ? 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200' :
+                                    'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200'
+                                  }`}>
+                                    📋 {uniqueForfaits[0]}
+                                    {forfaits.length > 1 && (
+                                      <span className="ml-1 px-1.5 py-0.5 bg-white dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-full text-xs">
+                                        +{forfaits.length - 1}
+                                      </span>
+                                    )}
+                                  </span>
+                                </div>
+                              );
+                            }
+                            return null;
+                          })()}
+                        </div>
+                      ) : (
+                        <span className="text-gray-500 dark:text-gray-400 italic">Aucun véhicule</span>
+                      )}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                    <button
+                      onClick={() => {
+                        setSelectedClientDetails(client);
+                        setShowClientDetailsModal(true);
+                      }}
+                      className="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
+                      title="Voir les détails complets"
+                    >
+                      👁️ Détails
+                    </button>
+                    <button
+                      onClick={async () => {
+                        if (window.confirm('Êtes-vous sûr de vouloir supprimer ce client ?')) {
+                          try {
+                            // Appeler l'API de suppression
+                            await apiCall('DELETE', `/api/clients/${client.id}`);
+                            
+                            // Recharger la liste des clients
+                            const response = await apiCall('GET', '/api/clients');
+                            setClients(response.data || []);
+                            
+                            showNotification('Client supprimé avec succès', 'success');
+                          } catch (error) {
+                            console.error('Erreur lors de la suppression du client:', error);
+                            showNotification('Erreur lors de la suppression du client', 'error');
+                          }
+                        }
+                      }}
+                      className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
+                    >
+                      🗑️ Supprimer
+                    </button>
+                  </td>
+                </tr>
+              ))}
+              {clients.length === 0 && (
+                <tr>
+                  <td colSpan="5" className="px-6 py-4 text-center text-gray-500 dark:text-gray-400">
+                    Aucun client enregistré
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderServicesContent = () => (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <h3 className="text-lg font-medium text-gray-900 dark:text-white">Gestion des services</h3>
+        <div className="flex space-x-3">
+          <button
+            onClick={async () => {
+              // Recharger les catégories avant d'ouvrir le modal
+              try {
+                const categoriesRes = await apiCall('GET', '/api/categories');
+                setCategories(categoriesRes.data || categoriesRes || []);
+              } catch (error) {
+                console.error('Erreur lors du chargement des catégories:', error);
+              }
+              setShowCategoriesListModal(true);
+            }}
+            className="bg-purple-500 text-white px-4 py-2 rounded-lg hover:bg-purple-600 transition flex items-center gap-2"
+          >
+            <span>📋</span> Voir toutes les catégories
+          </button>
+          <button 
+            onClick={async () => {
+              closeAllModals();
+              // Recharger les catégories avant d'ouvrir le modal
+              try {
+                const categoriesRes = await apiCall('GET', '/api/categories');
+                setCategories(categoriesRes.data || categoriesRes || []);
+              } catch (error) {
+                console.error('Erreur lors du chargement des catégories:', error);
+              }
+              setShowServiceModal(true);
+            }}
+            className="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition flex items-center gap-2"
+          >
+            <span>⚙️</span> Nouveau Service
+          </button>
+        </div>
+      </div>
+
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+            <thead className="bg-gray-50 dark:bg-gray-700">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                  Service
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                  Catégorie
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                  Prix USD
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                  Prix FC
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                  Durée
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+              {services.map((service) => (
+                <tr key={service.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div>
+                      <div className="text-sm font-medium text-gray-900 dark:text-white">
+                        {service.nom}
+                      </div>
+                      <div className="text-sm text-gray-500 dark:text-gray-400">
+                        {service.description}
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200">
+                      {service.categorie}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
+                    ${service.prix_usd}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
+                    {service.prix_fc?.toLocaleString()} FC
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
+                    {service.duree_estimee ? `${service.duree_estimee}h` : 'Non définie'}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                    <button
+                      onClick={async () => {
+                        // Recharger les catégories avant d'ouvrir le modal
+                        try {
+                          const categoriesRes = await apiCall('GET', '/api/categories');
+                          setCategories(categoriesRes.data || categoriesRes || []);
+                        } catch (error) {
+                          console.error('Erreur lors du chargement des catégories:', error);
+                        }
+                        
+                        setEditingService(service);
+                        setServiceForm({
+                          nom: service.nom || '',
+                          description: service.description || '',
+                          prix_usd: service.prix_usd || '',
+                          prix_fc: service.prix_fc || '',
+                          categorie: service.categorie || '',
+                          duree_estimee: service.duree_estimee || ''
+                        });
+                        setShowServiceModal(true);
+                      }}
+                      className="text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300"
+                    >
+                      ✏️ Modifier
+                    </button>
+                    <button
+                      onClick={async () => {
+                        if (window.confirm('Êtes-vous sûr de vouloir supprimer ce service ?')) {
+                          try {
+                            // Appeler l'API de suppression
+                            await apiCall('DELETE', `/api/services/${service.id}`);
+                            
+                            // Recharger la liste des services
+                            const response = await apiCall('GET', '/api/services');
+                            setServices(response.data || []);
+                            
+                            showNotification('Service supprimé avec succès', 'success');
+                          } catch (error) {
+                            console.error('Erreur lors de la suppression du service:', error);
+                            showNotification('Erreur lors de la suppression du service', 'error');
+                          }
+                        }
+                      }}
+                      className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
+                    >
+                      🗑️ Supprimer
+                    </button>
+                  </td>
+                </tr>
+              ))}
+              {services.length === 0 && (
+                <tr>
+                  <td colSpan="6" className="px-6 py-4 text-center text-gray-500 dark:text-gray-400">
+                    Aucun service enregistré
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderFacturesContent = () => (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <h3 className="text-lg font-medium text-gray-900 dark:text-white">Gestion des factures</h3>
+        <button 
+          onClick={() => {
+            closeAllModals();
+            setShowFactureModal(true);
+          }}
+          className="bg-purple-500 text-white px-4 py-2 rounded-lg hover:bg-purple-600 transition"
+        >
+          + Nouvelle facture
+        </button>
+      </div>
+
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+            <thead className="bg-gray-50 dark:bg-gray-700">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                  Numéro
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                  Client
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                  Montant
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                  Statut
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                  Date
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+              {factures.map((facture) => (
+                <tr key={facture.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm font-medium text-gray-900 dark:text-white">
+                      {facture.numero}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm text-gray-900 dark:text-white">
+                      {facture.client_nom || 'Client inconnu'}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm font-medium text-gray-900 dark:text-white">
+                      {facture.devise === 'USD' ? `$${facture.total}` : `${facture.total?.toLocaleString()} FC`}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                      facture.statut === 'payee' ? 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200' :
+                      facture.statut === 'partiellement_payee' ? 'bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200' :
+                      facture.statut === 'annulee' ? 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200' :
+                      'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200'
+                    }`}>
+                      {facture.statut === 'payee' ? '✅ Payée' :
+                       facture.statut === 'partiellement_payee' ? '🟡 Partielle' :
+                       facture.statut === 'annulee' ? '❌ Annulée' :
+                       '⏳ En attente'}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
+                    {facture.date_creation ? new Date(facture.date_creation).toLocaleDateString('fr-FR') : 'N/A'}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                    <button
+                      onClick={() => {
+                        setSelectedFactureDetails(facture);
+                        setShowFactureDetailsModal(true);
+                      }}
+                      className="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
+                    >
+                      👁️ Voir
+                    </button>
+                    <button
+                      onClick={() => {
+                        // TODO: Implémenter l'impression
+                        console.log('Imprimer facture:', facture);
+                      }}
+                      className="text-green-600 hover:text-green-900 dark:text-green-400 dark:hover:text-green-300"
+                    >
+                      🖨️ Imprimer
+                    </button>
+                    <button
+                      onClick={async () => {
+                        if (window.confirm('Êtes-vous sûr de vouloir supprimer cette facture ?')) {
+                          try {
+                            // Appeler l'API de suppression
+                            await apiCall('DELETE', `/api/factures/${facture.id}`);
+                            
+                            // Recharger la liste des factures
+                            const response = await apiCall('GET', '/api/factures');
+                            setFactures(response.data || []);
+                            
+                            showNotification('Facture supprimée avec succès', 'success');
+                          } catch (error) {
+                            console.error('Erreur lors de la suppression de la facture:', error);
+                            showNotification('Erreur lors de la suppression de la facture', 'error');
+                          }
+                        }
+                      }}
+                      className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
+                    >
+                      🗑️ Supprimer
+                    </button>
+                  </td>
+                </tr>
+              ))}
+              {factures.length === 0 && (
+                <tr>
+                  <td colSpan="6" className="px-6 py-4 text-center text-gray-500 dark:text-gray-400">
+                    Aucune facture enregistrée
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderPaymentsContent = () => (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <h3 className="text-lg font-medium text-gray-900 dark:text-white">Gestion des paiements</h3>
+        <button 
+          onClick={() => {
+            closeAllModals();
+            setShowPaiementModal(true);
+          }}
+          className="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition flex items-center gap-2"
+        >
+          <span>💳</span> Nouveau Paiement
+        </button>
+      </div>
+
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+            <thead className="bg-gray-50 dark:bg-gray-700">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                  Facture
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                  Client
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                  Montant
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                  Méthode
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                  Date
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+              {Array.isArray(paiements) && paiements.map((paiement) => (
+                <tr key={paiement.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm font-medium text-gray-900 dark:text-white">
+                      {paiement.facture_numero || `#${paiement.facture_id}`}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm text-gray-900 dark:text-white">
+                      {paiement.client_nom || 'Client inconnu'}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm font-medium text-gray-900 dark:text-white">
+                      {paiement.devise === 'USD' ? `$${paiement.montant}` : `${paiement.montant?.toLocaleString()} FC`}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                      paiement.methode_paiement === 'especes' ? 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200' :
+                      paiement.methode_paiement === 'carte_bancaire' ? 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200' :
+                      paiement.methode_paiement === 'virement' ? 'bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200' :
+                      'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200'
+                    }`}>
+                      {paiement.methode_paiement === 'especes' ? '💵 Espèces' :
+                       paiement.methode_paiement === 'carte_bancaire' ? '💳 Carte' :
+                       paiement.methode_paiement === 'virement' ? '🏦 Virement' :
+                       paiement.methode_paiement === 'mobile_money' ? '📱 Mobile Money' :
+                       paiement.methode_paiement}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
+                    {paiement.date_paiement ? new Date(paiement.date_paiement).toLocaleDateString('fr-FR') : 'N/A'}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                    <button
+                      onClick={() => {
+                        setSelectedPaiementDetails(paiement);
+                        setShowPaiementDetailsModal(true);
+                      }}
+                      className="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
+                    >
+                      👁️ Voir
+                    </button>
+                    <button
+                      onClick={async () => {
+                        if (window.confirm('Êtes-vous sûr de vouloir supprimer ce paiement ?')) {
+                          try {
+                            // Appeler l'API de suppression
+                            await apiCall('DELETE', `/api/paiements/${paiement.id}`);
+                            
+                            // Recharger la liste des paiements
+                            const response = await apiCall('GET', '/api/paiements');
+                            setPaiements(response.data || []);
+                            
+                            showNotification('Paiement supprimé avec succès', 'success');
+                          } catch (error) {
+                            console.error('Erreur lors de la suppression du paiement:', error);
+                            showNotification('Erreur lors de la suppression du paiement', 'error');
+                          }
+                        }
+                      }}
+                      className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
+                    >
+                      🗑️ Supprimer
+                    </button>
+                  </td>
+                </tr>
+              ))}
+              {Array.isArray(paiements) && paiements.length === 0 && (
+                <tr>
+                  <td colSpan="6" className="px-6 py-4 text-center text-gray-500 dark:text-gray-400">
+                    Aucun paiement enregistré
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderSalesContent = () => (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <h3 className="text-lg font-medium text-gray-900 dark:text-white">Gestion des ventes</h3>
+        <div className="flex space-x-3">
+          <button 
+            onClick={() => {
+              closeAllModals();
+              setShowDevisModal(true);
+            }}
+            className="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition flex items-center gap-2"
+          >
+            <span>📋</span> Nouveau Devis
+          </button>
+          <button 
+            onClick={() => {
+              closeAllModals();
+              setShowOpportuniteModal(true);
+            }}
+            className="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition flex items-center gap-2"
+          >
+            <span>🎯</span> Nouvelle Opportunité
+          </button>
+        </div>
+      </div>
+
+      {/* Section Devis */}
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
+        <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+          <h4 className="text-lg font-medium text-gray-900 dark:text-white">Devis</h4>
+        </div>
+        <div className="p-6">
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+              <thead className="bg-gray-50 dark:bg-gray-700">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Numéro
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Client
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Montant
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Statut
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                {Array.isArray(devis) && devis.map((devisItem) => (
+                  <tr key={devisItem.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm font-medium text-gray-900 dark:text-white">
+                        {devisItem.numero}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900 dark:text-white">
+                        {devisItem.client_nom || 'Client inconnu'}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm font-medium text-gray-900 dark:text-white">
+                        {devisItem.devise === 'USD' ? `$${devisItem.total}` : `${devisItem.total?.toLocaleString()} FC`}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                        devisItem.statut === 'accepte' ? 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200' :
+                        devisItem.statut === 'refuse' ? 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200' :
+                        devisItem.statut === 'expire' ? 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200' :
+                        'bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200'
+                      }`}>
+                        {devisItem.statut === 'accepte' ? '✅ Accepté' :
+                         devisItem.statut === 'refuse' ? '❌ Refusé' :
+                         devisItem.statut === 'expire' ? '⏰ Expiré' :
+                         '⏳ En attente'}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                      <button
+                        onClick={() => {
+                          setSelectedDevisDetails(devisItem);
+                          setShowDevisDetailsModal(true);
+                        }}
+                        className="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
+                      >
+                        👁️ Voir
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+                {Array.isArray(devis) && devis.length === 0 && (
+                  <tr>
+                    <td colSpan="5" className="px-6 py-4 text-center text-gray-500 dark:text-gray-400">
+                      Aucun devis enregistré
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      {/* Section Opportunités */}
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
+        <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+          <h4 className="text-lg font-medium text-gray-900 dark:text-white">Opportunités</h4>
+        </div>
+        <div className="p-6">
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+              <thead className="bg-gray-50 dark:bg-gray-700">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Titre
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Client
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Valeur
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Probabilité
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Étape
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                {Array.isArray(opportunites) && opportunites.map((opportunite) => (
+                  <tr key={opportunite.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm font-medium text-gray-900 dark:text-white">
+                        {opportunite.titre}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900 dark:text-white">
+                        {opportunite.client_nom || 'Client inconnu'}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm font-medium text-gray-900 dark:text-white">
+                        ${opportunite.valeur_estimee_usd}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center">
+                        <div className="text-sm font-medium text-gray-900 dark:text-white mr-2">
+                          {opportunite.probabilite}%
+                        </div>
+                        <div className="w-16 bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                          <div 
+                            className="bg-green-500 h-2 rounded-full" 
+                            style={{ width: `${opportunite.probabilite}%` }}
+                          ></div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                        opportunite.etape === 'prospect' ? 'bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200' :
+                        opportunite.etape === 'qualification' ? 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200' :
+                        opportunite.etape === 'negociation' ? 'bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200' :
+                        opportunite.etape === 'gagne' ? 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200' :
+                        'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200'
+                      }`}>
+                        {opportunite.etape === 'prospect' ? '🔍 Prospect' :
+                         opportunite.etape === 'qualification' ? '📋 Qualification' :
+                         opportunite.etape === 'negociation' ? '💬 Négociation' :
+                         opportunite.etape === 'gagne' ? '✅ Gagné' :
+                         '❌ Perdu'}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                      <button
+                        onClick={() => {
+                          setSelectedOpportuniteDetails(opportunite);
+                          setShowOpportuniteDetailsModal(true);
+                        }}
+                        className="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
+                      >
+                        👁️ Voir
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+                {Array.isArray(opportunites) && opportunites.length === 0 && (
+                  <tr>
+                    <td colSpan="6" className="px-6 py-4 text-center text-gray-500 dark:text-gray-400">
+                      Aucune opportunité enregistrée
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderToolsContent = () => (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <h3 className="text-lg font-medium text-gray-900 dark:text-white">Gestion des outils</h3>
+        <div className="flex space-x-3">
+          <button 
+            onClick={() => {
+              closeAllModals();
+              setShowEntrepotModal(true);
+            }}
+            className="bg-purple-500 text-white px-4 py-2 rounded-lg hover:bg-purple-600 transition flex items-center gap-2"
+          >
+            <span>🏭</span> Nouvel Entrepôt
+          </button>
+          <button 
+            onClick={() => {
+              closeAllModals();
+              setShowOutilModal(true);
+            }}
+            className="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition flex items-center gap-2"
+          >
+            <span>🔧</span> Nouvel Outil
+          </button>
+        </div>
+      </div>
+
+      {/* Section Entrepôts */}
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
+        <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+          <h4 className="text-lg font-medium text-gray-900 dark:text-white">Entrepôts</h4>
+        </div>
+        <div className="p-6">
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+              <thead className="bg-gray-50 dark:bg-gray-700">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Nom
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Adresse
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Outils
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                {Array.isArray(entrepots) && entrepots.map((entrepot) => {
+                  const outilsEntrepot = Array.isArray(outils) ? outils.filter(o => o.entrepot_id === entrepot.id) : [];
+                  return (
+                    <tr key={entrepot.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div>
+                          <div className="text-sm font-medium text-gray-900 dark:text-white">
+                            {entrepot.nom}
+                          </div>
+                          <div className="text-sm text-gray-500 dark:text-gray-400">
+                            {entrepot.description}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
+                        {entrepot.adresse}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200">
+                          {outilsEntrepot.length} outil(s)
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                        <button
+                          onClick={() => {
+                            setEditingEntrepot(entrepot);
+                            setEntrepotForm({
+                              nom: entrepot.nom || '',
+                              description: entrepot.description || '',
+                              adresse: entrepot.adresse || ''
+                            });
+                            setShowEntrepotModal(true);
+                          }}
+                          className="text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300"
+                        >
+                          ✏️ Modifier
+                        </button>
+                        <button
+                          onClick={async () => {
+                            if (window.confirm('Êtes-vous sûr de vouloir supprimer cet entrepôt ?')) {
+                              try {
+                                // Appeler l'API de suppression
+                                await apiCall('DELETE', `/api/entrepots/${entrepot.id}`);
+                                
+                                // Recharger la liste des entrepôts
+                                const response = await apiCall('GET', '/api/entrepots');
+                                setEntrepots(response.data || []);
+                                
+                                showNotification('Entrepôt supprimé avec succès', 'success');
+                              } catch (error) {
+                                console.error('Erreur lors de la suppression de l\'entrepôt:', error);
+                                showNotification('Erreur lors de la suppression de l\'entrepôt', 'error');
+                              }
+                            }
+                          }}
+                          className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
+                        >
+                          🗑️ Supprimer
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {Array.isArray(entrepots) && entrepots.length === 0 && (
+                  <tr>
+                    <td colSpan="4" className="px-6 py-4 text-center text-gray-500 dark:text-gray-400">
+                      Aucun entrepôt enregistré
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      {/* Section Outils */}
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
+        <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+          <h4 className="text-lg font-medium text-gray-900 dark:text-white">Liste des Outils</h4>
+        </div>
+        <div className="p-6">
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+              <thead className="bg-gray-50 dark:bg-gray-700">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Outil
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Stock
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Prix USD
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Entrepôt
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                {Array.isArray(outils) && outils.map((outil) => (
+                  <tr key={outil.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div>
+                        <div className="text-sm font-medium text-gray-900 dark:text-white">
+                          {outil.nom}
+                        </div>
+                        <div className="text-sm text-gray-500 dark:text-gray-400">
+                          Réf: {outil.reference}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900 dark:text-white">
+                        {outil.quantite_stock}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
+                      ${outil.prix_unitaire_usd}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900 dark:text-white">
+                        {outil.entrepot_nom || 'Non assigné'}
+                      </div>
+                      {outil.localisation && (
+                        <div className="text-sm text-gray-500 dark:text-gray-400">
+                          {outil.localisation}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                      <button
+                        onClick={() => {
+                          setEditingOutil(outil);
+                          setOutilForm({
+                            nom: outil.nom || '',
+                            description: outil.description || '',
+                            reference: outil.reference || '',
+                            entrepot_id: outil.entrepot_id || '',
+                            quantite_stock: outil.quantite_stock || 0,
+                            prix_unitaire_usd: outil.prix_unitaire_usd || '',
+                            fournisseur: outil.fournisseur || '',
+                            date_achat: outil.date_achat || '',
+                            etat: outil.etat || 'neuf',
+                            localisation: outil.localisation || '',
+                            numero_serie: outil.numero_serie || ''
+                          });
+                          setShowOutilModal(true);
+                        }}
+                        className="text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300"
+                      >
+                        ✏️ Modifier
+                      </button>
+                      <button
+                        onClick={async () => {
+                          if (window.confirm('Êtes-vous sûr de vouloir supprimer cet outil ?')) {
+                            try {
+                              // Appeler l'API de suppression
+                              await apiCall('DELETE', `/api/outils/${outil.id}`);
+                              
+                              // Recharger la liste des outils
+                              const response = await apiCall('GET', '/api/outils');
+                              setOutils(response.data || []);
+                              
+                              showNotification('Outil supprimé avec succès', 'success');
+                            } catch (error) {
+                              console.error('Erreur lors de la suppression de l\'outil:', error);
+                              showNotification('Erreur lors de la suppression de l\'outil', 'error');
+                            }
+                          }
+                        }}
+                        className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
+                      >
+                        🗑️ Supprimer
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+                {Array.isArray(outils) && outils.length === 0 && (
+                  <tr>
+                    <td colSpan="5" className="px-6 py-4 text-center text-gray-500 dark:text-gray-400">
+                      Aucun outil enregistré
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderUsersContent = () => (
+    <div className="space-y-6">
+      <h3 className="text-lg font-medium text-gray-900 dark:text-white">Gestion des utilisateurs</h3>
+      <div className="bg-white dark:bg-gray-800 rounded-lg p-6">
+        <UserManagement />
+      </div>
+    </div>
+  );
+
+  const renderReportsContent = () => (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <h3 className="text-lg font-medium text-gray-900 dark:text-white">Rapports et analyses</h3>
+        <button 
+          onClick={() => {
+            closeAllModals();
+            setShowRapportModal(true);
+          }}
+          className="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition flex items-center gap-2"
+        >
+          <span>📊</span> Générer un Rapport
+        </button>
+      </div>
+
+      {/* Cards de rapports rapides */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+          <div className="flex items-center">
+            <div className="flex-shrink-0">
+              <div className="w-8 h-8 bg-blue-500 rounded-md flex items-center justify-center">
+                <span className="text-white text-sm font-bold">👥</span>
+              </div>
+            </div>
+            <div className="ml-5 w-0 flex-1">
+              <dl>
+                <dt className="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">
+                  Clients Actifs
+                </dt>
+                <dd className="text-lg font-medium text-gray-900 dark:text-white">
+                  {clients.length || 0}
+                </dd>
+              </dl>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+          <div className="flex items-center">
+            <div className="flex-shrink-0">
+              <div className="w-8 h-8 bg-green-500 rounded-md flex items-center justify-center">
+                <span className="text-white text-sm font-bold">📄</span>
+              </div>
+            </div>
+            <div className="ml-5 w-0 flex-1">
+              <dl>
+                <dt className="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">
+                  Factures du Mois
+                </dt>
+                <dd className="text-lg font-medium text-gray-900 dark:text-white">
+                  {Array.isArray(factures) ? factures.filter(f => {
+                    const factureDate = new Date(f.date_creation);
+                    const currentMonth = new Date().getMonth();
+                    return factureDate.getMonth() === currentMonth;
+                  }).length : 0}
+                </dd>
+              </dl>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+          <div className="flex items-center">
+            <div className="flex-shrink-0">
+              <div className="w-8 h-8 bg-purple-500 rounded-md flex items-center justify-center">
+                <span className="text-white text-sm font-bold">💰</span>
+              </div>
+            </div>
+            <div className="ml-5 w-0 flex-1">
+              <dl>
+                <dt className="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">
+                  CA du Mois
+                </dt>
+                <dd className="text-lg font-medium text-gray-900 dark:text-white">
+                  ${Array.isArray(factures) ? factures.reduce((total, f) => {
+                    const factureDate = new Date(f.date_creation);
+                    const currentMonth = new Date().getMonth();
+                    if (factureDate.getMonth() === currentMonth && f.devise === 'USD') {
+                      return total + (f.total || 0);
+                    }
+                    return total;
+                  }, 0).toFixed(2) : '0.00'}
+                </dd>
+              </dl>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+          <div className="flex items-center">
+            <div className="flex-shrink-0">
+              <div className="w-8 h-8 bg-yellow-500 rounded-md flex items-center justify-center">
+                <span className="text-white text-sm font-bold">🔧</span>
+              </div>
+            </div>
+            <div className="ml-5 w-0 flex-1">
+              <dl>
+                <dt className="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">
+                  Outils Disponibles
+                </dt>
+                <dd className="text-lg font-medium text-gray-900 dark:text-white">
+                  {Array.isArray(outils) ? outils.reduce((total, o) => total + (o.quantite_stock || 0), 0) : 0}
+                </dd>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <h4 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Rapports Disponibles</h4>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer">
+            <h5 className="font-medium text-gray-900 dark:text-white">📊 Rapport Clients</h5>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Liste détaillée des clients et leurs véhicules</p>
+          </div>
+          <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer">
+            <h5 className="font-medium text-gray-900 dark:text-white">💰 Rapport Financier</h5>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Chiffre d'affaires et paiements par période</p>
+          </div>
+          <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer">
+            <h5 className="font-medium text-gray-900 dark:text-white">⚙️ Rapport Services</h5>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Analyse des services les plus demandés</p>
+          </div>
+          <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer">
+            <h5 className="font-medium text-gray-900 dark:text-white">🔧 Rapport Outils</h5>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">État des stocks et mouvements d'outils</p>
+          </div>
+          <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer">
+            <h5 className="font-medium text-gray-900 dark:text-white">📈 Rapport Activité</h5>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Activité globale du garage par période</p>
+          </div>
+          <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer">
+            <h5 className="font-medium text-gray-900 dark:text-white">🎯 Rapport Ventes</h5>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Devis, opportunités et conversions</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  // Fonction pour rendre le contenu selon la section active
+  const renderContent = () => {
+    switch (activeSection) {
+      case 'dashboard':
+        return renderDashboardContent();
+      case 'clients':
+        return renderClientsContent();
+      case 'services':
+        return renderServicesContent();
+      case 'factures':
+        return renderFacturesContent();
+      case 'payments':
+        return renderPaymentsContent();
+      case 'sales':
+        return renderSalesContent();
+      case 'tools':
+        return renderToolsContent();
+      case 'users':
+        return renderUsersContent();
+      case 'reports':
+        return renderReportsContent();
+      default:
+        return renderDashboardContent();
+    }
+  };
+
+  if (!user) {
+    return <Login logoUrl={appConfig.logoUrl} appName={appConfig.appName} />;
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-100 dark:bg-gray-900 flex">
+      {/* Sidebar fixe à gauche */}
+      <div className={`${sidebarCollapsed ? 'w-20' : 'w-64'} bg-white dark:bg-gray-800 shadow-lg border-r border-gray-200 dark:border-gray-700 transition-all duration-300 flex flex-col fixed h-full z-30`}>
+        {/* Header du sidebar */}
+        <div className="p-4 border-b border-gray-200 dark:border-gray-700">
+          <div className="flex items-center space-x-3">
+            <div className="h-10 w-10 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg flex items-center justify-center shadow-sm">
+              <img 
+                src={appConfig.logoUrl || '/logo.png'} 
+                alt="FacturApp Logo" 
+                className="h-8 w-8 object-cover rounded"
+                onError={(e) => {
+                  e.target.src = '/logo.png';
+                }}
+              />
+            </div>
+            {!sidebarCollapsed && (
+              <div className="flex-1">
+                <h1 className="text-lg font-bold text-gray-900 dark:text-white">{appConfig.appName || 'FacturApp'}</h1>
+                <p className="text-xs text-gray-500 dark:text-gray-400">Garage Management</p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Navigation */}
+        <div className="flex-1 py-4">
+          <nav className="space-y-1 px-3">
+            {navigationItems.map((item) => {
+              if (!canAccessSection(item)) return null;
+              
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setActiveSection(item.id)}
+                  className={`w-full flex items-center px-3 py-3 text-sm font-medium rounded-lg transition-all duration-200 ${
+                    activeSection === item.id
+                      ? 'bg-gradient-to-r from-blue-500 to-purple-600 text-white shadow-md'
+                      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white'
+                  }`}
+                >
+                  <span className="text-lg mr-3">{item.icon}</span>
+                  {!sidebarCollapsed && <span>{item.label}</span>}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Contrôle sidebar */}
+        <div className="p-4 border-t border-gray-200 dark:border-gray-700">
+          <div className="flex justify-center">
+            <button
+              onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+              className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+              title={sidebarCollapsed ? 'Élargir le menu' : 'Réduire le menu'}
+            >
+              {sidebarCollapsed ? '▶️' : '◀️'}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Contenu principal */}
+      <div className={`flex-1 flex flex-col overflow-hidden ${sidebarCollapsed ? 'ml-20' : 'ml-64'} transition-all duration-300`}>
+        {/* Header du contenu */}
+        <header className="bg-white dark:bg-gray-800 shadow-sm border-b border-gray-200 dark:border-gray-700 px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                {navigationItems.find(item => item.id === activeSection)?.label || 'Tableau de bord'}
+              </h2>
+              <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                {new Date().toLocaleDateString('fr-FR', { 
+                  weekday: 'long', 
+                  year: 'numeric', 
+                  month: 'long', 
+                  day: 'numeric' 
+                })}
+              </p>
+            </div>
+            
+            <div className="flex items-center space-x-4">
+              {/* User info et contrôles */}
+              <div className="flex items-center space-x-3">
+                <div className="h-8 w-8 bg-gradient-to-r from-green-400 to-blue-500 rounded-full flex items-center justify-center">
+                  <span className="text-white text-sm font-medium">{user?.nom?.charAt(0) || 'U'}</span>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-gray-900 dark:text-white truncate">{user?.nom || 'Utilisateur'}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{user?.role || 'Role'}</p>
+                </div>
+              </div>
+
+              <button
+                onClick={() => toggleTheme()}
+                className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                title={theme === 'dark' ? 'Mode clair' : 'Mode sombre'}
+              >
+                {theme === 'dark' ? '☀️' : '🌙'}
+              </button>
+              
+              <div className="relative notifications-dropdown">
+                <button
+                  onClick={() => setShowNotifications(!showNotifications)}
+                  className="relative p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                  title="Notifications"
+                >
+                  🔔
+                  {getUnreadNotificationsCount() > 0 && (
+                    <span className="absolute -top-1 -right-1 h-4 w-4 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
+                      {getUnreadNotificationsCount()}
+                    </span>
+                  )}
+                </button>
+
+                {/* Dropdown des notifications */}
+                {showNotifications && (
+                  <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 z-50">
+                    <div className="p-4 border-b border-gray-200 dark:border-gray-700">
+                      <div className="flex justify-between items-center">
+                        <h3 className="text-lg font-medium text-gray-900 dark:text-white">
+                          Notifications
+                        </h3>
+                        <div className="flex space-x-2">
+                          {getUnreadNotificationsCount() > 0 && (
+                            <button
+                              onClick={markAllNotificationsAsRead}
+                              className="text-xs text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300"
+                            >
+                              Marquer tout comme lu
+                            </button>
+                          )}
+                          <button
+                            onClick={() => setShowNotifications(false)}
+                            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="max-h-96 overflow-y-auto">
+                      {notifications.length === 0 ? (
+                        <div className="p-4 text-center text-gray-500 dark:text-gray-400">
+                          Aucune notification
+                        </div>
+                      ) : (
+                        notifications.map((notif) => (
+                          <div
+                            key={notif.id}
+                            className={`p-4 border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 ${
+                              !notif.read ? 'bg-blue-50 dark:bg-blue-900/20' : ''
+                            }`}
+                          >
+                            <div className="flex items-start space-x-3">
+                              <div className={`flex-shrink-0 ${getNotificationColor(notif.type)}`}>
+                                {getNotificationIcon(notif.type)}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <div className="flex justify-between items-start">
+                                  <div className="flex-1">
+                                    <p className={`text-sm font-medium ${
+                                      !notif.read ? 'text-gray-900 dark:text-white' : 'text-gray-700 dark:text-gray-300'
+                                    }`}>
+                                      {notif.title}
+                                    </p>
+                                    <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                                      {notif.message}
+                                    </p>
+                                    <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">
+                                      {new Date(notif.date).toLocaleString('fr-FR')}
+                                    </p>
+                                  </div>
+                                  <div className="flex space-x-1 ml-2">
+                                    {!notif.read && (
+                                      <button
+                                        onClick={() => markNotificationAsRead(notif.id)}
+                                        className="text-xs text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300"
+                                        title="Marquer comme lu"
+                                      >
+                                        👁️
+                                      </button>
+                                    )}
+                                    <button
+                                      onClick={() => deleteNotification(notif.id)}
+                                      className="text-xs text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300"
+                                      title="Supprimer"
+                                    >
+                                      🗑️
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                    
+                    {notifications.length > 0 && (
+                      <div className="p-3 border-t border-gray-200 dark:border-gray-700 text-center">
+                        <button
+                          onClick={() => {
+                            setShowNotifications(false);
+                            setShowAllNotifications(true);
+                          }}
+                          className="text-sm text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300"
+                        >
+                          Voir toutes les notifications
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <button
+                onClick={() => {
+                  localStorage.removeItem('token');
+                  localStorage.removeItem('user');
+                  window.location.reload();
+                }}
+                className="p-2 text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+                title="Se déconnecter"
+              >
+                🚪
+              </button>
+            </div>
+          </div>
+        </header>
+
+        {/* Zone de contenu principal */}
+        <main className="flex-1 overflow-auto p-6">
+          {loading ? (
+            <div className="flex items-center justify-center h-64">
+              <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-purple-500"></div>
+            </div>
+          ) : (
+            renderContent()
+          )}
+        </main>
+      </div>
+
+      {/* Client Modal */}
+      {showClientModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center mb-6">
+              <div className="flex items-center space-x-3">
+                <div className="h-10 w-10 bg-gradient-to-r from-purple-500 to-pink-500 rounded-lg flex items-center justify-center">
+                  <span className="text-white text-lg">👥</span>
+                </div>
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                    {editingClient ? 'Modifier le Client' : 'Nouveau Client'}
+                  </h2>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    Enregistrement d'un client avec ses véhicules
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => {
+                  setShowClientModal(false);
+                  setEditingClient(null);
+                  resetClientForm();
+                }}
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 text-2xl"
+              >
+                ×
+              </button>
+            </div>
+
+            <form onSubmit={saveClient} className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Nom *
+                  </label>
+                  <input
+                    type="text"
+                    value={clientForm.nom}
+                    onChange={(e) => setClientForm({...clientForm, nom: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Postnom
+                  </label>
+                  <input
+                    type="text"
+                    value={clientForm.postnom}
+                    onChange={(e) => setClientForm({...clientForm, postnom: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Prénom
+                  </label>
+                  <input
+                    type="text"
+                    value={clientForm.prenom}
+                    onChange={(e) => setClientForm({...clientForm, prenom: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Email *
+                  </label>
+                  <input
+                    type="email"
+                    value={clientForm.email}
+                    onChange={(e) => setClientForm({...clientForm, email: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Téléphone
+                  </label>
+                  <input
+                    type="tel"
+                    value={clientForm.telephone}
+                    onChange={(e) => setClientForm({...clientForm, telephone: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  Adresse
+                </label>
+                <input
+                  type="text"
+                  value={clientForm.adresse}
+                  onChange={(e) => setClientForm({...clientForm, adresse: e.target.value})}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Ville
+                  </label>
+                  <input
+                    type="text"
+                    value={clientForm.ville}
+                    onChange={(e) => setClientForm({...clientForm, ville: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Code postal
+                  </label>
+                  <input
+                    type="text"
+                    value={clientForm.code_postal}
+                    onChange={(e) => setClientForm({...clientForm, code_postal: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Pays
+                  </label>
+                  <input
+                    type="text"
+                    value={clientForm.pays}
+                    onChange={(e) => setClientForm({...clientForm, pays: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
+                  />
+                </div>
+              </div>
+
+              {/* Section Véhicules */}
+              <div className="border-t border-gray-200 dark:border-gray-700 pt-6">
+                <div className="flex justify-between items-center mb-4">
+                  <h3 className="text-lg font-medium text-gray-900 dark:text-white flex items-center">
+                    <span className="mr-2">🚗</span>
+                    Véhicules du client
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setClientForm({
+                      ...clientForm, 
+                      vehicules: [...clientForm.vehicules, { marque: '', modele: '', numero_chassis: '', plaque: '', formule: 'Basic' }]
+                    })}
+                    className="text-purple-600 hover:text-purple-800 dark:text-purple-400 dark:hover:text-purple-300 text-sm font-medium"
+                  >
+                    + Ajouter un véhicule
+                  </button>
+                </div>
+
+                <div className="space-y-4">
+                  {clientForm.vehicules.map((vehicule, index) => (
+                    <div key={index} className="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+                      <div className="flex justify-between items-center mb-3">
+                        <h4 className="font-medium text-gray-900 dark:text-white">
+                          Véhicule {index + 1}
+                        </h4>
+                        {clientForm.vehicules.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const newVehicules = clientForm.vehicules.filter((_, i) => i !== index);
+                              setClientForm({...clientForm, vehicules: newVehicules});
+                            }}
+                            className="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 text-sm font-medium"
+                          >
+                            Supprimer
+                          </button>
+                        )}
+                      </div>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                          <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">
+                            Marque
+                          </label>
+                          <select
+                            value={vehicule.marque}
+                            onChange={(e) => {
+                              const newVehicules = [...clientForm.vehicules];
+                              newVehicules[index].marque = e.target.value;
+                              setClientForm({...clientForm, vehicules: newVehicules});
+                            }}
+                            className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-600 dark:text-white"
+                          >
+                            <option value="">Sélectionner une marque</option>
+                            {MARQUES_AUTOMOBILES.map(marque => (
+                              <option key={marque} value={marque}>{marque}</option>
+                            ))}
+                          </select>
+                        </div>
+                        
+                        <div className="space-y-1">
+                          <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">
+                            Modèle
+                          </label>
+                          <select
+                            value={vehicule.modele}
+                            onChange={(e) => {
+                              const newVehicules = [...clientForm.vehicules];
+                              newVehicules[index].modele = e.target.value;
+                              setClientForm({...clientForm, vehicules: newVehicules});
+                            }}
+                            className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-600 dark:text-white"
+                          >
+                            <option value="">Sélectionner un modèle</option>
+                            {MODELES_POPULAIRES.map(modele => (
+                              <option key={modele} value={modele}>{modele}</option>
+                            ))}
+                          </select>
+                        </div>
+                        
+                        <div className="space-y-1">
+                          <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">
+                            Numéro de châssis
+                          </label>
+                          <input
+                            type="text"
+                            value={vehicule.numero_chassis}
+                            onChange={(e) => {
+                              const newVehicules = [...clientForm.vehicules];
+                              newVehicules[index].numero_chassis = e.target.value;
+                              setClientForm({...clientForm, vehicules: newVehicules});
+                            }}
+                            className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-600 dark:text-white"
+                          />
+                        </div>
+                        
+                        <div className="space-y-1">
+                          <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">
+                            Plaque d'immatriculation
+                          </label>
+                          <input
+                            type="text"
+                            value={vehicule.plaque}
+                            onChange={(e) => {
+                              const newVehicules = [...clientForm.vehicules];
+                              newVehicules[index].plaque = e.target.value;
+                              setClientForm({...clientForm, vehicules: newVehicules});
+                            }}
+                            className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-600 dark:text-white"
+                          />
+                        </div>
+                        
+                        <div className="md:col-span-2 space-y-1">
+                          <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">
+                            Formule de service
+                          </label>
+                          <select
+                            value={vehicule.formule}
+                            onChange={(e) => {
+                              const newVehicules = [...clientForm.vehicules];
+                              newVehicules[index].formule = e.target.value;
+                              setClientForm({...clientForm, vehicules: newVehicules});
+                            }}
+                            className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-600 dark:text-white"
+                          >
+                            {FORMULES_SERVICE.map(formule => (
+                              <option key={formule} value={formule}>{formule}</option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+
+
+              <div className="flex justify-end space-x-3 pt-6 border-t border-gray-200 dark:border-gray-700">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowClientModal(false);
+                    setEditingClient(null);
+                    resetClientForm();
+                  }}
+                  className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 dark:bg-red-600 dark:hover:bg-red-700"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  disabled={!clientForm.nom || !clientForm.email}
+                  className={`px-6 py-2 rounded-lg font-medium transition ${
+                    !clientForm.nom || !clientForm.email
+                      ? 'bg-gray-300 dark:bg-gray-600 text-gray-500 dark:text-gray-400 cursor-not-allowed'
+                      : 'bg-purple-500 hover:bg-purple-600 text-white'
+                  }`}
+                  title={!clientForm.nom || !clientForm.email ? 'Veuillez remplir les champs obligatoires (Nom et Email)' : ''}
+                >
+                  {!clientForm.nom || !clientForm.email ? '⚠️ Champs requis' : (editingClient ? '💾 Modifier' : '💾 Enregistrer')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Service Modal */}
+      {showServiceModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-2xl w-full mx-4">
+            <div className="flex justify-between items-center mb-6">
+              <div className="flex items-center space-x-3">
+                <div className="h-10 w-10 bg-gradient-to-r from-green-500 to-blue-500 rounded-lg flex items-center justify-center">
+                  <span className="text-white text-lg">⚙️</span>
+                </div>
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                    {editingService ? 'Modifier le Service' : 'Nouveau Service'}
+                  </h2>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    Ajouter un nouveau service automobile
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => {
+                  setShowServiceModal(false);
+                  setEditingService(null);
+                  setServiceForm({ nom: '', description: '', prix_usd: '', prix_fc: '', categorie: '', duree_estimee: '' });
+                }}
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 text-2xl"
+              >
+                ×
+              </button>
+            </div>
+
+            <form onSubmit={saveService} className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Nom du service *
+                  </label>
+                  <input
+                    type="text"
+                    value={serviceForm.nom}
+                    onChange={(e) => setServiceForm({...serviceForm, nom: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-green-500 focus:border-green-500 dark:bg-gray-700 dark:text-white"
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Catégorie *
+                  </label>
+                  <div className="flex space-x-2">
+                    <select
+                      value={serviceForm.categorie}
+                      onChange={(e) => setServiceForm({...serviceForm, categorie: e.target.value})}
+                      className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-green-500 focus:border-green-500 dark:bg-gray-700 dark:text-white"
+                      required
+                    >
+                      <option value="">Sélectionner une catégorie</option>
+                      {Array.isArray(categories) ? categories.map(cat => (
+                        <option key={cat.id} value={cat.nom}>{cat.nom}</option>
+                      )) : null}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  Description
+                </label>
+                <textarea
+                  value={serviceForm.description}
+                  onChange={(e) => setServiceForm({...serviceForm, description: e.target.value})}
+                  rows={3}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-green-500 focus:border-green-500 dark:bg-gray-700 dark:text-white"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Prix USD *
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={serviceForm.prix_usd}
+                    onChange={(e) => setServiceForm({...serviceForm, prix_usd: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-green-500 focus:border-green-500 dark:bg-gray-700 dark:text-white"
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Prix FC *
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    value={serviceForm.prix_fc}
+                    onChange={(e) => setServiceForm({...serviceForm, prix_fc: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-green-500 focus:border-green-500 dark:bg-gray-700 dark:text-white"
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Durée estimée (heures)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    value={serviceForm.duree_estimee}
+                    onChange={(e) => setServiceForm({...serviceForm, duree_estimee: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-green-500 focus:border-green-500 dark:bg-gray-700 dark:text-white"
+                    placeholder="Ex: 2.5"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end space-x-3 pt-6 border-t border-gray-200 dark:border-gray-700">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowServiceModal(false);
+                    setEditingService(null);
+                    setServiceForm({ nom: '', description: '', prix_usd: '', prix_fc: '', categorie: '', duree_estimee: '' });
+                  }}
+                  className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 dark:bg-red-600 dark:hover:bg-red-700"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  className="px-6 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg font-medium transition"
+                >
+                  💾 {editingService ? 'Modifier' : 'Enregistrer'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Facture Modal */}
+      {showFactureModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center mb-6">
+              <div className="flex items-center space-x-3">
+                <div className="h-10 w-10 bg-gradient-to-r from-purple-500 to-blue-500 rounded-lg flex items-center justify-center">
+                  <span className="text-white text-lg">📄</span>
+                </div>
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                    {editingFacture ? 'Modifier la Facture' : 'Nouvelle Facture'}
+                  </h2>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    Créer une facture pour un client
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => {
+                  setShowFactureModal(false);
+                  setEditingFacture(null);
+                  setFactureForm({ 
+                    client_id: '', 
+                    items: [{ service_id: '', quantite: 1, prix_unitaire: '', description: '' }], 
+                    devise: 'USD', 
+                    notes: '', 
+                    numero: '' 
+                  });
+                }}
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 text-2xl"
+              >
+                ×
+              </button>
+            </div>
+
+            <form onSubmit={saveFacture} className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Client *
+                  </label>
+                  <select
+                    value={factureForm.client_id}
+                    onChange={(e) => setFactureForm({...factureForm, client_id: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
+                    required
+                  >
+                    <option value="">Sélectionner un client</option>
+                    {clients.map(client => (
+                      <option key={client.id} value={client.id}>
+                        {client.nom} {client.prenom} - {client.email}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Devise
+                  </label>
+                  <select
+                    value={factureForm.devise}
+                    onChange={(e) => setFactureForm({...factureForm, devise: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
+                  >
+                    <option value="USD">USD ($)</option>
+                    <option value="FC">FC (Franc Congolais)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  Numéro de facture
+                </label>
+                <input
+                  type="text"
+                  value={factureForm.numero}
+                  onChange={(e) => setFactureForm({...factureForm, numero: e.target.value})}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
+                  placeholder="Laissez vide pour génération automatique"
+                />
+              </div>
+
+              {/* Section Items */}
+              <div className="border-t border-gray-200 dark:border-gray-700 pt-6">
+                <div className="flex justify-between items-center mb-4">
+                  <h3 className="text-lg font-medium text-gray-900 dark:text-white flex items-center">
+                    <span className="mr-2">🛒</span>
+                    Services facturés
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setFactureForm({
+                      ...factureForm, 
+                      items: [...factureForm.items, { service_id: '', quantite: 1, prix_unitaire: '', description: '' }]
+                    })}
+                    className="text-purple-600 hover:text-purple-800 dark:text-purple-400 dark:hover:text-purple-300 text-sm font-medium"
+                  >
+                    + Ajouter un service
+                  </button>
+                </div>
+
+                <div className="space-y-4">
+                  {factureForm.items.map((item, index) => (
+                    <div key={index} className="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+                      <div className="flex justify-between items-center mb-3">
+                        <h4 className="font-medium text-gray-900 dark:text-white">
+                          Service {index + 1}
+                        </h4>
+                        {factureForm.items.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const newItems = factureForm.items.filter((_, i) => i !== index);
+                              setFactureForm({...factureForm, items: newItems});
+                            }}
+                            className="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 text-sm font-medium"
+                          >
+                            Supprimer
+                          </button>
+                        )}
+                      </div>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                        <div className="space-y-1">
+                          <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">
+                            Service
+                          </label>
+                          <select
+                            value={item.service_id}
+                            onChange={(e) => {
+                              const newItems = [...factureForm.items];
+                              const selectedService = services.find(s => s.id === e.target.value);
+                              newItems[index] = {
+                                ...newItems[index],
+                                service_id: e.target.value,
+                                prix_unitaire: selectedService ? (factureForm.devise === 'USD' ? selectedService.prix_usd : selectedService.prix_fc) : '',
+                                description: selectedService ? selectedService.nom : ''
+                              };
+                              setFactureForm({...factureForm, items: newItems});
+                            }}
+                            className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-600 dark:text-white"
+                          >
+                            <option value="">Sélectionner un service</option>
+                            {services.map(service => (
+                              <option key={service.id} value={service.id}>
+                                {service.nom} - {factureForm.devise === 'USD' ? `$${service.prix_usd}` : `${service.prix_fc} FC`}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        
+                        <div className="space-y-1">
+                          <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">
+                            Quantité
+                          </label>
+                          <input
+                            type="number"
+                            min="1"
+                            value={item.quantite}
+                            onChange={(e) => {
+                              const newItems = [...factureForm.items];
+                              newItems[index].quantite = parseInt(e.target.value);
+                              setFactureForm({...factureForm, items: newItems});
+                            }}
+                            className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-600 dark:text-white"
+                          />
+                        </div>
+                        
+                        <div className="space-y-1">
+                          <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">
+                            Prix unitaire
+                          </label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            value={item.prix_unitaire}
+                            onChange={(e) => {
+                              const newItems = [...factureForm.items];
+                              newItems[index].prix_unitaire = e.target.value;
+                              setFactureForm({...factureForm, items: newItems});
+                            }}
+                            className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-600 dark:text-white"
+                          />
+                        </div>
+                        
+                        <div className="space-y-1">
+                          <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">
+                            Total
+                          </label>
+                          <div className="px-2 py-1 text-sm bg-gray-100 dark:bg-gray-600 border border-gray-300 dark:border-gray-600 rounded text-gray-700 dark:text-gray-300">
+                            {factureForm.devise === 'USD' ? '$' : ''}{((parseFloat(item.prix_unitaire) || 0) * (parseInt(item.quantite) || 0)).toFixed(2)}{factureForm.devise === 'FC' ? ' FC' : ''}
+                          </div>
+                        </div>
+                      </div>
+                      
+                      <div className="mt-3 space-y-1">
+                        <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">
+                          Description personnalisée
+                        </label>
+                        <input
+                          type="text"
+                          value={item.description}
+                          onChange={(e) => {
+                            const newItems = [...factureForm.items];
+                            newItems[index].description = e.target.value;
+                            setFactureForm({...factureForm, items: newItems});
+                          }}
+                          className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-600 dark:text-white"
+                          placeholder="Description optionnelle"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Total Facture */}
+                <div className="mt-6 bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
+                  <div className="text-right">
+                    <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+                      Total: {factureForm.devise === 'USD' ? '$' : ''}{factureForm.items.reduce((total, item) => {
+                        return total + ((parseFloat(item.prix_unitaire) || 0) * (parseInt(item.quantite) || 0));
+                      }, 0).toFixed(2)}{factureForm.devise === 'FC' ? ' FC' : ''}
+                    </div>
+                    <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                      Taux: 1 USD = {tauxChange.taux_change_actuel} FC
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  Notes
+                </label>
+                <textarea
+                  value={factureForm.notes}
+                  onChange={(e) => setFactureForm({...factureForm, notes: e.target.value})}
+                  rows={3}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
+                  placeholder="Notes optionnelles..."
+                />
+              </div>
+
+              <div className="flex justify-end space-x-3 pt-6 border-t border-gray-200 dark:border-gray-700">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowFactureModal(false);
+                    setEditingFacture(null);
+                    setFactureForm({ 
+                      client_id: '', 
+                      items: [{ service_id: '', quantite: 1, prix_unitaire: '', description: '' }], 
+                      devise: 'USD', 
+                      notes: '', 
+                      numero: '' 
+                    });
+                  }}
+                  className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 dark:bg-red-600 dark:hover:bg-red-700"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  disabled={!factureForm.client_id || factureForm.items.filter(item => item.service_id && item.quantite > 0).length === 0}
+                  className={`px-6 py-2 rounded-lg font-medium transition ${
+                    !factureForm.client_id || factureForm.items.filter(item => item.service_id && item.quantite > 0).length === 0
+                      ? 'bg-gray-300 dark:bg-gray-600 text-gray-500 dark:text-gray-400 cursor-not-allowed'
+                      : 'bg-purple-500 hover:bg-purple-600 text-white'
+                  }`}
+                >
+                  💾 {editingFacture ? 'Modifier' : 'Créer la Facture'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Paiement Modal */}
+      {showPaiementModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-2xl w-full mx-4">
+            <div className="flex justify-between items-center mb-6">
+              <div className="flex items-center space-x-3">
+                <div className="h-10 w-10 bg-gradient-to-r from-green-500 to-blue-500 rounded-lg flex items-center justify-center">
+                  <span className="text-white text-lg">💳</span>
+                </div>
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                    Nouveau Paiement
+                  </h2>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    Enregistrer un paiement pour une facture
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => {
+                  setShowPaiementModal(false);
+                  setPaiementForm({
+                    facture_id: '',
+                    montant: '',
+                    devise: 'USD', 
+                    methode_paiement: 'especes',
+                    reference_transaction: '',
+                    notes: ''
+                  });
+                }}
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 text-2xl"
+              >
+                ×
+              </button>
+            </div>
+
+            <form onSubmit={savePaiement} className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Facture *
+                  </label>
+                  <select
+                    value={paiementForm.facture_id}
+                    onChange={(e) => setPaiementForm({...paiementForm, facture_id: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-green-500 focus:border-green-500 dark:bg-gray-700 dark:text-white"
+                    required
+                  >
+                    <option value="">Sélectionner une facture</option>
+                    {factures.filter(f => f.statut !== 'payee').map(facture => (
+                      <option key={facture.id} value={facture.id}>
+                        {facture.numero} - {facture.client_nom} ({facture.devise === 'USD' ? `$${facture.total}` : `${facture.total} FC`})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Méthode de paiement *
+                  </label>
+                  <select
+                    value={paiementForm.methode_paiement}
+                    onChange={(e) => setPaiementForm({...paiementForm, methode_paiement: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-green-500 focus:border-green-500 dark:bg-gray-700 dark:text-white"
+                    required
+                  >
+                    <option value="especes">💵 Espèces</option>
+                    <option value="carte_bancaire">💳 Carte bancaire</option>
+                    <option value="virement">🏦 Virement</option>
+                    <option value="mobile_money">📱 Mobile Money</option>
+                    <option value="cheque">📝 Chèque</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Montant *
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={paiementForm.montant}
+                    onChange={(e) => setPaiementForm({...paiementForm, montant: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-green-500 focus:border-green-500 dark:bg-gray-700 dark:text-white"
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Devise
+                  </label>
+                  <select
+                    value={paiementForm.devise}
+                    onChange={(e) => setPaiementForm({...paiementForm, devise: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-green-500 focus:border-green-500 dark:bg-gray-700 dark:text-white"
+                  >
+                    <option value="USD">USD ($)</option>
+                    <option value="FC">FC (Franc Congolais)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  Référence de transaction
+                </label>
+                <input
+                  type="text"
+                  value={paiementForm.reference_transaction}
+                  onChange={(e) => setPaiementForm({...paiementForm, reference_transaction: e.target.value})}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-green-500 focus:border-green-500 dark:bg-gray-700 dark:text-white"
+                  placeholder="Numéro de transaction, chèque, etc."
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  Notes
+                </label>
+                <textarea
+                  value={paiementForm.notes}
+                  onChange={(e) => setPaiementForm({...paiementForm, notes: e.target.value})}
+                  rows={3}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-green-500 focus:border-green-500 dark:bg-gray-700 dark:text-white"
+                  placeholder="Notes optionnelles..."
+                />
+              </div>
+
+              <div className="flex justify-end space-x-3 pt-6 border-t border-gray-200 dark:border-gray-700">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowPaiementModal(false);
+                    setPaiementForm({
+                      facture_id: '',
+                      montant: '',
+                      devise: 'USD', 
+                      methode_paiement: 'especes',
+                      reference_transaction: '',
+                      notes: ''
+                    });
+                  }}
+                  className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 dark:bg-red-600 dark:hover:bg-red-700"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  className="px-6 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg font-medium transition"
+                >
+                  💾 Enregistrer le Paiement
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Notifications discrètes - non-bloquantes */}
+      {notification && (
+        <div className={`fixed top-4 right-4 z-50 px-6 py-3 rounded-lg shadow-lg transition-all duration-300 ${
+          notification.type === 'success' ? 'bg-green-500 text-white' :
+          notification.type === 'error' ? 'bg-red-500 text-white' :
+          notification.type === 'warning' ? 'bg-yellow-500 text-white' :
+          'bg-blue-500 text-white'
+        }`}>
+          <div className="flex items-center justify-between">
+            <span>{notification.message}</span>
+            <button
+              onClick={() => setNotification(null)}
+              className="ml-4 text-white hover:text-gray-200"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Modal pour voir toutes les notifications */}
+      {showAllNotifications && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-4xl max-h-[80vh] overflow-hidden">
+            <div className="p-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+              <div>
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                  📢 Toutes les notifications
+                </h2>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                  Gérez toutes vos notifications système
+                </p>
+              </div>
+              <button
+                onClick={() => setShowAllNotifications(false)}
+                className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+              >
+                ✕
+              </button>
+            </div>
+            
+            {/* Boutons d'actions globales - déplacés au-dessus des notifications */}
+            {notifications.length > 0 && (
+              <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
+                <div className="flex justify-between items-center">
+                  <div className="text-sm text-gray-500 dark:text-gray-400">
+                    {notifications.filter(n => !n.read).length} non lue(s) • {notifications.length} total
+                  </div>
+                  <div className="space-x-3">
+                    <button
+                      onClick={() => {
+                        markAllNotificationsAsRead();
+                        // Pas de message de confirmation pour éviter d'ajouter des notifications
+                      }}
+                      className="text-sm px-4 py-2 bg-blue-100 hover:bg-blue-200 dark:bg-blue-900/20 dark:hover:bg-blue-900/40 text-blue-700 dark:text-blue-400 rounded-lg transition-colors"
+                    >
+                      Tout marquer comme lu
+                    </button>
+                    <button
+                      onClick={() => {
+                        setNotifications([]);
+                        setShowAllNotifications(false);
+                        // Pas de message de confirmation pour éviter d'ajouter des notifications
+                      }}
+                      className="text-sm px-4 py-2 bg-red-100 hover:bg-red-200 dark:bg-red-900/20 dark:hover:bg-red-900/40 text-red-700 dark:text-red-400 rounded-lg transition-colors"
+                    >
+                      Tout supprimer
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+            
+            <div className="p-6 overflow-y-auto max-h-[60vh]">
+              {notifications.length === 0 ? (
+                <div className="text-center py-12">
+                  <div className="text-6xl mb-4">📭</div>
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+                    Aucune notification
+                  </h3>
+                  <p className="text-gray-500 dark:text-gray-400">
+                    Vous n'avez aucune notification pour le moment.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {notifications.map((notif) => (
+                    <div
+                      key={notif.id}
+                      className={`p-4 rounded-lg border-l-4 transition-all ${
+                        notif.read 
+                          ? 'bg-gray-50 dark:bg-gray-700/50 border-gray-300 dark:border-gray-600' 
+                          : 'bg-white dark:bg-gray-700 shadow-sm border-blue-500 dark:border-blue-400'
+                      } ${
+                        notif.type === 'success' ? 'border-l-green-500' :
+                        notif.type === 'error' ? 'border-l-red-500' :
+                        notif.type === 'warning' ? 'border-l-yellow-500' :
+                        'border-l-blue-500'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <div className="flex items-center space-x-2 mb-2">
+                            <span className="text-lg">
+                              {notif.type === 'success' ? '✅' :
+                               notif.type === 'error' ? '❌' :
+                               notif.type === 'warning' ? '⚠️' :
+                               'ℹ️'}
+                            </span>
+                            <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                              notif.type === 'success' ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' :
+                              notif.type === 'error' ? 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400' :
+                              notif.type === 'warning' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400' :
+                              'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400'
+                            }`}>
+                              {notif.type === 'success' ? 'Succès' :
+                               notif.type === 'error' ? 'Erreur' :
+                               notif.type === 'warning' ? 'Attention' :
+                               'Information'}
+                            </span>
+                            {!notif.read && (
+                              <span className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></span>
+                            )}
+                          </div>
+                          
+                          <p className="text-gray-900 dark:text-white font-medium mb-2">
+                            {notif.message}
+                          </p>
+                          
+                          <div className="text-sm text-gray-500 dark:text-gray-400 mb-3">
+                            {new Date(notif.date).toLocaleString('fr-FR', {
+                              day: '2-digit',
+                              month: '2-digit', 
+                              year: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit'
+                            })}
+                          </div>
+                        </div>
+                        
+                        <div className="flex space-x-2 ml-4">
+                          {!notif.read && (
+                            <button
+                              onClick={() => markNotificationAsRead(notif.id)}
+                              className="text-xs px-3 py-1 bg-blue-100 hover:bg-blue-200 dark:bg-blue-900/20 dark:hover:bg-blue-900/40 text-blue-700 dark:text-blue-400 rounded-full transition-colors"
+                            >
+                              Marquer comme lu
+                            </button>
+                          )}
+                          <button
+                            onClick={() => deleteNotification(notif.id)}
+                            className="text-xs px-3 py-1 bg-red-100 hover:bg-red-200 dark:bg-red-900/20 dark:hover:bg-red-900/40 text-red-700 dark:text-red-400 rounded-full transition-colors"
+                          >
+                            Supprimer
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+      
+      {/* Modal détails du client */}
+      {showClientDetailsModal && selectedClientDetails && (
+        <div 
+          className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4"
+          onClick={() => setShowClientDetailsModal(false)}
+        >
+          <div 
+            className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+              <div>
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                  👤 Détails du client
+                </h2>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                  Informations complètes du client #{selectedClientDetails.id}
+                </p>
+              </div>
+              
+              <div className="flex items-center space-x-3">
+                {/* Bouton Imprimer */}
+                <button
+                  onClick={() => {
+                    // Fonction d'impression de la fiche client améliorée
+                    const printWindow = window.open('', '_blank');
+                    const clientName = `${selectedClientDetails.prenom || ''} ${selectedClientDetails.nom} ${selectedClientDetails.postnom || ''}`.trim();
+                    
+                    const printContent = `
+                      <!DOCTYPE html>
+                      <html>
+                        <head>
+                          <title>Fiche Client - ${clientName}</title>
+                          <meta charset="UTF-8">
+                          <style>
+                            * {
+                              margin: 0;
+                              padding: 0;
+                              box-sizing: border-box;
+                            }
+                            
+                            body { 
+                              font-family: 'Arial', sans-serif; 
+                              line-height: 1.6;
+                              color: #333;
+                              background: white;
+                              padding: 20px;
+                              font-size: 14px;
+                            }
+                            
+                            .header { 
+                              text-align: center; 
+                              margin-bottom: 30px;
+                              border-bottom: 2px solid #333;
+                              padding-bottom: 20px;
+                            }
+                            
+                            .section {
+                              margin-block-end: 25px;
+                              break-inside: avoid;
+                            }
+                            
+                            .section h3 {
+                              color: #333;
+                              margin-bottom: 10px;
+                              font-weight: bold;
+                              font-size: 16px;
+                              border-bottom: 1px solid #ccc;
+                              padding-bottom: 5px;
+                            }
+                            
+                            .info-row {
+                              display: flex;
+                              justify-content: space-between;
+                              margin-bottom: 8px;
+                              padding: 2px 0;
+                            }
+                            
+                            .info-label {
+                              font-weight: bold;
+                              color: #555;
+                            }
+                            
+                            .info-value {
+                              color: #333;
+                            }
+                            
+                            .vehicule-card {
+                              border: 1px solid #ddd;
+                              border-radius: 5px;
+                              padding: 10px;
+                              margin-bottom: 10px;
+                              background: #f9f9f9;
+                            }
+                            
+                            .vehicule-header {
+                              font-weight: bold;
+                              margin-bottom: 5px;
+                              color: #333;
+                            }
+                            
+                            @page {
+                              margin: 20mm;
+                              size: A4;
+                            }
+                          </style>
+                        </head>
+                        <body>
+                          <div class="header">
+                            <h1>🏢 FacturApp - Garage Management</h1>
+                            <h2>📋 Fiche Client Détaillée</h2>
+                            <p>Généré le ${new Date().toLocaleDateString('fr-FR')} à ${new Date().toLocaleTimeString('fr-FR')}</p>
+                          </div>
+                          
+                          <div class="section">
+                            <h3>👤 Informations Client</h3>
+                            <div class="info-row">
+                              <span class="info-label">Nom complet:</span>
+                              <span class="info-value">${clientName}</span>
+                            </div>
+                            <div class="info-row">
+                              <span class="info-label">Email:</span>
+                              <span class="info-value">${selectedClientDetails.email}</span>
+                            </div>
+                            <div class="info-row">
+                              <span class="info-label">Téléphone:</span>
+                              <span class="info-value">${selectedClientDetails.telephone || 'Non renseigné'}</span>
+                            </div>
+                            <div class="info-row">
+                              <span class="info-label">Adresse:</span>
+                              <span class="info-value">${selectedClientDetails.adresse || 'Non renseignée'}</span>
+                            </div>
+                            <div class="info-row">
+                              <span class="info-label">Date d'inscription:</span>
+                              <span class="info-value">${selectedClientDetails.date_creation ? new Date(selectedClientDetails.date_creation).toLocaleDateString('fr-FR') : 'Non définie'}</span>
+                            </div>
+                          </div>
+                          
+                          ${selectedClientDetails.vehicules && selectedClientDetails.vehicules.length > 0 ? `
+                          <div class="section">
+                            <h3>🚗 Parc Automobile (${selectedClientDetails.vehicules.length} véhicule${selectedClientDetails.vehicules.length > 1 ? 's' : ''})</h3>
+                            ${selectedClientDetails.vehicules.map((vehicule, index) => `
+                              <div class="vehicule-card">
+                                <div class="vehicule-header">Véhicule #${index + 1} ${vehicule.formule ? `[${vehicule.formule}]` : ''}</div>
+                                <div class="info-row">
+                                  <span class="info-label">Marque:</span>
+                                  <span class="info-value">${vehicule.marque}</span>
+                                </div>
+                                <div class="info-row">
+                                  <span class="info-label">Modèle:</span>
+                                  <span class="info-value">${vehicule.modele}</span>
+                                </div>
+                                ${vehicule.plaque ? `
+                                <div class="info-row">
+                                  <span class="info-label">Plaque:</span>
+                                  <span class="info-value">${vehicule.plaque}</span>
+                                </div>
+                                ` : ''}
+                                ${vehicule.numero_chassis ? `
+                                <div class="info-row">
+                                  <span class="info-label">Châssis:</span>
+                                  <span class="info-value">${vehicule.numero_chassis}</span>
+                                </div>
+                                ` : ''}
+                                ${vehicule.annee ? `
+                                <div class="info-row">
+                                  <span class="info-label">Année:</span>
+                                  <span class="info-value">${vehicule.annee}</span>
+                                </div>
+                                ` : ''}
+                              </div>
+                            `).join('')}
+                          </div>
+                          ` : ''}
+                          
+                          <div class="section">
+                            <h3>📊 Statistiques</h3>
+                            <div class="info-row">
+                              <span class="info-label">Nombre de véhicules:</span>
+                              <span class="info-value">${selectedClientDetails.vehicules ? selectedClientDetails.vehicules.length : 0}</span>
+                            </div>
+                            <div class="info-row">
+                              <span class="info-label">Forfaits actifs:</span>
+                              <span class="info-value">${selectedClientDetails.vehicules ? selectedClientDetails.vehicules.filter(v => v.formule).length : 0}</span>
+                            </div>
+                          </div>
+                        </body>
+                      </html>
+                    `;
+                    
+                    if (printWindow) {
+                      printWindow.document.write(printContent);
+                      printWindow.document.close();
+                      
+                      printWindow.onload = function() {
+                        printWindow.focus();
+                        printWindow.print();
+                        printWindow.close();
+                      };
+                    } else {
+                      console.warn('Erreur: Impossible d\'ouvrir la fenêtre d\'impression');
+                    }
+                  }}
+                  className="flex items-center px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors font-medium"
+                >
+                  <span className="mr-2">🖨️</span>
+                  Imprimer
+                </button>
+                
+                {/* Bouton Modifier */}
+                <button
+                  onClick={() => {
+                    setShowClientDetailsModal(false);
+                    setShowClientModal(true);
+                  }}
+                  className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
+                >
+                  <span className="mr-2">✏️</span>
+                  Modifier
+                </button>
+                
+                {/* Bouton Fermer */}
+                <button
+                  onClick={() => setShowClientDetailsModal(false)}
+                  className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+            
+            <div className="p-6 overflow-y-auto max-h-[70vh]">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                
+                {/* Informations client */}
+                <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+                    <span className="mr-2">👤</span> Informations client
+                  </h3>
+                  
+                  <div className="space-y-4">
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Nom complet:</span>
+                      <span className="text-gray-900 dark:text-white font-medium text-right">
+                        {`${selectedClientDetails.prenom || ''} ${selectedClientDetails.nom} ${selectedClientDetails.postnom || ''}`.trim()}
+                      </span>
+                    </div>
+                    
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Email:</span>
+                      <span className="text-gray-900 dark:text-white font-medium text-right">
+                        {selectedClientDetails.email}
+                      </span>
+                    </div>
+                    
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Téléphone:</span>
+                      <span className="text-gray-900 dark:text-white font-medium text-right">
+                        {selectedClientDetails.telephone || 'Non renseigné'}
+                      </span>
+                    </div>
+                    
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Adresse:</span>
+                      <span className="text-gray-900 dark:text-white font-medium text-right">
+                        {selectedClientDetails.adresse || 'Non renseignée'}
+                      </span>
+                    </div>
+                    
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Date d'inscription:</span>
+                      <span className="text-gray-900 dark:text-white font-medium text-right">
+                        {selectedClientDetails.date_creation ? 
+                          new Date(selectedClientDetails.date_creation).toLocaleDateString('fr-FR') : 
+                          'Non définie'
+                        }
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Parc automobile */}
+                <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+                    <span className="mr-2">🚗</span> Parc automobile
+                  </h3>
+                  
+                  <div className="space-y-4">
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Nombre de véhicules:</span>
+                      <span className="text-green-600 dark:text-green-400 font-bold text-lg">
+                        {selectedClientDetails.vehicules ? selectedClientDetails.vehicules.length : 0}
+                      </span>
+                    </div>
+                    
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Forfaits actifs:</span>
+                      <span className="text-purple-600 dark:text-purple-400 font-bold text-lg">
+                        {(() => {
+                          const forfaits = selectedClientDetails.vehicules ? 
+                            selectedClientDetails.vehicules.filter(v => v.formule).length : 0;
+                          return forfaits;
+                        })()}
+                      </span>
+                    </div>
+                    
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Statut client:</span>
+                      <span className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300 px-2 py-1 rounded-full text-xs font-medium">
+                        🌟 Actif
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Liste des véhicules */}
+              {selectedClientDetails.vehicules && selectedClientDetails.vehicules.length > 0 && (
+                <div className="mt-6 bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+                    <span className="mr-2">🚙</span> Détail des véhicules
+                  </h3>
+                  
+                  <div className="space-y-3">
+                    {selectedClientDetails.vehicules.map((vehicule, index) => (
+                      <div key={index} className="bg-white dark:bg-gray-800 rounded-lg p-3 border border-gray-200 dark:border-gray-600">
+                        <div className="flex items-center justify-between">
+                          <div className="flex-1">
+                            <span className="font-medium text-gray-900 dark:text-white">
+                              {vehicule.marque} {vehicule.modele}
+                            </span>
+                            {vehicule.plaque && (
+                              <span className="ml-2 text-sm text-gray-500 dark:text-gray-400">
+                                • {vehicule.plaque}
+                              </span>
+                            )}
+                          </div>
+                          {vehicule.formule && (
+                            <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                              vehicule.formule === 'Premium' ? 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300' :
+                              vehicule.formule === 'Standard' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300' :
+                              'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-300'
+                            }`}>
+                              {vehicule.formule}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* GRAND ESPACEMENT COMME DANS LE MODAL OPPORTUNITÉ */}  
+              <div className="py-16"></div>
+
+            </div>
+            
+          </div>
+        </div>
+      )}
+      
+      {/* Modal détails de la facture */}
+      {showFactureDetailsModal && selectedFactureDetails && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-hidden">
+            <div className="p-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+              <div>
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                  🧾 Détails de la facture
+                </h2>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                  Informations complètes de la facture #{selectedFactureDetails.numero || selectedFactureDetails.id}
+                </p>
+              </div>
+              <button
+                onClick={() => setShowFactureDetailsModal(false)}
+                className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+              >
+                ✕
+              </button>
+            </div>
+            
+            <div className="p-6 overflow-y-auto max-h-[70vh]">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Informations de la facture */}
+                <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+                    <span className="mr-2">📋</span> Informations facture
+                  </h3>
+                  <div className="space-y-3">
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Numéro:</span>
+                      <span className="text-gray-900 dark:text-white font-medium">#{selectedFactureDetails.numero || selectedFactureDetails.id}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Date:</span>
+                      <span className="text-gray-900 dark:text-white font-medium">
+                        {selectedFactureDetails.date ? new Date(selectedFactureDetails.date).toLocaleDateString('fr-FR') : 'Non spécifiée'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Statut:</span>
+                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                        selectedFactureDetails.statut === 'payee' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' :
+                        selectedFactureDetails.statut === 'envoyee' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200' :
+                        'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200'
+                      }`}>
+                        {selectedFactureDetails.statut === 'payee' ? '✅ Payée' :
+                         selectedFactureDetails.statut === 'envoyee' ? '📤 Envoyée' :
+                         '📝 Brouillon'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Client:</span>
+                      <span className="text-gray-900 dark:text-white font-medium">
+                        {selectedFactureDetails.client_nom || 'Client non spécifié'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Montants */}
+                <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+                    <span className="mr-2">💰</span> Montants
+                  </h3>
+                  <div className="space-y-3">
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Montant USD:</span>
+                      <span className="text-green-600 dark:text-green-400 font-bold">
+                        ${selectedFactureDetails.montant_usd || '0.00'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Montant FC:</span>
+                      <span className="text-blue-600 dark:text-blue-400 font-bold">
+                        {selectedFactureDetails.montant_fc || '0'} FC
+                      </span>
+                    </div>
+                    <div className="border-t pt-2 mt-3">
+                      <div className="flex justify-between text-lg font-bold">
+                        <span className="text-gray-900 dark:text-white">Total:</span>
+                        <span className="text-purple-600 dark:text-purple-400">
+                          ${selectedFactureDetails.montant_usd || '0.00'} / {selectedFactureDetails.montant_fc || '0'} FC
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Services/Articles */}
+              {selectedFactureDetails.articles && selectedFactureDetails.articles.length > 0 && (
+                <div className="mt-6 bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+                    <span className="mr-2">📦</span> Articles/Services ({selectedFactureDetails.articles.length})
+                  </h3>
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-600">
+                      <thead>
+                        <tr>
+                          <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Article</th>
+                          <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Quantité</th>
+                          <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Prix unitaire</th>
+                          <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Total</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-200 dark:divide-gray-600">
+                        {selectedFactureDetails.articles.map((article, index) => (
+                          <tr key={index}>
+                            <td className="px-4 py-2 text-sm text-gray-900 dark:text-white">{article.nom}</td>
+                            <td className="px-4 py-2 text-sm text-gray-900 dark:text-white">{article.quantite}</td>
+                            <td className="px-4 py-2 text-sm text-gray-900 dark:text-white">${article.prix_unitaire}</td>
+                            <td className="px-4 py-2 text-sm font-medium text-gray-900 dark:text-white">${(article.quantite * article.prix_unitaire).toFixed(2)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* Notes */}
+              {selectedFactureDetails.notes && (
+                <div className="mt-6 bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+                    <span className="mr-2">📝</span> Notes
+                  </h3>
+                  <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
+                    {selectedFactureDetails.notes}
+                  </p>
+                </div>
+              )}
+            </div>
+            
+            <div className="p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
+              <div className="flex justify-between items-center">
+                <button
+                  onClick={() => {
+                    // Fonction d'impression de la facture
+                    const printWindow = window.open('', '_blank');
+                    const factureNumber = selectedFactureDetails.numero || selectedFactureDetails.id;
+                    
+                    const printContent = `
+                      <!DOCTYPE html>
+                      <html>
+                        <head>
+                          <title>Facture #${factureNumber}</title>
+                          <meta charset="UTF-8">
+                          <style>
+                            * { margin: 0; padding: 0; box-sizing: border-box; }
+                            body { font-family: 'Arial', sans-serif; line-height: 1.6; color: #333; background: white; padding: 20px; font-size: 14px; }
+                            .header { text-align: center; border-bottom: 3px solid #8B5CF6; padding-bottom: 20px; margin-bottom: 30px; background: linear-gradient(135deg, #8B5CF6 0%, #3B82F6 100%); color: white; padding: 20px; border-radius: 10px; }
+                            .header h1 { font-size: 28px; margin-bottom: 5px; font-weight: bold; }
+                            .section { margin-bottom: 25px; break-inside: avoid; }
+                            .section h3 { color: #8B5CF6; border-bottom: 2px solid #E5E7EB; padding-bottom: 8px; margin-bottom: 15px; font-size: 18px; font-weight: bold; }
+                            .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+                            .info-item { padding: 8px; background: #F9FAFB; border-radius: 5px; border-left: 3px solid #8B5CF6; }
+                            .label { font-weight: bold; color: #4B5563; display: inline-block; margin-right: 8px; }
+                            table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+                            th, td { padding: 10px; text-align: left; border-bottom: 1px solid #ddd; }
+                            th { background-color: #8B5CF6; color: white; }
+                            .total { font-size: 18px; font-weight: bold; color: #8B5CF6; text-align: right; margin-top: 20px; }
+                            .footer { margin-top: 40px; text-align: center; font-size: 12px; color: #6B7280; border-top: 1px solid #E5E7EB; padding-top: 15px; }
+                          </style>
+                        </head>
+                        <body>
+                          <div class="header">
+                            <h1>🏢 FacturApp - Garage Management</h1>
+                            <h2>Facture #${factureNumber}</h2>
+                            <p>Date d'impression: ${new Date().toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
+                          </div>
+                          
+                          <div class="section">
+                            <h3>📋 Informations Facture</h3>
+                            <div class="info-grid">
+                              <div class="info-item"><span class="label">Numéro:</span> #${factureNumber}</div>
+                              <div class="info-item"><span class="label">Date:</span> ${selectedFactureDetails.date ? new Date(selectedFactureDetails.date).toLocaleDateString('fr-FR') : 'Non spécifiée'}</div>
+                              <div class="info-item"><span class="label">Statut:</span> ${selectedFactureDetails.statut === 'payee' ? '✅ Payée' : selectedFactureDetails.statut === 'envoyee' ? '📤 Envoyée' : '📝 Brouillon'}</div>
+                              <div class="info-item"><span class="label">Client:</span> ${selectedFactureDetails.client_nom || 'Client non spécifié'}</div>
+                            </div>
+                          </div>
+                          
+                          ${selectedFactureDetails.articles && selectedFactureDetails.articles.length > 0 ? `
+                          <div class="section">
+                            <h3>📦 Articles/Services</h3>
+                            <table>
+                              <thead>
+                                <tr><th>Article</th><th>Quantité</th><th>Prix unitaire</th><th>Total</th></tr>
+                              </thead>
+                              <tbody>
+                                ${selectedFactureDetails.articles.map((article) => `
+                                  <tr>
+                                    <td>${article.nom}</td>
+                                    <td>${article.quantite}</td>
+                                    <td>$${article.prix_unitaire}</td>
+                                    <td>$${(article.quantite * article.prix_unitaire).toFixed(2)}</td>
+                                  </tr>
+                                `).join('')}
+                              </tbody>
+                            </table>
+                          </div>
+                          ` : ''}
+                          
+                          <div class="total">
+                            <p>Total USD: $${selectedFactureDetails.montant_usd || '0.00'}</p>
+                            <p>Total FC: ${selectedFactureDetails.montant_fc || '0'} FC</p>
+                          </div>
+                          
+                          ${selectedFactureDetails.notes ? `
+                          <div class="section">
+                            <h3>📝 Notes</h3>
+                            <p>${selectedFactureDetails.notes}</p>
+                          </div>
+                          ` : ''}
+                          
+                          <div class="footer">
+                            <p><strong>FacturApp - Système de Gestion Garage Automobile</strong></p>
+                            <p>Document généré automatiquement le ${new Date().toLocaleString('fr-FR')}</p>
+                          </div>
+                        </body>
+                      </html>
+                    `;
+                    
+                    printWindow.document.write(printContent);
+                    printWindow.document.close();
+                    printWindow.onload = function() {
+                      setTimeout(() => {
+                        printWindow.print();
+                      }, 500);
+                    };
+                  }}
+                  className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-medium transition flex items-center space-x-2"
+                >
+                  <span>🖨️</span>
+                  <span>Imprimer la facture</span>
+                </button>
+                
+                <div className="flex space-x-3">
+                  <button
+                    onClick={() => setShowFactureDetailsModal(false)}
+                    className="px-4 py-2 text-gray-600 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200 bg-gray-100 dark:bg-gray-700 rounded-lg transition"
+                  >
+                    Fermer
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal détails du paiement */}
+      {showPaiementDetailsModal && selectedPaiementDetails && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-hidden">
+            <div className="p-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+              <div>
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                  💳 Détails du paiement
+                </h2>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                  Informations complètes du paiement #{selectedPaiementDetails.id}
+                </p>
+              </div>
+              <button
+                onClick={() => setShowPaiementDetailsModal(false)}
+                className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+              >
+                ✕
+              </button>
+            </div>
+            
+            <div className="p-6 overflow-y-auto max-h-[70vh]">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Informations du paiement */}
+                <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+                    <span className="mr-2">📋</span> Informations paiement
+                  </h3>
+                  <div className="space-y-3">
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">ID Paiement:</span>
+                      <span className="text-gray-900 dark:text-white font-medium">#{selectedPaiementDetails.id}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Date:</span>
+                      <span className="text-gray-900 dark:text-white font-medium">
+                        {selectedPaiementDetails.date_paiement ? new Date(selectedPaiementDetails.date_paiement).toLocaleDateString('fr-FR') : 'Non spécifiée'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Statut:</span>
+                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                        selectedPaiementDetails.statut === 'valide' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' :
+                        selectedPaiementDetails.statut === 'en_attente' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' :
+                        'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
+                      }`}>
+                        {selectedPaiementDetails.statut === 'valide' ? '✅ Validé' :
+                         selectedPaiementDetails.statut === 'en_attente' ? '⏳ En attente' :
+                         '❌ Rejeté'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Méthode:</span>
+                      <span className="text-gray-900 dark:text-white font-medium">
+                        {selectedPaiementDetails.methode_paiement === 'especes' ? '💵 Espèces' :
+                         selectedPaiementDetails.methode_paiement === 'carte' ? '💳 Carte' :
+                         selectedPaiementDetails.methode_paiement === 'virement' ? '🏦 Virement' :
+                         selectedPaiementDetails.methode_paiement || 'Non spécifiée'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Montants */}
+                <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+                    <span className="mr-2">💰</span> Montants
+                  </h3>
+                  <div className="space-y-3">
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Montant:</span>
+                      <span className="text-green-600 dark:text-green-400 font-bold text-xl">
+                        ${selectedPaiementDetails.montant || '0.00'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Devise:</span>
+                      <span className="text-gray-900 dark:text-white font-medium">
+                        {selectedPaiementDetails.devise || 'USD'}
+                      </span>
+                    </div>
+                    {selectedPaiementDetails.reference_transaction && (
+                      <div className="flex justify-between">
+                        <span className="text-gray-500 dark:text-gray-400">Référence:</span>
+                        <span className="text-gray-900 dark:text-white font-mono text-sm">
+                          {selectedPaiementDetails.reference_transaction}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Facture associée */}
+              {selectedPaiementDetails.facture_id && (
+                <div className="mt-6 bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+                    <span className="mr-2">🧾</span> Facture associée
+                  </h3>
+                  <div className="flex items-center space-x-3">
+                    <span className="text-gray-500 dark:text-gray-400">Facture #:</span>
+                    <span className="text-blue-600 dark:text-blue-400 font-medium">
+                      {selectedPaiementDetails.facture_id}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* Notes */}
+              {selectedPaiementDetails.notes && (
+                <div className="mt-6 bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+                    <span className="mr-2">📝</span> Notes
+                  </h3>
+                  <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
+                    {selectedPaiementDetails.notes}
+                  </p>
+                </div>
+              )}
+            </div>
+            
+            <div className="p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
+              <div className="flex justify-between items-center">
+                <button
+                  onClick={() => {
+                    // Fonction d'impression du reçu de paiement
+                    const printWindow = window.open('', '_blank');
+                    
+                    const printContent = `
+                      <!DOCTYPE html>
+                      <html>
+                        <head>
+                          <title>Reçu de Paiement #${selectedPaiementDetails.id}</title>
+                          <meta charset="UTF-8">
+                          <style>
+                            * { margin: 0; padding: 0; box-sizing: border-box; }
+                            body { font-family: 'Arial', sans-serif; line-height: 1.6; color: #333; background: white; padding: 20px; font-size: 14px; }
+                            .header { text-align: center; border-bottom: 3px solid #10B981; padding-bottom: 20px; margin-bottom: 30px; background: linear-gradient(135deg, #10B981 0%, #059669 100%); color: white; padding: 20px; border-radius: 10px; }
+                            .header h1 { font-size: 28px; margin-bottom: 5px; font-weight: bold; }
+                            .section { margin-bottom: 25px; break-inside: avoid; }
+                            .section h3 { color: #10B981; border-bottom: 2px solid #E5E7EB; padding-bottom: 8px; margin-bottom: 15px; font-size: 18px; font-weight: bold; }
+                            .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+                            .info-item { padding: 8px; background: #F9FAFB; border-radius: 5px; border-left: 3px solid #10B981; }
+                            .label { font-weight: bold; color: #4B5563; display: inline-block; margin-right: 8px; }
+                            .amount { font-size: 24px; font-weight: bold; color: #10B981; text-align: center; margin: 20px 0; padding: 20px; background: #F0FDF4; border-radius: 10px; border: 2px solid #10B981; }
+                            .footer { margin-top: 40px; text-align: center; font-size: 12px; color: #6B7280; border-top: 1px solid #E5E7EB; padding-top: 15px; }
+                          </style>
+                        </head>
+                        <body>
+                          <div class="header">
+                            <h1>🏢 FacturApp - Garage Management</h1>
+                            <h2>Reçu de Paiement</h2>
+                            <h3>#${selectedPaiementDetails.id}</h3>
+                            <p>Date d'impression: ${new Date().toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
+                          </div>
+                          
+                          <div class="section">
+                            <h3>📋 Informations Paiement</h3>
+                            <div class="info-grid">
+                              <div class="info-item"><span class="label">ID Paiement:</span> #${selectedPaiementDetails.id}</div>
+                              <div class="info-item"><span class="label">Date:</span> ${selectedPaiementDetails.date_paiement ? new Date(selectedPaiementDetails.date_paiement).toLocaleDateString('fr-FR') : 'Non spécifiée'}</div>
+                              <div class="info-item"><span class="label">Statut:</span> ${selectedPaiementDetails.statut === 'valide' ? '✅ Validé' : selectedPaiementDetails.statut === 'en_attente' ? '⏳ En attente' : '❌ Rejeté'}</div>
+                              <div class="info-item"><span class="label">Méthode:</span> ${selectedPaiementDetails.methode_paiement === 'especes' ? '💵 Espèces' : selectedPaiementDetails.methode_paiement === 'carte' ? '💳 Carte' : selectedPaiementDetails.methode_paiement === 'virement' ? '🏦 Virement' : selectedPaiementDetails.methode_paiement || 'Non spécifiée'}</div>
+                            </div>
+                          </div>
+                          
+                          <div class="amount">
+                            Montant Payé: $${selectedPaiementDetails.montant || '0.00'} ${selectedPaiementDetails.devise || 'USD'}
+                          </div>
+                          
+                          ${selectedPaiementDetails.facture_id ? `
+                          <div class="section">
+                            <h3>🧾 Facture Associée</h3>
+                            <div class="info-item">
+                              <span class="label">Facture #:</span> ${selectedPaiementDetails.facture_id}
+                            </div>
+                          </div>
+                          ` : ''}
+                          
+                          ${selectedPaiementDetails.reference_transaction ? `
+                          <div class="section">
+                            <h3>🔗 Référence Transaction</h3>
+                            <div class="info-item">
+                              <span class="label">Référence:</span> ${selectedPaiementDetails.reference_transaction}
+                            </div>
+                          </div>
+                          ` : ''}
+                          
+                          ${selectedPaiementDetails.notes ? `
+                          <div class="section">
+                            <h3>📝 Notes</h3>
+                            <p>${selectedPaiementDetails.notes}</p>
+                          </div>
+                          ` : ''}
+                          
+                          <div class="footer">
+                            <p><strong>FacturApp - Système de Gestion Garage Automobile</strong></p>
+                            <p>Reçu généré automatiquement le ${new Date().toLocaleString('fr-FR')}</p>
+                            <p>© ${new Date().getFullYear()} FacturApp - Tous droits réservés</p>
+                          </div>
+                        </body>
+                      </html>
+                    `;
+                    
+                    printWindow.document.write(printContent);
+                    printWindow.document.close();
+                    printWindow.onload = function() {
+                      setTimeout(() => {
+                        printWindow.print();
+                      }, 500);
+                    };
+                  }}
+                  className="px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg font-medium transition flex items-center space-x-2"
+                >
+                  <span>🖨️</span>
+                  <span>Imprimer le reçu</span>
+                </button>
+                
+                <div className="flex space-x-3">
+                  <button
+                    onClick={() => setShowPaiementDetailsModal(false)}
+                    className="px-4 py-2 text-gray-600 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200 bg-gray-100 dark:bg-gray-700 rounded-lg transition"
+                  >
+                    Fermer
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal détails du devis */}
+      {showDevisDetailsModal && selectedDevisDetails && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-hidden">
+            <div className="p-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+              <div>
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                  📋 Détails du devis
+                </h2>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                  Informations complètes du devis #{selectedDevisDetails.numero || selectedDevisDetails.id}
+                </p>
+              </div>
+              <button
+                onClick={() => setShowDevisDetailsModal(false)}
+                className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+              >
+                ✕
+              </button>
+            </div>
+            
+            <div className="p-6 overflow-y-auto max-h-[70vh]">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Informations du devis */}
+                <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+                    <span className="mr-2">📄</span> Informations devis
+                  </h3>
+                  <div className="space-y-3">
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Numéro:</span>
+                      <span className="text-gray-900 dark:text-white font-medium">#{selectedDevisDetails.numero || selectedDevisDetails.id}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Date création:</span>
+                      <span className="text-gray-900 dark:text-white font-medium">
+                        {selectedDevisDetails.date_creation ? new Date(selectedDevisDetails.date_creation).toLocaleDateString('fr-FR') : 'Non spécifiée'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Date expiration:</span>
+                      <span className="text-gray-900 dark:text-white font-medium">
+                        {selectedDevisDetails.date_expiration ? new Date(selectedDevisDetails.date_expiration).toLocaleDateString('fr-FR') : 'Non spécifiée'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Statut:</span>
+                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                        selectedDevisDetails.statut === 'accepte' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' :
+                        selectedDevisDetails.statut === 'envoye' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200' :
+                        selectedDevisDetails.statut === 'refuse' ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200' :
+                        'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200'
+                      }`}>
+                        {selectedDevisDetails.statut === 'accepte' ? '✅ Accepté' :
+                         selectedDevisDetails.statut === 'envoye' ? '📤 Envoyé' :
+                         selectedDevisDetails.statut === 'refuse' ? '❌ Refusé' :
+                         '📝 Brouillon'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Client:</span>
+                      <span className="text-gray-900 dark:text-white font-medium">
+                        {selectedDevisDetails.client_nom || 'Client non spécifié'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Montants */}
+                <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+                    <span className="mr-2">💰</span> Estimation
+                  </h3>
+                  <div className="space-y-3">
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Montant USD:</span>
+                      <span className="text-green-600 dark:text-green-400 font-bold">
+                        ${selectedDevisDetails.montant_usd || '0.00'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Montant FC:</span>
+                      <span className="text-blue-600 dark:text-blue-400 font-bold">
+                        {selectedDevisDetails.montant_fc || '0'} FC
+                      </span>
+                    </div>
+                    <div className="border-t pt-2 mt-3">
+                      <div className="flex justify-between text-lg font-bold">
+                        <span className="text-gray-900 dark:text-white">Estimation totale:</span>
+                        <span className="text-purple-600 dark:text-purple-400">
+                          ${selectedDevisDetails.montant_usd || '0.00'} / {selectedDevisDetails.montant_fc || '0'} FC
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Services/Articles du devis */}
+              {selectedDevisDetails.services && selectedDevisDetails.services.length > 0 && (
+                <div className="mt-6 bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+                    <span className="mr-2">🔧</span> Services demandés ({selectedDevisDetails.services.length})
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {selectedDevisDetails.services.map((service, index) => (
+                      <div key={index} className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-600">
+                        <h4 className="font-semibold text-gray-900 dark:text-white mb-2">{service.nom}</h4>
+                        <div className="space-y-1 text-sm">
+                          <div className="flex justify-between">
+                            <span className="text-gray-500 dark:text-gray-400">Prix:</span>
+                            <span className="text-gray-900 dark:text-white font-medium">${service.prix}</span>
+                          </div>
+                          {service.description && (
+                            <p className="text-gray-600 dark:text-gray-400 text-xs mt-2">{service.description}</p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Description/Notes */}
+              {selectedDevisDetails.description && (
+                <div className="mt-6 bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+                    <span className="mr-2">📝</span> Description
+                  </h3>
+                  <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
+                    {selectedDevisDetails.description}
+                  </p>
+                </div>
+              )}
+            </div>
+            
+            <div className="p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
+              <div className="flex justify-between items-center">
+                <button
+                  onClick={() => {
+                    // Fonction d'impression du devis
+                    const printWindow = window.open('', '_blank');
+                    const devisNumber = selectedDevisDetails.numero || selectedDevisDetails.id;
+                    
+                    const printContent = `
+                      <!DOCTYPE html>
+                      <html>
+                        <head>
+                          <title>Devis #${devisNumber}</title>
+                          <meta charset="UTF-8">
+                          <style>
+                            * { margin: 0; padding: 0; box-sizing: border-box; }
+                            body { font-family: 'Arial', sans-serif; line-height: 1.6; color: #333; background: white; padding: 20px; font-size: 14px; }
+                            .header { text-align: center; border-bottom: 3px solid #F59E0B; padding-bottom: 20px; margin-bottom: 30px; background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%); color: white; padding: 20px; border-radius: 10px; }
+                            .header h1 { font-size: 28px; margin-bottom: 5px; font-weight: bold; }
+                            .section { margin-bottom: 25px; break-inside: avoid; }
+                            .section h3 { color: #F59E0B; border-bottom: 2px solid #E5E7EB; padding-bottom: 8px; margin-bottom: 15px; font-size: 18px; font-weight: bold; }
+                            .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+                            .info-item { padding: 8px; background: #F9FAFB; border-radius: 5px; border-left: 3px solid #F59E0B; }
+                            .label { font-weight: bold; color: #4B5563; display: inline-block; margin-right: 8px; }
+                            .service { border: 2px solid #E5E7EB; padding: 15px; margin: 10px 0; border-radius: 8px; background: #F9FAFB; }
+                            .total { font-size: 18px; font-weight: bold; color: #F59E0B; text-align: right; margin-top: 20px; padding: 15px; background: #FEF3C7; border-radius: 10px; }
+                            .footer { margin-top: 40px; text-align: center; font-size: 12px; color: #6B7280; border-top: 1px solid #E5E7EB; padding-top: 15px; }
+                            .validity { text-align: center; margin-top: 20px; padding: 10px; background: #FEF3C7; border-radius: 8px; font-weight: bold; color: #92400E; }
+                          </style>
+                        </head>
+                        <body>
+                          <div class="header">
+                            <h1>🏢 FacturApp - Garage Management</h1>
+                            <h2>Devis #${devisNumber}</h2>
+                            <p>Date d'impression: ${new Date().toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
+                          </div>
+                          
+                          <div class="section">
+                            <h3>📄 Informations Devis</h3>
+                            <div class="info-grid">
+                              <div class="info-item"><span class="label">Numéro:</span> #${devisNumber}</div>
+                              <div class="info-item"><span class="label">Date création:</span> ${selectedDevisDetails.date_creation ? new Date(selectedDevisDetails.date_creation).toLocaleDateString('fr-FR') : 'Non spécifiée'}</div>
+                              <div class="info-item"><span class="label">Date expiration:</span> ${selectedDevisDetails.date_expiration ? new Date(selectedDevisDetails.date_expiration).toLocaleDateString('fr-FR') : 'Non spécifiée'}</div>
+                              <div class="info-item"><span class="label">Client:</span> ${selectedDevisDetails.client_nom || 'Client non spécifié'}</div>
+                            </div>
+                          </div>
+                          
+                          ${selectedDevisDetails.services && selectedDevisDetails.services.length > 0 ? `
+                          <div class="section">
+                            <h3>🔧 Services Demandés</h3>
+                            ${selectedDevisDetails.services.map((service) => `
+                              <div class="service">
+                                <h4 style="color: #F59E0B; margin-bottom: 10px;">${service.nom}</h4>
+                                <div style="display: flex; justify-content: space-between;">
+                                  <span>Prix estimé:</span>
+                                  <strong>$${service.prix}</strong>
+                                </div>
+                                ${service.description ? `<p style="margin-top: 8px; color: #6B7280; font-size: 13px;">${service.description}</p>` : ''}
+                              </div>
+                            `).join('')}
+                          </div>
+                          ` : ''}
+                          
+                          <div class="total">
+                            <p>Estimation Total USD: $${selectedDevisDetails.montant_usd || '0.00'}</p>
+                            <p>Estimation Total FC: ${selectedDevisDetails.montant_fc || '0'} FC</p>
+                          </div>
+                          
+                          ${selectedDevisDetails.date_expiration ? `
+                          <div class="validity">
+                            ⚠️ Ce devis est valable jusqu'au ${new Date(selectedDevisDetails.date_expiration).toLocaleDateString('fr-FR')}
+                          </div>
+                          ` : ''}
+                          
+                          ${selectedDevisDetails.description ? `
+                          <div class="section">
+                            <h3>📝 Description</h3>
+                            <p>${selectedDevisDetails.description}</p>
+                          </div>
+                          ` : ''}
+                          
+                          <div class="footer">
+                            <p><strong>FacturApp - Système de Gestion Garage Automobile</strong></p>
+                            <p>Devis généré automatiquement le ${new Date().toLocaleString('fr-FR')}</p>
+                            <p>© ${new Date().getFullYear()} FacturApp - Tous droits réservés</p>
+                          </div>
+                        </body>
+                      </html>
+                    `;
+                    
+                    printWindow.document.write(printContent);
+                    printWindow.document.close();
+                    printWindow.onload = function() {
+                      setTimeout(() => {
+                        printWindow.print();
+                      }, 500);
+                    };
+                  }}
+                  className="px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-white rounded-lg font-medium transition flex items-center space-x-2"
+                >
+                  <span>🖨️</span>
+                  <span>Imprimer le devis</span>
+                </button>
+                
+                <div className="flex space-x-3">
+                  <button
+                    onClick={() => setShowDevisDetailsModal(false)}
+                    className="px-4 py-2 text-gray-600 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200 bg-gray-100 dark:bg-gray-700 rounded-lg transition"
+                  >
+                    Fermer
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal détails de l'opportunité */}
+      {showOpportuniteDetailsModal && selectedOpportuniteDetails && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-hidden">
+            <div className="p-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+              <div>
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                  🚀 Détails de l'opportunité
+                </h2>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                  Informations complètes de l'opportunité #{selectedOpportuniteDetails.id}
+                </p>
+              </div>
+              <button
+                onClick={() => setShowOpportuniteDetailsModal(false)}
+                className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+              >
+                ✕
+              </button>
+            </div>
+            
+            <div className="p-6 overflow-y-auto max-h-[70vh]">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Informations de l'opportunité */}
+                <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+                    <span className="mr-2">📊</span> Informations opportunité
+                  </h3>
+                  <div className="space-y-3">
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Titre:</span>
+                      <span className="text-gray-900 dark:text-white font-medium">
+                        {selectedOpportuniteDetails.titre || 'Sans titre'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Date création:</span>
+                      <span className="text-gray-900 dark:text-white font-medium">
+                        {selectedOpportuniteDetails.date_creation ? new Date(selectedOpportuniteDetails.date_creation).toLocaleDateString('fr-FR') : 'Non spécifiée'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Statut:</span>
+                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                        selectedOpportuniteDetails.statut === 'gagnee' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' :
+                        selectedOpportuniteDetails.statut === 'en_cours' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200' :
+                        selectedOpportuniteDetails.statut === 'perdue' ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200' :
+                        'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200'
+                      }`}>
+                        {selectedOpportuniteDetails.statut === 'gagnee' ? '🎉 Gagnée' :
+                         selectedOpportuniteDetails.statut === 'en_cours' ? '🔄 En cours' :
+                         selectedOpportuniteDetails.statut === 'perdue' ? '❌ Perdue' :
+                         '📝 Nouvelle'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Probabilité:</span>
+                      <span className="text-gray-900 dark:text-white font-medium">
+                        {selectedOpportuniteDetails.probabilite || '0'}%
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Client:</span>
+                      <span className="text-gray-900 dark:text-white font-medium">
+                        {selectedOpportuniteDetails.client_nom || 'Prospect non spécifié'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Valeur estimée */}
+                <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+                    <span className="mr-2">💎</span> Valeur estimée
+                  </h3>
+                  <div className="space-y-3">
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Valeur USD:</span>
+                      <span className="text-green-600 dark:text-green-400 font-bold text-xl">
+                        ${selectedOpportuniteDetails.valeur_estimee || '0.00'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500 dark:text-gray-400">Date de clôture prévue:</span>
+                      <span className="text-gray-900 dark:text-white font-medium">
+                        {selectedOpportuniteDetails.date_cloture_prevue ? new Date(selectedOpportuniteDetails.date_cloture_prevue).toLocaleDateString('fr-FR') : 'Non définie'}
+                      </span>
+                    </div>
+                    <div className="border-t pt-2 mt-3">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-gray-500 dark:text-gray-400">Valeur pondérée:</span>
+                        <span className="text-purple-600 dark:text-purple-400 font-bold">
+                          ${((selectedOpportuniteDetails.valeur_estimee || 0) * (selectedOpportuniteDetails.probabilite || 0) / 100).toFixed(2)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Description */}
+              {selectedOpportuniteDetails.description && (
+                <div className="mt-6 bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+                    <span className="mr-2">📝</span> Description
+                  </h3>
+                  <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
+                    {selectedOpportuniteDetails.description}
+                  </p>
+                </div>
+              )}
+
+              {/* Prochaines étapes */}
+              {selectedOpportuniteDetails.prochaines_etapes && (
+                <div className="mt-6 bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+                    <span className="mr-2">⏭️</span> Prochaines étapes
+                  </h3>
+                  <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
+                    {selectedOpportuniteDetails.prochaines_etapes}
+                  </p>
+                </div>
+              )}
+            </div>
+            
+            <div className="p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
+              <div className="flex justify-between items-center">
+                <button
+                  onClick={() => {
+                    // Fonction d'impression du rapport d'opportunité
+                    const printWindow = window.open('', '_blank');
+                    
+                    const printContent = `
+                      <!DOCTYPE html>
+                      <html>
+                        <head>
+                          <title>Opportunité #${selectedOpportuniteDetails.id}</title>
+                          <meta charset="UTF-8">
+                          <style>
+                            * { margin: 0; padding: 0; box-sizing: border-box; }
+                            body { font-family: 'Arial', sans-serif; line-height: 1.6; color: #333; background: white; padding: 20px; font-size: 14px; }
+                            .header { text-align: center; border-bottom: 3px solid #EC4899; padding-bottom: 20px; margin-bottom: 30px; background: linear-gradient(135deg, #EC4899 0%, #BE185D 100%); color: white; padding: 20px; border-radius: 10px; }
+                            .header h1 { font-size: 28px; margin-bottom: 5px; font-weight: bold; }
+                            .section { margin-bottom: 25px; break-inside: avoid; }
+                            .section h3 { color: #EC4899; border-bottom: 2px solid #E5E7EB; padding-bottom: 8px; margin-bottom: 15px; font-size: 18px; font-weight: bold; }
+                            .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+                            .info-item { padding: 8px; background: #F9FAFB; border-radius: 5px; border-left: 3px solid #EC4899; }
+                            .label { font-weight: bold; color: #4B5563; display: inline-block; margin-right: 8px; }
+                            .value-box { font-size: 20px; font-weight: bold; color: #EC4899; text-align: center; margin: 20px 0; padding: 20px; background: #FCE7F3; border-radius: 10px; border: 2px solid #EC4899; }
+                            .footer { margin-top: 40px; text-align: center; font-size: 12px; color: #6B7280; border-top: 1px solid #E5E7EB; padding-top: 15px; }
+                            .probability-bar { width: 100%; height: 20px; background: #E5E7EB; border-radius: 10px; overflow: hidden; margin-top: 5px; }
+                            .probability-fill { height: 100%; background: linear-gradient(90deg, #EC4899 0%, #BE185D 100%); }
+                          </style>
+                        </head>
+                        <body>
+                          <div class="header">
+                            <h1>🏢 FacturApp - Garage Management</h1>
+                            <h2>Rapport d'Opportunité</h2>
+                            <h3>${selectedOpportuniteDetails.titre || 'Opportunité #' + selectedOpportuniteDetails.id}</h3>
+                            <p>Date d'impression: ${new Date().toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
+                          </div>
+                          
+                          <div class="section">
+                            <h3>📊 Informations Opportunité</h3>
+                            <div class="info-grid">
+                              <div class="info-item"><span class="label">ID:</span> #${selectedOpportuniteDetails.id}</div>
+                              <div class="info-item"><span class="label">Titre:</span> ${selectedOpportuniteDetails.titre || 'Sans titre'}</div>
+                              <div class="info-item"><span class="label">Date création:</span> ${selectedOpportuniteDetails.date_creation ? new Date(selectedOpportuniteDetails.date_creation).toLocaleDateString('fr-FR') : 'Non spécifiée'}</div>
+                              <div class="info-item"><span class="label">Client/Prospect:</span> ${selectedOpportuniteDetails.client_nom || 'Non spécifié'}</div>
+                            </div>
+                          </div>
+                          
+                          <div class="section">
+                            <h3>💎 Valeur et Probabilité</h3>
+                            <div class="value-box">
+                              <div>Valeur Estimée: $${selectedOpportuniteDetails.valeur_estimee || '0.00'}</div>
+                              <div style="margin-top: 10px;">Probabilité: ${selectedOpportuniteDetails.probabilite || 0}%</div>
+                              <div class="probability-bar">
+                                <div class="probability-fill" style="width: ${selectedOpportuniteDetails.probabilite || 0}%;"></div>
+                              </div>
+                              <div style="margin-top: 15px; font-size: 16px;">Valeur Pondérée: $${((selectedOpportuniteDetails.valeur_estimee || 0) * (selectedOpportuniteDetails.probabilite || 0) / 100).toFixed(2)}</div>
+                            </div>
+                          </div>
+                          
+                          <div class="section">
+                            <h3>📅 Planning</h3>
+                            <div class="info-grid">
+                              <div class="info-item"><span class="label">Date de clôture prévue:</span> ${selectedOpportuniteDetails.date_cloture_prevue ? new Date(selectedOpportuniteDetails.date_cloture_prevue).toLocaleDateString('fr-FR') : 'Non définie'}</div>
+                              <div class="info-item"><span class="label">Statut:</span> ${selectedOpportuniteDetails.statut === 'gagnee' ? '🎉 Gagnée' : selectedOpportuniteDetails.statut === 'en_cours' ? '🔄 En cours' : selectedOpportuniteDetails.statut === 'perdue' ? '❌ Perdue' : '📝 Nouvelle'}</div>
+                            </div>
+                          </div>
+                          
+                          ${selectedOpportuniteDetails.description ? `
+                          <div class="section">
+                            <h3>📝 Description</h3>
+                            <p>${selectedOpportuniteDetails.description}</p>
+                          </div>
+                          ` : ''}
+                          
+                          ${selectedOpportuniteDetails.prochaines_etapes ? `
+                          <div class="section">
+                            <h3>⏭️ Prochaines Étapes</h3>
+                            <p>${selectedOpportuniteDetails.prochaines_etapes}</p>
+                          </div>
+                          ` : ''}
+                          
+                          <div class="footer">
+                            <p><strong>FacturApp - Système de Gestion Garage Automobile</strong></p>
+                            <p>Rapport généré automatiquement le ${new Date().toLocaleString('fr-FR')}</p>
+                            <p>© ${new Date().getFullYear()} FacturApp - Tous droits réservés</p>
+                          </div>
+                        </body>
+                      </html>
+                    `;
+                    
+                    printWindow.document.write(printContent);
+                    printWindow.document.close();
+                    printWindow.onload = function() {
+                      setTimeout(() => {
+                        printWindow.print();
+                      }, 500);
+                    };
+                  }}
+                  className="px-4 py-2 bg-pink-500 hover:bg-pink-600 text-white rounded-lg font-medium transition flex items-center space-x-2"
+                >
+                  <span>🖨️</span>
+                  <span>Imprimer le rapport</span>
+                </button>
+                
+                <div className="flex space-x-3">
+                  <button
+                    onClick={() => setShowOpportuniteDetailsModal(false)}
+                    className="px-4 py-2 text-gray-600 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200 bg-gray-100 dark:bg-gray-700 rounded-lg transition"
+                  >
+                    Fermer
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Liste complète des catégories */}
+      {showCategoriesListModal && (
+        <div 
+          className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4"
+          onClick={() => setShowCategoriesListModal(false)}
+        >
+          <div 
+            className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-4xl max-h-[80vh] overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="p-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+              <div>
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                  📋 Liste de toutes les catégories
+                </h2>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                  Toutes les catégories de services disponibles
+                </p>
+              </div>
+              <div className="flex items-center space-x-3">
+                <button
+                  onClick={() => setShowCategoriesListModal(false)}
+                  className="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors"
+                >
+                  Fermer
+                </button>
+              </div>
+            </div>
+
+            {/* Contenu */}
+            <div className="p-6 overflow-y-auto max-h-[60vh]">
+              {/* Formulaire de création de catégorie */}
+              <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4 border border-blue-200 dark:border-blue-800 mb-6">
+                <h3 className="text-lg font-medium text-blue-900 dark:text-blue-100 mb-4 flex items-center">
+                  <span className="mr-2">➕</span>
+                  {editingCategory ? 'Modifier la catégorie' : 'Créer une nouvelle catégorie'}
+                </h3>
+                <form onSubmit={saveCategory} className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-blue-900 dark:text-blue-100 mb-2">
+                        Nom de la catégorie *
+                      </label>
+                      <input
+                        type="text"
+                        value={categoryForm.nom}
+                        onChange={(e) => setCategoryForm({...categoryForm, nom: e.target.value})}
+                        className="w-full px-3 py-2 border border-blue-300 dark:border-blue-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
+                        placeholder="Ex: Mécanique générale"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-blue-900 dark:text-blue-100 mb-2">
+                        Description
+                      </label>
+                      <input
+                        type="text"
+                        value={categoryForm.description}
+                        onChange={(e) => setCategoryForm({...categoryForm, description: e.target.value})}
+                        className="w-full px-3 py-2 border border-blue-300 dark:border-blue-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
+                        placeholder="Description de la catégorie"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex justify-end space-x-3">
+                    {editingCategory && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingCategory(null);
+                          setCategoryForm({ nom: '', description: '' });
+                        }}
+                        className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
+                      >
+                        Annuler
+                      </button>
+                    )}
+                    <button
+                      type="submit"
+                      className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
+                    >
+                      {editingCategory ? 'Modifier' : 'Créer'}
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              {/* Liste des catégories */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {Array.isArray(categories) && categories.length > 0 ? categories.map((category, index) => (
+                  <div key={category.id || index} className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 border border-gray-200 dark:border-gray-600">
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <h3 className="font-semibold text-gray-900 dark:text-white mb-2">
+                          {category.nom}
+                        </h3>
+                        <p className="text-sm text-gray-600 dark:text-gray-300">
+                          {category.description || 'Aucune description disponible'}
+                        </p>
+                      </div>
+                      <div className="ml-2 text-blue-500 text-lg">
+                        🔧
+                      </div>
+                    </div>
+                    <div className="mt-3 pt-3 border-t border-gray-200 dark:border-gray-600">
+                      <div className="flex justify-between items-center">
+                        <span className="text-xs text-gray-500 dark:text-gray-400">
+                          ID: {category.id}
+                        </span>
+                        <div className="flex space-x-2">
+                          <button
+                            onClick={() => {
+                              setEditingCategory(category);
+                              setCategoryForm({
+                                nom: category.nom,
+                                description: category.description
+                              });
+                              // Faire défiler vers le formulaire
+                              document.querySelector('.bg-blue-50, .dark\\:bg-blue-900\\/20')?.scrollIntoView({ behavior: 'smooth' });
+                            }}
+                            className="text-xs text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 font-medium"
+                          >
+                            ✏️ Modifier
+                          </button>
+                          <button
+                            onClick={() => {
+                              if (window.confirm('Êtes-vous sûr de vouloir supprimer cette catégorie ?')) {
+                                deleteCategory(category.id);
+                              }
+                            }}
+                            className="text-xs text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 font-medium"
+                          >
+                            🗑️ Supprimer
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )) : (
+                  <div className="col-span-full text-center py-8">
+                    <div className="text-gray-400 text-4xl mb-4">📋</div>
+                    <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+                      Aucune catégorie trouvée
+                    </h3>
+                    <p className="text-gray-500 dark:text-gray-400 mb-4">
+                      Aucune catégorie n'est disponible pour le moment.
+                    </p>
+                    <button
+                      onClick={() => {
+                        setShowCategoriesListModal(false);
+                      }}
+                      className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                    >
+                      📁 Créer une catégorie
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Message informatif */}
+              <div className="mt-6 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                <div className="flex items-start">
+                  <div className="text-blue-500 mr-3 text-lg">💡</div>
+                  <div>
+                    <h4 className="font-semibold text-blue-900 dark:text-blue-100 mb-1">
+                      Comment utiliser les catégories
+                    </h4>
+                    <p className="text-sm text-blue-800 dark:text-blue-200">
+                      Ces catégories vous aident à organiser vos services par type d'intervention. 
+                      Utilisez "Gérer les catégories" pour ajouter, modifier ou supprimer des catégories.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+function App() {
+  return (
+    <ThemeProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <AppContent />
+        </AuthProvider>
+      </LanguageProvider>
+    </ThemeProvider>
+  );
+}
+
+export default App;
