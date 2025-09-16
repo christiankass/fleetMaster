@@ -33,7 +33,7 @@ const FORMULES_SERVICE = ["Basic", "Standard", "Premium"];
 
 const AppContent = () => {
   const { user, logout, accessToken } = useAuth();
-  const { t } = useLanguage();
+  const { t, language, changeLanguage } = useLanguage();
   const { theme, toggleTheme } = useTheme();
   
   // États pour le menu latéral fixe
