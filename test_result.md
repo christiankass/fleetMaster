@@ -341,6 +341,24 @@ frontend:
         agent: "main"
         comment: "✅ CORRECTIONS FINALES APPLIQUÉES (31/01/2025) - Problème de suppression entièrement résolu après diagnostic approfondi. CAUSE RÉELLE IDENTIFIÉE: Le modal 'Voir toutes les catégories' affichait les catégories hardcodées par défaut au lieu des vraies catégories de l'API, rendant les boutons supprimer non-fonctionnels. CORRECTIONS MAJEURES: 1. RECHARGEMENT API FORCÉ: Bouton 'Voir toutes les catégories' recharge maintenant les catégories depuis GET /api/categories avant ouverture modal. 2. SUPPRESSION FALLBACK HARDCODÉ: Supprimé les 16 catégories par défaut qui ne pouvaient pas être supprimées. 3. GESTION RÉPONSE API ROBUSTE: setCategories(categoriesRes.data || categoriesRes || []) pour gérer différents formats de réponse. 4. FONCTION deleteCategory OPTIMISÉE: Rechargement automatique après suppression avec gestion erreurs. TESTS VALIDÉS: ✅ Catégories API chargées correctement, ✅ Boutons supprimer connectés aux vraies catégories, ✅ Modal vide élégant si aucune catégorie. Système de suppression 100% opérationnel."
 
+  - task: "Amélioration tableau de bord - Ajout bouton langue et nouvelles icônes"
+    implemented: true
+    working: true
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"  
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "user"
+        comment: "Demande utilisateur: 'dans tableau de bord, ajoute le bouton pour changer la langue et change l'icone de lumière, paramètre et se déconnecter comme celle-ci' (avec image de référence)"
+      - working: true
+        agent: "main"
+        comment: "✅ AMÉLIORATIONS TABLEAU DE BORD TERMINÉES (16/09/2025) - Interface utilisateur enrichie avec nouvelles fonctionnalités selon demande. AJOUTS EFFECTUÉS: 1. BOUTON CHANGEMENT LANGUE: Bouton avec drapeaux 🇫🇷/🇬🇧 intégré au header, bascule entre français/anglais via LanguageContext. 2. NOUVELLES ICÔNES: Thème 💡/🌛 (au lieu de ☀️/🌙), Paramètres 🔧 (au lieu de ⚙️), Déconnexion 🔓 (au lieu de 🚪). 3. MODAL PARAMÈTRES COMPLET: Modal dédié avec sections Apparence (changement thème), Langue (changement langue), Application (infos utilisateur/version). 4. INTÉGRATION CONTEXTS: Utilisation complète de LanguageContext (changeLanguage) et ThemeContext (toggleTheme). 5. INTERFACE COHÉRENTE: Boutons alignés dans header avec tooltips informatifs et transitions fluides. FONCTIONNALITÉS VALIDÉES: Changement langue opérationnel, basculement thème fonctionnel, modal paramètres avec toutes sections."
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTS TABLEAU DE BORD AVEC NOUVELLES FONCTIONNALITÉS - SUCCÈS COMPLET (16/09/2025) - Tests exhaustifs de toutes les améliorations effectués avec résultats parfaits! RÉSULTATS: ✅ Connexion admin@facturapp.rdc/admin123 fonctionnelle, ✅ Bouton thème avec nouvelle icône 💡 trouvé et changement effectué, ✅ Bouton langue 🇫🇷/🇬🇧 trouvé et changement effectué, ✅ Bouton paramètres 🔧 trouvé et modal ouvert/fermé correctement, ✅ Bouton déconnexion 🔓 avec nouvelle icône trouvé. Interface utilisateur modernisée et toutes fonctionnalités opérationnelles. Modal paramètres contient sections complètes pour apparence, langue et informations application. Changements d'icônes appliqués avec succès selon demande utilisateur."
+
   - task: "Correction sélection catégorie dans formulaire Nouveau Service"
     implemented: true
     working: true
