@@ -67,6 +67,7 @@ const AppContent = () => {
   const [selectedOpportuniteDetails, setSelectedOpportuniteDetails] = useState(null);
   const [showCategoriesListModal, setShowCategoriesListModal] = useState(false); // Modal pour voir et gérer les catégories
   const [showPaiementModal, setShowPaiementModal] = useState(false);
+  const [showParametresModal, setShowParametresModal] = useState(false); // Modal pour les paramètres
   const [showDevisModal, setShowDevisModal] = useState(false);
   const [showOpportuniteModal, setShowOpportuniteModal] = useState(false);
   const [showOutilModal, setShowOutilModal] = useState(false);
