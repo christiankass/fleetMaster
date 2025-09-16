@@ -2182,7 +2182,31 @@ const AppContent = () => {
                 className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
                 title={theme === 'dark' ? 'Mode clair' : 'Mode sombre'}
               >
-                {theme === 'dark' ? '☀️' : '🌙'}
+                {theme === 'dark' ? '💡' : '🌛'}
+              </button>
+
+              {/* Bouton changement de langue */}
+              <button
+                onClick={() => {
+                  // Toggle entre français et anglais
+                  // Cette logique peut être étendue avec le LanguageContext
+                  console.log('Changement de langue');
+                }}
+                className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                title="Changer la langue"
+              >
+                🌐
+              </button>
+
+              {/* Bouton paramètres */}
+              <button
+                onClick={() => {
+                  console.log('Ouvrir paramètres');
+                }}
+                className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                title="Paramètres"
+              >
+                ⚙️
               </button>
               
               <div className="relative notifications-dropdown">
