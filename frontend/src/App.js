@@ -2334,7 +2334,7 @@ const AppContent = () => {
                 className="p-2 text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
                 title="Se déconnecter"
               >
-                🚪
+                🔓
               </button>
             </div>
           </div>
