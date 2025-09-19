@@ -11,7 +11,7 @@ from datetime import datetime
 
 class FacturAppFocusedDiagnostic:
     def __init__(self):
-        self.base_url = "https://carshop-admin-1.preview.emergentagent.com"
+        self.base_url = "https://category-mgmt.preview.emergentagent.com"
         self.admin_token = None
         self.support_token = None
         self.manager_token = None

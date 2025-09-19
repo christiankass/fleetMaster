@@ -9,7 +9,7 @@ import sys
 from datetime import datetime
 
 class DetailedCategoriesTest:
-    def __init__(self, base_url="https://carshop-admin-1.preview.emergentagent.com"):
+    def __init__(self, base_url="https://category-mgmt.preview.emergentagent.com"):
         self.base_url = base_url
         self.headers = {'Content-Type': 'application/json'}
         self.token = None

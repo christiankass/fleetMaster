@@ -5,7 +5,7 @@ import json
 
 class FacturAppLoginTester:
     def __init__(self, base_url=None):
-        self.base_url = base_url or os.environ.get('REACT_APP_BACKEND_URL', 'https://carshop-admin-1.preview.emergentagent.com')
+        self.base_url = base_url or os.environ.get('REACT_APP_BACKEND_URL', 'https://category-mgmt.preview.emergentagent.com')
         self.tests_run = 0
         self.tests_passed = 0
         
