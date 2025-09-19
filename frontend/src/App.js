@@ -2213,7 +2213,14 @@ const AppContent = () => {
                 className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
                 title="Paramètres"
               >
-                🔧
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="3"/>
+                  <path d="M12 1v6m0 6v6"/>
+                  <path d="M17 5h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2"/>
+                  <path d="M7 5H5a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h2"/>
+                  <path d="M17 19h2a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-2"/>
+                  <path d="M7 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h2"/>
+                </svg>
               </button>
               
               <div className="relative notifications-dropdown">
