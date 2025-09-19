@@ -2060,13 +2060,6 @@ const AppContent = () => {
   );
 
   const renderReportsContent = () => {
-    const [selectedReportType, setSelectedReportType] = useState('overview');
-    const [dateFilter, setDateFilter] = useState('thisMonth');
-    const [startDate, setStartDate] = useState('');
-    const [endDate, setEndDate] = useState('');
-    const [reportData, setReportData] = useState(null);
-    const [loading, setLoading] = useState(false);
-
     // Types de rapports disponibles
     const reportTypes = [
       { id: 'overview', name: t('reports.overview'), icon: '📊', description: t('reports.overview.desc') },
@@ -2085,143 +2078,6 @@ const AppContent = () => {
       { id: 'thisYear', name: t('reports.filters.thisYear') },
       { id: 'custom', name: t('reports.filters.custom') }
     ];
-
-    // Générer les données du rapport
-    const generateReportData = () => {
-      setLoading(true);
-      
-      // Simulation de génération de rapport
-      setTimeout(() => {
-        const mockData = {
-          overview: {
-            title: t('reports.overview'),
-            stats: {
-              totalClients: clients.length || 3,
-              totalServices: services.length || 4,
-              totalInvoices: factures.length || 0,
-              totalRevenue: 2850.00
-            },
-            charts: {
-              monthlyRevenue: [
-                { month: 'Jan', revenue: 1200 },
-                { month: 'Fév', revenue: 1800 },
-                { month: 'Mar', revenue: 2100 },
-                { month: 'Avr', revenue: 1650 },
-                { month: 'Mai', revenue: 2350 },
-                { month: 'Jun', revenue: 2850 }
-              ],
-              serviceDistribution: [
-                { name: 'Mécanique générale', value: 35, count: 12 },
-                { name: 'Électricité auto', value: 28, count: 9 },
-                { name: 'Carrosserie', value: 22, count: 7 },
-                { name: 'Peinture', value: 15, count: 5 }
-              ]
-            }
-          },
-          clients: {
-            title: t('reports.clients'),
-            stats: {
-              totalClients: clients.length || 3,
-              activeClients: 2,
-              newClientsThisMonth: 1,
-              averageSpending: 950.00
-            },
-            topClients: [
-              { name: 'Jean Dupont', totalSpent: 1250.00, services: 3, lastVisit: '2025-09-15' },
-              { name: 'Marie Martin', totalSpent: 875.00, services: 2, lastVisit: '2025-09-10' },
-              { name: 'Pierre Durand', totalSpent: 725.00, services: 2, lastVisit: '2025-09-05' }
-            ]
-          },
-          services: {
-            title: t('reports.services'),
-            stats: {
-              totalServices: services.length || 4,
-              mostPopular: 'Mécanique générale',
-              averagePrice: 125.00,
-              totalRevenue: 2850.00
-            },
-            popularServices: [
-              { name: 'Mécanique générale', count: 12, revenue: 1500.00, avgPrice: 125.00 },
-              { name: 'Électricité auto', count: 9, revenue: 900.00, avgPrice: 100.00 },
-              { name: 'Carrosserie', count: 7, revenue: 350.00, avgPrice: 50.00 },
-              { name: 'Diagnostic', count: 5, revenue: 100.00, avgPrice: 20.00 }
-            ]
-          },
-          financial: {
-            title: t('reports.financial'),
-            stats: {
-              totalRevenue: 2850.00,
-              totalUSD: 2850.00,
-              totalFC: 7980000.00,
-              exchangeRate: 2800,
-              unpaidInvoices: 0
-            },
-            monthlyData: [
-              { month: 'Jan', usd: 1200, fc: 3360000 },
-              { month: 'Fév', usd: 1800, fc: 5040000 },
-              { month: 'Mar', usd: 2100, fc: 5880000 },
-              { month: 'Avr', usd: 1650, fc: 4620000 },
-              { month: 'Mai', usd: 2350, fc: 6580000 },
-              { month: 'Jun', usd: 2850, fc: 7980000 }
-            ]
-          },
-          sales: {
-            title: t('reports.sales'),
-            stats: {
-              totalQuotes: 5,
-              convertedQuotes: 3,
-              conversionRate: 60,
-              pipelineValue: 4200.00
-            },
-            salesFunnel: [
-              { stage: 'Prospects', count: 8, value: 6400.00 },
-              { stage: 'Devis', count: 5, value: 4200.00 },
-              { stage: 'Négociation', count: 3, value: 2850.00 },
-              { stage: 'Conclu', count: 2, value: 1900.00 }
-            ]
-          },
-          tools: {
-            title: t('reports.tools'),
-            stats: {
-              totalTools: 15,
-              availableTools: 12,
-              toolsInUse: 3,
-              lowStockAlerts: 2
-            },
-            toolStatus: [
-              { name: 'Clés dynamométriques', total: 5, available: 4, inUse: 1 },
-              { name: 'Scanner diagnostic', total: 3, available: 2, inUse: 1 },
-              { name: 'Multimètre', total: 4, available: 3, inUse: 1 },
-              { name: 'Compresseur', total: 3, available: 3, inUse: 0 }
-            ]
-          }
-        };
-
-        setReportData(mockData[selectedReportType]);
-        setLoading(false);
-      }, 1000);
-    };
-
-    // Générer le rapport au chargement et changement de type
-    React.useEffect(() => {
-      generateReportData();
-    }, [selectedReportType, dateFilter]);
-
-    // Export PDF (simulation)
-    const exportToPDF = () => {
-      addNotification('info', t('reports.export'), t('reports.export.pdf.processing'));
-      setTimeout(() => {
-        addNotification('success', t('reports.export'), t('reports.export.pdf.success'));
-      }, 2000);
-    };
-
-    // Export Excel (simulation)
-    const exportToExcel = () => {
-      addNotification('info', t('reports.export'), t('reports.export.excel.processing'));
-      setTimeout(() => {
-        addNotification('success', t('reports.export'), t('reports.export.excel.success'));
-      }, 2000);
-    };
 
     return (
       <div className="space-y-6">
@@ -2303,7 +2159,7 @@ const AppContent = () => {
         </div>
 
         {/* Contenu du rapport */}
-        {loading ? (
+        {reportLoading ? (
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-12">
             <div className="flex items-center justify-center">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
