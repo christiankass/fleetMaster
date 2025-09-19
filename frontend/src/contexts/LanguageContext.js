@@ -248,9 +248,11 @@ const translations = {
     'nav.invoices': 'Invoices',
     'nav.payments': 'Payments',
     'nav.sales': 'Sales',
+    'nav.tools': 'Tools',
     'nav.stock': 'Stock',
     'nav.settings': 'Settings',
     'nav.users': 'Users',
+    'nav.reports': 'Reports',
     
     // Dashboard
     'dashboard.title': 'Dashboard',
