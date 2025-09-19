@@ -1,9 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
-import { useTheme } from '../contexts/ThemeContext';
-import ThemeToggle from './ThemeToggle';
-import LanguageSelector from './LanguageSelector';
 
 const Login = ({ logoUrl = '/logo.png', appName = 'FacturApp' }) => {
     const [email, setEmail] = useState('');
