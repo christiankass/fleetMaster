@@ -262,6 +262,7 @@ const translations = {
     'dashboard.stats.totalProducts': 'Total Services',
     'dashboard.stats.totalInvoices': 'Total Invoices',
     'dashboard.stats.totalRevenue': 'Total Revenue',
+    'dashboard.exchangeRate': 'USD/FC Exchange Rate',
     
     // Clients Section
     'clients.title': 'Client Management',
