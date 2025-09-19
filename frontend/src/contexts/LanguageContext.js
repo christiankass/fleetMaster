@@ -30,9 +30,11 @@ const translations = {
     'nav.invoices': 'Factures',
     'nav.payments': 'Paiements',
     'nav.sales': 'Ventes',
+    'nav.tools': 'Outils',
     'nav.stock': 'Stock',
     'nav.settings': 'Paramètres',
     'nav.users': 'Utilisateurs',
+    'nav.reports': 'Rapports',
     
     // Dashboard
     'dashboard.title': 'Tableau de bord',
