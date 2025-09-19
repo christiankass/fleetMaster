@@ -425,6 +425,21 @@ frontend:
         agent: "testing"
         comment: "🎯 CORRECTIONS PARTIELLEMENT APPLIQUÉES (31/08/2025) - Tests complets après corrections du main agent révèlent progrès significatifs mais problème persistant. RÉSULTATS DÉTAILLÉS: ✅ 1. RECHARGEMENT AUTOMATIQUE FONCTIONNE: Le bouton 'Voir toutes les catégories' déclenche maintenant GET /api/categories avant ouverture du modal - CORRECTION RÉUSSIE. ✅ 2. CATÉGORIES API AFFICHÉES: 17 catégories (16 de l'API + 1 carte vide) maintenant affichées au lieu des catégories hardcodées - CORRECTION RÉUSSIE. ✅ 3. BOUTONS SUPPRIMER PRÉSENTS: 20 boutons 'Supprimer' détectés dans le modal - CORRECTION RÉUSSIE. ❌ 4. SUPPRESSION NON FONCTIONNELLE: Malgré les corrections, clic sur 'Supprimer' ne déclenche AUCUNE requête DELETE /api/categories/{id}. ❌ 5. AUCUN DIALOGUE DE CONFIRMATION: window.confirm() ne s'affiche pas lors du clic. 🎯 DIAGNOSTIC: Les corrections du rechargement et affichage API sont RÉUSSIES, mais la fonction deleteCategory() n'est pas appelée lors du clic sur les boutons. Problème probable: gestionnaire d'événement onClick non connecté ou erreur JavaScript silencieuse empêchant l'exécution. STATUT: 70% RÉSOLU - Affichage corrigé, suppression à finaliser."
 
+  - task: "Suppression icônes langue et thème de la page de connexion"
+    implemented: true
+    working: true
+    file: "/app/frontend/src/components/Login.js"
+    stuck_count: 0
+    priority: "high"  
+    needs_retesting: false
+    status_history:
+      - working: false
+        agent: "user"
+        comment: "Demande utilisateur: 'enlève à la page d'accueil, la langue et le l'icone de changement de thème'"
+      - working: true
+        agent: "main"
+        comment: "✅ SUPPRESSION TERMINÉE (19/09/2025) - Icônes de langue et thème supprimées avec succès de la page de connexion. MODIFICATIONS APPLIQUÉES: (1) Suppression complète de la section contenant ThemeToggle et LanguageSelector (lignes 34-38 Login.js), (2) Nettoyage des imports inutiles (useTheme, ThemeToggle, LanguageSelector), (3) Conservation des fonctionnalités langue/thème dans le dashboard uniquement. TESTS VALIDÉS: ✅ Page de connexion propre sans icônes langue/thème, ✅ Fonctionnalité de connexion inchangée, ✅ Icônes langue/thème toujours présentes dans le dashboard après connexion. Interface de connexion simplifiée selon demande utilisateur."
+
 backend:
   - task: "Endpoints de catégories après modifications modal Gérer les catégories"
     implemented: true
