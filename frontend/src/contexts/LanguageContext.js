@@ -43,6 +43,7 @@ const translations = {
     'dashboard.stats.totalProducts': 'Services total',
     'dashboard.stats.totalInvoices': 'Factures total',
     'dashboard.stats.totalRevenue': 'Chiffre d\'affaires',
+    'dashboard.exchangeRate': 'Taux de change USD/FC',
     
     // Clients Section
     'clients.title': 'Gestion des clients',
