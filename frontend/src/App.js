@@ -860,7 +860,7 @@ const AppContent = () => {
         <div className="flex justify-between items-center">
           <div>
             <h3 className="text-lg font-medium text-gray-900 dark:text-white">
-              💱 Taux de change USD/FC
+              💱 {t('dashboard.exchangeRate')}
             </h3>
             <p className="text-3xl font-bold text-green-600 mt-2">
               1 USD = {tauxChange.taux_change_actuel.toLocaleString()} FC
