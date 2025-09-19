@@ -168,6 +168,7 @@ const translations = {
     'btn.simulate': 'Simuler paiement',
     'btn.markPaid': 'Marquer payée',
     'btn.validate': 'Valider',
+    'btn.refresh': 'Actualiser',
     
     // Forms
     'form.name': 'Nom',
