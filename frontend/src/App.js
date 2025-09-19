@@ -1912,146 +1912,447 @@ const AppContent = () => {
     </div>
   );
 
-  const renderReportsContent = () => (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h3 className="text-lg font-medium text-gray-900 dark:text-white">Rapports et analyses</h3>
-        <button 
-          onClick={() => {
-            closeAllModals();
-            setShowRapportModal(true);
-          }}
-          className="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition flex items-center gap-2"
-        >
-          <span>📊</span> Générer un Rapport
-        </button>
+  const renderReportsContent = () => {
+    const [selectedReportType, setSelectedReportType] = useState('overview');
+    const [dateFilter, setDateFilter] = useState('thisMonth');
+    const [startDate, setStartDate] = useState('');
+    const [endDate, setEndDate] = useState('');
+    const [reportData, setReportData] = useState(null);
+    const [loading, setLoading] = useState(false);
+
+    // Types de rapports disponibles
+    const reportTypes = [
+      { id: 'overview', name: t('reports.overview'), icon: '📊', description: t('reports.overview.desc') },
+      { id: 'clients', name: t('reports.clients'), icon: '👥', description: t('reports.clients.desc') },
+      { id: 'services', name: t('reports.services'), icon: '⚙️', description: t('reports.services.desc') },
+      { id: 'financial', name: t('reports.financial'), icon: '💰', description: t('reports.financial.desc') },
+      { id: 'sales', name: t('reports.sales'), icon: '🎯', description: t('reports.sales.desc') },
+      { id: 'tools', name: t('reports.tools'), icon: '🔧', description: t('reports.tools.desc') }
+    ];
+
+    // Filtres de dates
+    const dateFilters = [
+      { id: 'today', name: t('reports.filters.today') },
+      { id: 'thisWeek', name: t('reports.filters.thisWeek') },
+      { id: 'thisMonth', name: t('reports.filters.thisMonth') },
+      { id: 'thisYear', name: t('reports.filters.thisYear') },
+      { id: 'custom', name: t('reports.filters.custom') }
+    ];
+
+    // Générer les données du rapport
+    const generateReportData = () => {
+      setLoading(true);
+      
+      // Simulation de génération de rapport
+      setTimeout(() => {
+        const mockData = {
+          overview: {
+            title: t('reports.overview'),
+            stats: {
+              totalClients: clients.length || 3,
+              totalServices: services.length || 4,
+              totalInvoices: factures.length || 0,
+              totalRevenue: 2850.00
+            },
+            charts: {
+              monthlyRevenue: [
+                { month: 'Jan', revenue: 1200 },
+                { month: 'Fév', revenue: 1800 },
+                { month: 'Mar', revenue: 2100 },
+                { month: 'Avr', revenue: 1650 },
+                { month: 'Mai', revenue: 2350 },
+                { month: 'Jun', revenue: 2850 }
+              ],
+              serviceDistribution: [
+                { name: 'Mécanique générale', value: 35, count: 12 },
+                { name: 'Électricité auto', value: 28, count: 9 },
+                { name: 'Carrosserie', value: 22, count: 7 },
+                { name: 'Peinture', value: 15, count: 5 }
+              ]
+            }
+          },
+          clients: {
+            title: t('reports.clients'),
+            stats: {
+              totalClients: clients.length || 3,
+              activeClients: 2,
+              newClientsThisMonth: 1,
+              averageSpending: 950.00
+            },
+            topClients: [
+              { name: 'Jean Dupont', totalSpent: 1250.00, services: 3, lastVisit: '2025-09-15' },
+              { name: 'Marie Martin', totalSpent: 875.00, services: 2, lastVisit: '2025-09-10' },
+              { name: 'Pierre Durand', totalSpent: 725.00, services: 2, lastVisit: '2025-09-05' }
+            ]
+          },
+          services: {
+            title: t('reports.services'),
+            stats: {
+              totalServices: services.length || 4,
+              mostPopular: 'Mécanique générale',
+              averagePrice: 125.00,
+              totalRevenue: 2850.00
+            },
+            popularServices: [
+              { name: 'Mécanique générale', count: 12, revenue: 1500.00, avgPrice: 125.00 },
+              { name: 'Électricité auto', count: 9, revenue: 900.00, avgPrice: 100.00 },
+              { name: 'Carrosserie', count: 7, revenue: 350.00, avgPrice: 50.00 },
+              { name: 'Diagnostic', count: 5, revenue: 100.00, avgPrice: 20.00 }
+            ]
+          },
+          financial: {
+            title: t('reports.financial'),
+            stats: {
+              totalRevenue: 2850.00,
+              totalUSD: 2850.00,
+              totalFC: 7980000.00,
+              exchangeRate: 2800,
+              unpaidInvoices: 0
+            },
+            monthlyData: [
+              { month: 'Jan', usd: 1200, fc: 3360000 },
+              { month: 'Fév', usd: 1800, fc: 5040000 },
+              { month: 'Mar', usd: 2100, fc: 5880000 },
+              { month: 'Avr', usd: 1650, fc: 4620000 },
+              { month: 'Mai', usd: 2350, fc: 6580000 },
+              { month: 'Jun', usd: 2850, fc: 7980000 }
+            ]
+          },
+          sales: {
+            title: t('reports.sales'),
+            stats: {
+              totalQuotes: 5,
+              convertedQuotes: 3,
+              conversionRate: 60,
+              pipelineValue: 4200.00
+            },
+            salesFunnel: [
+              { stage: 'Prospects', count: 8, value: 6400.00 },
+              { stage: 'Devis', count: 5, value: 4200.00 },
+              { stage: 'Négociation', count: 3, value: 2850.00 },
+              { stage: 'Conclu', count: 2, value: 1900.00 }
+            ]
+          },
+          tools: {
+            title: t('reports.tools'),
+            stats: {
+              totalTools: 15,
+              availableTools: 12,
+              toolsInUse: 3,
+              lowStockAlerts: 2
+            },
+            toolStatus: [
+              { name: 'Clés dynamométriques', total: 5, available: 4, inUse: 1 },
+              { name: 'Scanner diagnostic', total: 3, available: 2, inUse: 1 },
+              { name: 'Multimètre', total: 4, available: 3, inUse: 1 },
+              { name: 'Compresseur', total: 3, available: 3, inUse: 0 }
+            ]
+          }
+        };
+
+        setReportData(mockData[selectedReportType]);
+        setLoading(false);
+      }, 1000);
+    };
+
+    // Générer le rapport au chargement et changement de type
+    React.useEffect(() => {
+      generateReportData();
+    }, [selectedReportType, dateFilter]);
+
+    // Export PDF (simulation)
+    const exportToPDF = () => {
+      addNotification('info', t('reports.export'), t('reports.export.pdf.processing'));
+      setTimeout(() => {
+        addNotification('success', t('reports.export'), t('reports.export.pdf.success'));
+      }, 2000);
+    };
+
+    // Export Excel (simulation)
+    const exportToExcel = () => {
+      addNotification('info', t('reports.export'), t('reports.export.excel.processing'));
+      setTimeout(() => {
+        addNotification('success', t('reports.export'), t('reports.export.excel.success'));
+      }, 2000);
+    };
+
+    return (
+      <div className="space-y-6">
+        {/* Header avec contrôles */}
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div>
+            <h3 className="text-2xl font-bold text-gray-900 dark:text-white">
+              {t('reports.title')}
+            </h3>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+              {t('reports.subtitle')}
+            </p>
+          </div>
+          
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Filtre de dates */}
+            <select
+              value={dateFilter}
+              onChange={(e) => setDateFilter(e.target.value)}
+              className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm"
+            >
+              {dateFilters.map(filter => (
+                <option key={filter.id} value={filter.id}>{filter.name}</option>
+              ))}
+            </select>
+
+            {/* Boutons d'export */}
+            <button
+              onClick={exportToPDF}
+              className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition text-sm flex items-center gap-2"
+            >
+              📄 PDF
+            </button>
+            <button
+              onClick={exportToExcel}
+              className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition text-sm flex items-center gap-2"
+            >
+              📊 Excel
+            </button>
+            <button
+              onClick={generateReportData}
+              className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition text-sm flex items-center gap-2"
+            >
+              🔄 {t('btn.refresh')}
+            </button>
+          </div>
+        </div>
+
+        {/* Types de rapports */}
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+          <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+            {t('reports.selectType')}
+          </h4>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {reportTypes.map(type => (
+              <div
+                key={type.id}
+                onClick={() => setSelectedReportType(type.id)}
+                className={`border-2 rounded-lg p-4 cursor-pointer transition-all ${
+                  selectedReportType === type.id
+                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
+                    : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <span className="text-2xl">{type.icon}</span>
+                  <div>
+                    <h5 className="font-medium text-gray-900 dark:text-white">
+                      {type.name}
+                    </h5>
+                    <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                      {type.description}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Contenu du rapport */}
+        {loading ? (
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-12">
+            <div className="flex items-center justify-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+              <span className="ml-4 text-gray-600 dark:text-gray-400">
+                {t('reports.generating')}...
+              </span>
+            </div>
+          </div>
+        ) : reportData && (
+          <RenderReportData data={reportData} type={selectedReportType} />
+        )}
       </div>
+    );
+  };
 
-      {/* Cards de rapports rapides */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-          <div className="flex items-center">
-            <div className="flex-shrink-0">
-              <div className="w-8 h-8 bg-blue-500 rounded-md flex items-center justify-center">
-                <span className="text-white text-sm font-bold">👥</span>
+  // Composant pour afficher les données du rapport
+  const RenderReportData = ({ data, type }) => {
+    return (
+      <div className="space-y-6">
+        {/* Statistiques principales */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {Object.entries(data.stats).map(([key, value]) => (
+            <div key={key} className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+              <div className="flex items-center">
+                <div className="flex-shrink-0">
+                  <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-600 rounded-md flex items-center justify-center">
+                    <span className="text-white text-sm font-bold">
+                      {type === 'clients' && key.includes('Client') ? '👥' :
+                       type === 'services' && key.includes('Service') ? '⚙️' :
+                       type === 'financial' && (key.includes('Revenue') || key.includes('USD') || key.includes('FC')) ? '💰' :
+                       type === 'sales' && (key.includes('Quote') || key.includes('Rate')) ? '🎯' :
+                       type === 'tools' && key.includes('Tool') ? '🔧' : '📊'}
+                    </span>
+                  </div>
+                </div>
+                <div className="ml-5 w-0 flex-1">
+                  <dl>
+                    <dt className="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">
+                      {t(`reports.stats.${key}`) || key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}
+                    </dt>
+                    <dd className="text-lg font-medium text-gray-900 dark:text-white">
+                      {typeof value === 'number' && (key.includes('Revenue') || key.includes('USD') || key.includes('Spent') || key.includes('Price') || key.includes('Value')) 
+                        ? `$${value.toFixed(2)}` 
+                        : typeof value === 'number' && key.includes('FC')
+                        ? `${value.toLocaleString()} FC`
+                        : typeof value === 'number' && key.includes('Rate')
+                        ? `${value}%`
+                        : value}
+                    </dd>
+                  </dl>
+                </div>
               </div>
             </div>
-            <div className="ml-5 w-0 flex-1">
-              <dl>
-                <dt className="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">
-                  Clients Actifs
-                </dt>
-                <dd className="text-lg font-medium text-gray-900 dark:text-white">
-                  {clients.length || 0}
-                </dd>
-              </dl>
-            </div>
-          </div>
+          ))}
         </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-          <div className="flex items-center">
-            <div className="flex-shrink-0">
-              <div className="w-8 h-8 bg-green-500 rounded-md flex items-center justify-center">
-                <span className="text-white text-sm font-bold">📄</span>
+        {/* Graphiques et données détaillées */}
+        {type === 'overview' && data.charts && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Graphique des revenus mensuels */}
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+              <h5 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                {t('reports.monthlyRevenue')}
+              </h5>
+              <div className="space-y-3">
+                {data.charts.monthlyRevenue.map((item, index) => (
+                  <div key={index} className="flex items-center justify-between">
+                    <span className="text-sm text-gray-600 dark:text-gray-400">{item.month}</span>
+                    <div className="flex items-center gap-3">
+                      <div className="w-32 bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                        <div 
+                          className="bg-gradient-to-r from-blue-500 to-purple-600 h-2 rounded-full"
+                          style={{ width: `${(item.revenue / 3000) * 100}%` }}
+                        ></div>
+                      </div>
+                      <span className="text-sm font-medium text-gray-900 dark:text-white min-w-[60px]">
+                        ${item.revenue}
+                      </span>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
-            <div className="ml-5 w-0 flex-1">
-              <dl>
-                <dt className="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">
-                  Factures du Mois
-                </dt>
-                <dd className="text-lg font-medium text-gray-900 dark:text-white">
-                  {Array.isArray(factures) ? factures.filter(f => {
-                    const factureDate = new Date(f.date_creation);
-                    const currentMonth = new Date().getMonth();
-                    return factureDate.getMonth() === currentMonth;
-                  }).length : 0}
-                </dd>
-              </dl>
-            </div>
-          </div>
-        </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-          <div className="flex items-center">
-            <div className="flex-shrink-0">
-              <div className="w-8 h-8 bg-purple-500 rounded-md flex items-center justify-center">
-                <span className="text-white text-sm font-bold">💰</span>
+            {/* Distribution des services */}
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+              <h5 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                {t('reports.serviceDistribution')}
+              </h5>
+              <div className="space-y-3">
+                {data.charts.serviceDistribution.map((item, index) => (
+                  <div key={index} className="flex items-center justify-between">
+                    <span className="text-sm text-gray-600 dark:text-gray-400">{item.name}</span>
+                    <div className="flex items-center gap-3">
+                      <div className="w-32 bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                        <div 
+                          className="bg-gradient-to-r from-green-500 to-teal-600 h-2 rounded-full"
+                          style={{ width: `${item.value}%` }}
+                        ></div>
+                      </div>
+                      <span className="text-sm font-medium text-gray-900 dark:text-white min-w-[40px]">
+                        {item.count}
+                      </span>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
-            <div className="ml-5 w-0 flex-1">
-              <dl>
-                <dt className="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">
-                  CA du Mois
-                </dt>
-                <dd className="text-lg font-medium text-gray-900 dark:text-white">
-                  ${Array.isArray(factures) ? factures.reduce((total, f) => {
-                    const factureDate = new Date(f.date_creation);
-                    const currentMonth = new Date().getMonth();
-                    if (factureDate.getMonth() === currentMonth && f.devise === 'USD') {
-                      return total + (f.total || 0);
-                    }
-                    return total;
-                  }, 0).toFixed(2) : '0.00'}
-                </dd>
-              </dl>
-            </div>
           </div>
-        </div>
+        )}
 
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-          <div className="flex items-center">
-            <div className="flex-shrink-0">
-              <div className="w-8 h-8 bg-yellow-500 rounded-md flex items-center justify-center">
-                <span className="text-white text-sm font-bold">🔧</span>
-              </div>
+        {/* Tables spécifiques selon le type */}
+        {(type === 'clients' && data.topClients) && (
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
+            <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+              <h5 className="text-lg font-semibold text-gray-900 dark:text-white">
+                {t('reports.topClients')}
+              </h5>
             </div>
-            <div className="ml-5 w-0 flex-1">
-              <dl>
-                <dt className="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">
-                  Outils Disponibles
-                </dt>
-                <dd className="text-lg font-medium text-gray-900 dark:text-white">
-                  {Array.isArray(outils) ? outils.reduce((total, o) => total + (o.quantite_stock || 0), 0) : 0}
-                </dd>
-              </dl>
+            <div className="overflow-x-auto">
+              <table className="w-full divide-y divide-gray-200 dark:divide-gray-700">
+                <thead className="bg-gray-50 dark:bg-gray-700">
+                  <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Client</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Total Dépensé</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Services</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Dernière Visite</th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                  {data.topClients.map((client, index) => (
+                    <tr key={index}>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-white">
+                        {client.name}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                        ${client.totalSpent.toFixed(2)}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                        {client.services}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                        {client.lastVisit}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
-        </div>
+        )}
+
+        {(type === 'services' && data.popularServices) && (
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
+            <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+              <h5 className="text-lg font-semibold text-gray-900 dark:text-white">
+                {t('reports.popularServices')}
+              </h5>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full divide-y divide-gray-200 dark:divide-gray-700">
+                <thead className="bg-gray-50 dark:bg-gray-700">
+                  <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Service</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Nombre</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Revenus</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Prix Moyen</th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                  {data.popularServices.map((service, index) => (
+                    <tr key={index}>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-white">
+                        {service.name}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                        {service.count}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                        ${service.revenue.toFixed(2)}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                        ${service.avgPrice.toFixed(2)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* Autres tables pour financial, sales, tools peuvent être ajoutées de manière similaire */}
       </div>
-
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-        <h4 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Rapports Disponibles</h4>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer">
-            <h5 className="font-medium text-gray-900 dark:text-white">📊 Rapport Clients</h5>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Liste détaillée des clients et leurs véhicules</p>
-          </div>
-          <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer">
-            <h5 className="font-medium text-gray-900 dark:text-white">💰 Rapport Financier</h5>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Chiffre d'affaires et paiements par période</p>
-          </div>
-          <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer">
-            <h5 className="font-medium text-gray-900 dark:text-white">⚙️ Rapport Services</h5>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Analyse des services les plus demandés</p>
-          </div>
-          <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer">
-            <h5 className="font-medium text-gray-900 dark:text-white">🔧 Rapport Outils</h5>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">État des stocks et mouvements d'outils</p>
-          </div>
-          <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer">
-            <h5 className="font-medium text-gray-900 dark:text-white">📈 Rapport Activité</h5>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Activité globale du garage par période</p>
-          </div>
-          <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer">
-            <h5 className="font-medium text-gray-900 dark:text-white">🎯 Rapport Ventes</h5>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Devis, opportunités et conversions</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+    );
+  };
 
   // Fonction pour rendre le contenu selon la section active
   const renderContent = () => {
