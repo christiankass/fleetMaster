@@ -205,14 +205,14 @@ const AppContent = () => {
 
   // Navigation items
   const navigationItems = [
-    { id: 'dashboard', label: 'Tableau de bord', icon: '📊', roles: [] },
-    { id: 'clients', label: 'Clients', icon: '👥', roles: [] },
-    { id: 'services', label: 'Services', icon: '⚙️', roles: ['admin', 'manager', 'comptable'] },
-    { id: 'factures', label: 'Factures', icon: '📄', roles: [] },
-    { id: 'payments', label: 'Paiements', icon: '💳', roles: [] },
-    { id: 'sales', label: 'Ventes', icon: '💰', roles: [] },
+    { id: 'dashboard', label: t('nav.dashboard'), icon: '📊', roles: [] },
+    { id: 'clients', label: t('nav.clients'), icon: '👥', roles: [] },
+    { id: 'services', label: t('nav.products'), icon: '⚙️', roles: ['admin', 'manager', 'comptable'] },
+    { id: 'factures', label: t('nav.invoices'), icon: '📄', roles: [] },
+    { id: 'payments', label: t('nav.payments'), icon: '💳', roles: [] },
+    { id: 'sales', label: t('nav.sales'), icon: '💰', roles: [] },
     { id: 'tools', label: 'Outils', icon: '🔧', roles: ['admin', 'manager', 'technicien'] },
-    { id: 'users', label: 'Utilisateurs', icon: '👤', roles: ['admin', 'manager'] },
+    { id: 'users', label: t('nav.users'), icon: '👤', roles: ['admin', 'manager'] },
     { id: 'reports', label: 'Rapports', icon: '📈', roles: ['admin', 'manager', 'comptable'] },
   ];
 
