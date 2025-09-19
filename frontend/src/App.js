@@ -804,7 +804,7 @@ const AppContent = () => {
             <div className="ml-5 w-0 flex-1">
               <dl>
                 <dt className="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">
-                  Total Services
+                  {t('dashboard.stats.totalProducts')}
                 </dt>
                 <dd className="text-lg font-medium text-gray-900 dark:text-white">
                   {stats.totalServices || services.length || 0}
