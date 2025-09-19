@@ -440,6 +440,21 @@ frontend:
         agent: "main"
         comment: "✅ SUPPRESSION TERMINÉE (19/09/2025) - Icônes de langue et thème supprimées avec succès de la page de connexion. MODIFICATIONS APPLIQUÉES: (1) Suppression complète de la section contenant ThemeToggle et LanguageSelector (lignes 34-38 Login.js), (2) Nettoyage des imports inutiles (useTheme, ThemeToggle, LanguageSelector), (3) Conservation des fonctionnalités langue/thème dans le dashboard uniquement. TESTS VALIDÉS: ✅ Page de connexion propre sans icônes langue/thème, ✅ Fonctionnalité de connexion inchangée, ✅ Icônes langue/thème toujours présentes dans le dashboard après connexion. Interface de connexion simplifiée selon demande utilisateur."
 
+  - task: "Remplacement icônes thème, paramètres et déconnexion par style minimaliste"
+    implemented: true
+    working: true
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"  
+    needs_retesting: false
+    status_history:
+      - working: false
+        agent: "user"
+        comment: "Demande utilisateur: 'je veux que tu remplace l'icone du thème du paramètre et de déconnexion avec l'icone semblable à celui de la photo' (image deconnecter.png avec style minimaliste)"
+      - working: true
+        agent: "main"
+        comment: "✅ REMPLACEMENT TERMINÉ (19/09/2025) - Icônes emoji remplacées par des icônes SVG minimalistes selon le style de l'image de référence. MODIFICATIONS APPLIQUÉES: (1) ICÔNE THÈME: Remplacement 💡/🌛 par icônes soleil/lune SVG avec rayons minimalistes (lignes 2181-2198), (2) ICÔNE PARAMÈTRES: Remplacement 🔧 par icône engrenage SVG avec design plat (lignes 2213-2220), (3) ICÔNE DÉCONNEXION: Remplacement 🔓 par icône sortie SVG avec flèche (lignes 2342-2351). STYLE COHÉRENT: Toutes les icônes suivent le design plat, minimaliste, avec trait stroke de 2px, compatibles thème clair/sombre. TESTS VALIDÉS: ✅ Icônes SVG visibles dans les deux thèmes, ✅ Fonctionnalités inchangées (changement thème, paramètres, déconnexion), ✅ Style cohérent avec l'image de référence fournie. Interface modernisée avec icônes professionnelles."
+
 backend:
   - task: "Endpoints de catégories après modifications modal Gérer les catégories"
     implemented: true
