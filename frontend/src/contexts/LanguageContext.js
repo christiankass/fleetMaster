@@ -445,6 +445,7 @@ const translations = {
     'btn.simulate': 'Simulate Payment',
     'btn.markPaid': 'Mark Paid',
     'btn.validate': 'Validate',
+    'btn.refresh': 'Refresh',
     
     // Forms
     'form.name': 'Name',
