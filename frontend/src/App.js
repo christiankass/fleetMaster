@@ -211,9 +211,9 @@ const AppContent = () => {
     { id: 'factures', label: t('nav.invoices'), icon: '📄', roles: [] },
     { id: 'payments', label: t('nav.payments'), icon: '💳', roles: [] },
     { id: 'sales', label: t('nav.sales'), icon: '💰', roles: [] },
-    { id: 'tools', label: 'Outils', icon: '🔧', roles: ['admin', 'manager', 'technicien'] },
+    { id: 'tools', label: t('nav.tools'), icon: '🔧', roles: ['admin', 'manager', 'technicien'] },
     { id: 'users', label: t('nav.users'), icon: '👤', roles: ['admin', 'manager'] },
-    { id: 'reports', label: 'Rapports', icon: '📈', roles: ['admin', 'manager', 'comptable'] },
+    { id: 'reports', label: t('nav.reports'), icon: '📈', roles: ['admin', 'manager', 'comptable'] },
   ];
 
   const canAccessSection = (section) => {
