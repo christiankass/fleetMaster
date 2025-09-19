@@ -883,7 +883,7 @@ const AppContent = () => {
           }}
           className="bg-purple-500 text-white px-4 py-2 rounded-lg hover:bg-purple-600 transition flex items-center gap-2"
         >
-          <span>👥</span> Nouveau Client
+          <span>👥</span> {t('clients.add')}
         </button>
       </div>
 
