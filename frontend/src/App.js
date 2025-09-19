@@ -2214,12 +2214,15 @@ const AppContent = () => {
                 title="Paramètres"
               >
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="3"/>
-                  <path d="M12 1v6m0 6v6"/>
-                  <path d="M17 5h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2"/>
-                  <path d="M7 5H5a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h2"/>
-                  <path d="M17 19h2a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-2"/>
-                  <path d="M7 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h2"/>
+                  <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/>
+                  <path d="M12 2v2"/>
+                  <path d="M12 20v2"/>
+                  <path d="M4.93 4.93l1.41 1.41"/>
+                  <path d="M17.66 17.66l1.41 1.41"/>
+                  <path d="M2 12h2"/>
+                  <path d="M20 12h2"/>
+                  <path d="M4.93 19.07l1.41-1.41"/>
+                  <path d="M17.66 6.34l1.41-1.41"/>
                 </svg>
               </button>
               
