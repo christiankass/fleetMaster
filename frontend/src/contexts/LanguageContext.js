@@ -35,6 +35,7 @@ const translations = {
     'nav.settings': 'Paramètres',
     'nav.users': 'Utilisateurs',
     'nav.reports': 'Rapports',
+    'nav.subscriptions': 'Abonnements',
     
     // Dashboard
     'dashboard.title': 'Tableau de bord',
