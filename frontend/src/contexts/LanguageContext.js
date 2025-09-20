@@ -313,6 +313,7 @@ const translations = {
     'nav.settings': 'Settings',
     'nav.users': 'Users',
     'nav.reports': 'Reports',
+    'nav.subscriptions': 'Subscriptions',
     
     // Dashboard
     'dashboard.title': 'Dashboard',
