@@ -684,8 +684,18 @@ export const LanguageProvider = ({ children }) => {
     }
   };
 
-  const t = (key) => {
-    return translations[language][key] || key;
+  const t = (key, params = {}) => {
+    let translation = translations[language][key] || key;
+    
+    // Remplacer les paramètres de template (ex: {{plan}} avec la valeur fournie)
+    if (params && typeof translation === 'string') {
+      Object.keys(params).forEach(param => {
+        const regex = new RegExp(`{{${param}}}`, 'g');
+        translation = translation.replace(regex, params[param]);
+      });
+    }
+    
+    return translation;
   };
 
   const value = {
