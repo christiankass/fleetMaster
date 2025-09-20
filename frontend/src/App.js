@@ -2280,6 +2280,333 @@ const AppContent = () => {
     );
   };
 
+  const renderSubscriptionsContent = () => {
+    const currentPlan = subscriptionPlans.find(p => p.id === currentSubscription.planId);
+    const vehicleCount = clients.reduce((total, client) => total + (client.vehicules?.length || 0), 0);
+    const daysUntilExpiry = Math.ceil((new Date(currentSubscription.endDate) - new Date()) / (1000 * 60 * 60 * 24));
+
+    const tabs = [
+      { id: 'overview', name: t('subscriptions.tabs.overview'), icon: '📊' },
+      { id: 'plans', name: t('subscriptions.tabs.plans'), icon: '📋' },
+      { id: 'history', name: t('subscriptions.tabs.history'), icon: '📄' }
+    ];
+
+    if (user?.role === 'admin') {
+      tabs.push({ id: 'management', name: t('subscriptions.tabs.management'), icon: '⚙️' });
+    }
+
+    return (
+      <div className="space-y-6">
+        {/* Header */}
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div>
+            <h3 className="text-2xl font-bold text-gray-900 dark:text-white">
+              {t('subscriptions.title')}
+            </h3>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+              {t('subscriptions.subtitle')}
+            </p>
+          </div>
+          
+          <div className="flex items-center gap-3">
+            <span className={`px-3 py-1 rounded-full text-sm font-medium ${
+              currentSubscription.status === 'active' 
+                ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400'
+                : 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400'
+            }`}>
+              {t(`subscriptions.status.${currentSubscription.status}`)}
+            </span>
+          </div>
+        </div>
+
+        {/* Tabs */}
+        <div className="border-b border-gray-200 dark:border-gray-700">
+          <nav className="-mb-px flex space-x-8">
+            {tabs.map(tab => (
+              <button
+                key={tab.id}
+                onClick={() => setSelectedSubscriptionTab(tab.id)}
+                className={`py-2 px-1 border-b-2 font-medium text-sm flex items-center gap-2 ${
+                  selectedSubscriptionTab === tab.id
+                    ? 'border-blue-500 text-blue-600 dark:text-blue-400'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300'
+                }`}
+              >
+                <span>{tab.icon}</span>
+                {tab.name}
+              </button>
+            ))}
+          </nav>
+        </div>
+
+        {/* Tab Content */}
+        {selectedSubscriptionTab === 'overview' && (
+          <div className="space-y-6">
+            {/* Current Subscription Overview */}
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+              <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                {t('subscriptions.currentPlan')}
+              </h4>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div className="flex items-center">
+                  <div className={`w-12 h-12 bg-${currentPlan?.color}-500 rounded-lg flex items-center justify-center mr-4`}>
+                    <span className="text-white text-xl font-bold">
+                      {currentPlan?.name?.charAt(0)}
+                    </span>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">{t('subscriptions.plan')}</p>
+                    <p className="text-lg font-semibold text-gray-900 dark:text-white">
+                      {currentPlan?.name}
+                    </p>
+                  </div>
+                </div>
+
+                <div>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">{t('subscriptions.price')}</p>
+                  <p className="text-lg font-semibold text-gray-900 dark:text-white">
+                    ${currentPlan?.price}/an
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">{t('subscriptions.vehicles')}</p>
+                  <p className="text-lg font-semibold text-gray-900 dark:text-white">
+                    {vehicleCount}/{currentPlan?.vehicleLimit || '∞'}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">{t('subscriptions.expiry')}</p>
+                  <p className="text-lg font-semibold text-gray-900 dark:text-white">
+                    {daysUntilExpiry} {t('subscriptions.daysLeft')}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-6 flex flex-wrap items-center gap-4">
+                <button
+                  onClick={toggleAutoRenewal}
+                  className={`px-4 py-2 rounded-lg transition flex items-center gap-2 ${
+                    currentSubscription.autoRenewal
+                      ? 'bg-green-500 text-white hover:bg-green-600'
+                      : 'bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300'
+                  }`}
+                >
+                  {currentSubscription.autoRenewal ? '✅' : '❌'}
+                  {t('subscriptions.autoRenewal')}
+                </button>
+
+                <button
+                  onClick={() => setSelectedSubscriptionTab('plans')}
+                  className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition"
+                >
+                  {t('subscriptions.changePlan')}
+                </button>
+              </div>
+            </div>
+
+            {/* Vehicle Usage */}
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+              <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                {t('subscriptions.vehicleUsage')}
+              </h4>
+              
+              <div className="space-y-4">
+                {clients.map(client => (
+                  <div key={client.id} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                    <div>
+                      <p className="font-medium text-gray-900 dark:text-white">{client.nom}</p>
+                      <p className="text-sm text-gray-500 dark:text-gray-400">
+                        {client.vehicules?.length || 0} {t('subscriptions.vehicle')}(s)
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-sm font-medium text-gray-900 dark:text-white">
+                        ${((client.vehicules?.length || 0) * (currentPlan?.price / vehicleCount || 0)).toFixed(2)}
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        {t('subscriptions.allocation')}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {selectedSubscriptionTab === 'plans' && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {subscriptionPlans.map(plan => (
+              <div
+                key={plan.id}
+                className={`relative bg-white dark:bg-gray-800 rounded-lg shadow p-6 border-2 ${
+                  currentSubscription.planId === plan.id
+                    ? `border-${plan.color}-500`
+                    : 'border-gray-200 dark:border-gray-700'
+                }`}
+              >
+                {currentSubscription.planId === plan.id && (
+                  <div className={`absolute -top-3 left-1/2 transform -translate-x-1/2 bg-${plan.color}-500 text-white px-3 py-1 rounded-full text-sm font-medium`}>
+                    {t('subscriptions.current')}
+                  </div>
+                )}
+
+                <div className="text-center">
+                  <div className={`w-16 h-16 bg-${plan.color}-500 rounded-full flex items-center justify-center mx-auto mb-4`}>
+                    <span className="text-white text-2xl font-bold">
+                      {plan.name.charAt(0)}
+                    </span>
+                  </div>
+                  
+                  <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
+                    {plan.name}
+                  </h3>
+                  
+                  <div className="mb-6">
+                    <span className="text-3xl font-bold text-gray-900 dark:text-white">
+                      ${plan.price}
+                    </span>
+                    <span className="text-gray-500 dark:text-gray-400">/an</span>
+                  </div>
+
+                  <ul className="space-y-2 mb-6 text-sm text-gray-600 dark:text-gray-400">
+                    {plan.features.map((feature, index) => (
+                      <li key={index} className="flex items-center">
+                        <span className="text-green-500 mr-2">✓</span>
+                        {feature}
+                      </li>
+                    ))}
+                  </ul>
+
+                  {currentSubscription.planId !== plan.id ? (
+                    <button
+                      onClick={() => changePlan(plan.id)}
+                      className={`w-full bg-${plan.color}-500 text-white py-2 px-4 rounded-lg hover:bg-${plan.color}-600 transition`}
+                    >
+                      {t('subscriptions.selectPlan')}
+                    </button>
+                  ) : (
+                    <button
+                      disabled
+                      className="w-full bg-gray-300 text-gray-500 py-2 px-4 rounded-lg cursor-not-allowed"
+                    >
+                      {t('subscriptions.currentPlan')}
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {selectedSubscriptionTab === 'history' && (
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
+            <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+              <h4 className="text-lg font-semibold text-gray-900 dark:text-white">
+                {t('subscriptions.subscriptionHistory')}
+              </h4>
+            </div>
+            <div className="p-6">
+              <div className="space-y-4">
+                {factures.filter(f => f.type === 'subscription').length > 0 ? (
+                  factures.filter(f => f.type === 'subscription').map(invoice => (
+                    <div key={invoice.id} className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                      <div>
+                        <p className="font-medium text-gray-900 dark:text-white">
+                          {invoice.items[0]?.nom}
+                        </p>
+                        <p className="text-sm text-gray-500 dark:text-gray-400">
+                          {invoice.date_creation} - {invoice.date_echeance}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-semibold text-gray-900 dark:text-white">
+                          ${invoice.total}
+                        </p>
+                        <span className="inline-flex px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400">
+                          {t(`invoices.status.${invoice.statut}`)}
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-gray-500 dark:text-gray-400 text-center py-8">
+                    {t('subscriptions.noHistory')}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {selectedSubscriptionTab === 'management' && user?.role === 'admin' && (
+          <div className="space-y-6">
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+              <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                {t('subscriptions.priceManagement')}
+              </h4>
+              
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {subscriptionPlans.map(plan => (
+                  <div key={plan.id} className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                    <div className="flex items-center justify-between mb-4">
+                      <h5 className="font-medium text-gray-900 dark:text-white">
+                        {plan.name}
+                      </h5>
+                      <button
+                        onClick={() => setEditingPlan(plan.id)}
+                        className="text-blue-500 hover:text-blue-600 text-sm"
+                      >
+                        {t('btn.edit')}
+                      </button>
+                    </div>
+                    
+                    {editingPlan === plan.id ? (
+                      <div className="space-y-3">
+                        <input
+                          type="number"
+                          value={plan.price}
+                          onChange={(e) => updatePlanPrice(plan.id, parseFloat(e.target.value) || 0)}
+                          className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                        />
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => setEditingPlan(null)}
+                            className="flex-1 bg-green-500 text-white py-1 px-3 rounded text-sm hover:bg-green-600"
+                          >
+                            {t('btn.save')}
+                          </button>
+                          <button
+                            onClick={() => setEditingPlan(null)}
+                            className="flex-1 bg-gray-500 text-white py-1 px-3 rounded text-sm hover:bg-gray-600"
+                          >
+                            {t('btn.cancel')}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div>
+                        <p className="text-2xl font-bold text-gray-900 dark:text-white">
+                          ${plan.price}
+                        </p>
+                        <p className="text-sm text-gray-500 dark:text-gray-400">
+                          {t('subscriptions.perYear')}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   // Composant pour afficher les données du rapport
   const RenderReportData = ({ data, type }) => {
     return (
