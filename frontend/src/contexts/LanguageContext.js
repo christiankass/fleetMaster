@@ -94,6 +94,7 @@ const translations = {
     'invoices.status.paid': 'Payée',
     'invoices.status.payee': 'Payée',
     'invoices.status.overdue': 'En retard',
+    'invoices.status.proforma': 'Proforma',
     
     // Payments Section
     'payments.title': 'Historique des paiements',
