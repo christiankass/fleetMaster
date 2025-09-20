@@ -777,6 +777,53 @@ const AppContent = () => {
   };
 
   // Fonctions pour les abonnements
+  const generateProformaInvoice = (client, vehicules) => {
+    // Calculer le coût total basé sur les formules des véhicules
+    let totalCost = 0;
+    const invoiceItems = [];
+    
+    vehicules.forEach((vehicule, index) => {
+      const plan = subscriptionPlans.find(p => p.id === vehicule.formule?.toLowerCase() || p.name === vehicule.formule);
+      if (plan) {
+        totalCost += plan.price;
+        invoiceItems.push({
+          nom: `Abonnement ${plan.name} - ${vehicule.marque} ${vehicule.modele} (${vehicule.plaque})`,
+          quantite: 1,
+          prix_unitaire: plan.price,
+          total: plan.price
+        });
+      }
+    });
+
+    if (totalCost > 0) {
+      const proformaInvoice = {
+        id: `PROF-${Date.now()}`,
+        numero: `PROF-${factures.length + 1}`.padStart(10, '0'),
+        client_id: client.id || 'temp',
+        client_nom: `${client.nom} ${client.prenom}`,
+        date_creation: new Date().toISOString().split('T')[0],
+        date_echeance: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // 30 jours
+        items: invoiceItems,
+        total: totalCost,
+        devise: 'USD',
+        statut: 'proforma',
+        type: 'proforma',
+        notes: `Facture proforma pour abonnement des véhicules de ${client.nom} ${client.prenom}`
+      };
+
+      setFactures(prev => [...prev, proformaInvoice]);
+      addNotification(
+        'info', 
+        t('invoices.created'), 
+        `Facture proforma générée: $${totalCost} pour ${vehicules.length} véhicule(s)`
+      );
+      
+      return proformaInvoice;
+    }
+    
+    return null;
+  };
+
   const updatePlanPrice = (planId, newPrice) => {
     setSubscriptionPlans(plans => 
       plans.map(plan => 
