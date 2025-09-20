@@ -1414,8 +1414,8 @@ const AppContent = () => {
               </tr>
             </thead>
             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {services.map((service) => (
-                <tr key={service.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+              {Array.isArray(services) && services.map((service) => (
+                <tr key={service.id || service.nom || Math.random()} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div>
                       <div className="text-sm font-medium text-gray-900 dark:text-white">
@@ -1491,10 +1491,17 @@ const AppContent = () => {
                   </td>
                 </tr>
               ))}
-              {services.length === 0 && (
+              {Array.isArray(services) && services.length === 0 && (
                 <tr>
                   <td colSpan="6" className="px-6 py-4 text-center text-gray-500 dark:text-gray-400">
                     Aucun service enregistré
+                  </td>
+                </tr>
+              )}
+              {!Array.isArray(services) && (
+                <tr>
+                  <td colSpan="6" className="px-6 py-4 text-center text-gray-500 dark:text-gray-400">
+                    Chargement des services...
                   </td>
                 </tr>
               )}
