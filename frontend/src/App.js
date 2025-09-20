@@ -776,6 +776,71 @@ const AppContent = () => {
     }, 2000);
   };
 
+  // Fonctions pour les abonnements
+  const updatePlanPrice = (planId, newPrice) => {
+    setSubscriptionPlans(plans => 
+      plans.map(plan => 
+        plan.id === planId ? { ...plan, price: newPrice } : plan
+      )
+    );
+    addNotification('success', t('subscriptions.success'), t('subscriptions.priceUpdated'));
+  };
+
+  const changePlan = (newPlanId) => {
+    const newPlan = subscriptionPlans.find(p => p.id === newPlanId);
+    const vehicleCount = clients.reduce((total, client) => total + (client.vehicules?.length || 0), 0);
+    
+    // Vérifier les limites de véhicules
+    if (newPlan.vehicleLimit && vehicleCount > newPlan.vehicleLimit) {
+      addNotification('error', t('subscriptions.error'), 
+        t('subscriptions.vehicleLimitExceeded', { limit: newPlan.vehicleLimit, current: vehicleCount }));
+      return;
+    }
+
+    setCurrentSubscription(prev => ({
+      ...prev,
+      planId: newPlanId,
+      vehicleCount: vehicleCount
+    }));
+    
+    // Générer une facture pour le changement de plan si nécessaire
+    generateSubscriptionInvoice(newPlan, vehicleCount);
+    addNotification('success', t('subscriptions.success'), t('subscriptions.planChanged', { plan: newPlan.name }));
+  };
+
+  const generateSubscriptionInvoice = (plan, vehicleCount) => {
+    const newInvoice = {
+      id: `SUB-${Date.now()}`,
+      numero: `SUB-${factures.length + 1}`.padStart(8, '0'),
+      client_id: 'system',
+      client_nom: 'Abonnement Système',
+      date_creation: new Date().toISOString().split('T')[0],
+      date_echeance: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      items: [{
+        nom: `Abonnement ${plan.name} - ${vehicleCount} véhicules`,
+        quantite: 1,
+        prix_unitaire: plan.price,
+        total: plan.price
+      }],
+      total: plan.price,
+      devise: 'USD',
+      statut: 'payee',
+      type: 'subscription'
+    };
+
+    setFactures(prev => [...prev, newInvoice]);
+    addNotification('info', t('invoices.created'), t('subscriptions.invoiceGenerated'));
+  };
+
+  const toggleAutoRenewal = () => {
+    setCurrentSubscription(prev => ({
+      ...prev,
+      autoRenewal: !prev.autoRenewal
+    }));
+    addNotification('success', t('subscriptions.success'), 
+      currentSubscription.autoRenewal ? t('subscriptions.autoRenewalDisabled') : t('subscriptions.autoRenewalEnabled'));
+  };
+
   // Générer le rapport au chargement et changement de type
   useEffect(() => {
     if (activeSection === 'reports') {
