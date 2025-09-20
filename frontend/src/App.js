@@ -1220,8 +1220,8 @@ const AppContent = () => {
               </tr>
             </thead>
             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {clients.map((client) => (
-                <tr key={client.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+              {Array.isArray(clients) && clients.map((client) => (
+                <tr key={client.id || client.email || Math.random()} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center">
                       <div className="h-10 w-10 flex-shrink-0">
@@ -1328,10 +1328,17 @@ const AppContent = () => {
                   </td>
                 </tr>
               ))}
-              {clients.length === 0 && (
+              {Array.isArray(clients) && clients.length === 0 && (
                 <tr>
                   <td colSpan="5" className="px-6 py-4 text-center text-gray-500 dark:text-gray-400">
                     Aucun client enregistré
+                  </td>
+                </tr>
+              )}
+              {!Array.isArray(clients) && (
+                <tr>
+                  <td colSpan="5" className="px-6 py-4 text-center text-gray-500 dark:text-gray-400">
+                    Chargement des clients...
                   </td>
                 </tr>
               )}
