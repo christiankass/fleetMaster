@@ -3325,7 +3325,7 @@ const AppContent = () => {
                     type="button"
                     onClick={() => setClientForm({
                       ...clientForm, 
-                      vehicules: [...clientForm.vehicules, { marque: '', modele: '', numero_chassis: '', plaque: '', formule: 'Basic' }]
+                      vehicules: [...clientForm.vehicules, { marque: '', modele: '', numero_chassis: '', plaque: '', formule: 'basic' }]
                     })}
                     className="text-purple-600 hover:text-purple-800 dark:text-purple-400 dark:hover:text-purple-300 text-sm font-medium"
                   >
