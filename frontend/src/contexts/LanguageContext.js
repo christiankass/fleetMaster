@@ -82,6 +82,18 @@ const translations = {
     'invoices.status': 'Statut',
     'invoices.actions': 'Actions',
     'invoices.empty': 'Aucune facture trouvée',
+    'invoices.new': 'Nouvelle Facture',
+    'invoices.edit': 'Modifier Facture',
+    'invoices.amount': 'Montant',
+    'invoices.dueDate': 'Échéance',
+    'invoices.created': 'Facture créée',
+    'invoices.updated': 'Facture mise à jour',
+    'invoices.deleted': 'Facture supprimée',
+    'invoices.status.draft': 'Brouillon',
+    'invoices.status.sent': 'Envoyée',
+    'invoices.status.paid': 'Payée',
+    'invoices.status.payee': 'Payée',
+    'invoices.status.overdue': 'En retard',
     
     // Payments Section
     'payments.title': 'Historique des paiements',
