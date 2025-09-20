@@ -420,6 +420,7 @@ const translations = {
     'invoices.status.paid': 'Paid',
     'invoices.status.payee': 'Paid',
     'invoices.status.overdue': 'Overdue',
+    'invoices.status.proforma': 'Proforma',
     
     // Payments Section
     'payments.title': 'Payment History',
