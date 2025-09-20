@@ -338,10 +338,24 @@ const AppContent = () => {
   const saveClient = async (e) => {
     e.preventDefault();
     try {
+      let savedClient;
       if (editingClient) {
         await apiCall('PUT', `/api/clients/${editingClient.id}`, clientForm);
+        savedClient = { ...editingClient, ...clientForm };
       } else {
-        await apiCall('POST', '/api/clients', clientForm);
+        const response = await apiCall('POST', '/api/clients', clientForm);
+        savedClient = response.data || { ...clientForm, id: Date.now().toString() };
+        
+        // Générer une facture proforma si le client a des véhicules avec formules
+        if (clientForm.vehicules && clientForm.vehicules.length > 0) {
+          const vehiculesWithFormules = clientForm.vehicules.filter(v => 
+            v.formule && v.formule !== '' && v.marque && v.modele
+          );
+          
+          if (vehiculesWithFormules.length > 0) {
+            generateProformaInvoice(savedClient, vehiculesWithFormules);
+          }
+        }
       }
 
       // Séquencer les actions pour éviter les modifications DOM simultanées
