@@ -3429,21 +3429,38 @@ const AppContent = () => {
                         
                         <div className="md:col-span-2 space-y-1">
                           <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">
-                            Formule de service
+                            📋 Formule d'abonnement
                           </label>
-                          <select
-                            value={vehicule.formule}
-                            onChange={(e) => {
-                              const newVehicules = [...clientForm.vehicules];
-                              newVehicules[index].formule = e.target.value;
-                              setClientForm({...clientForm, vehicules: newVehicules});
-                            }}
-                            className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-600 dark:text-white"
-                          >
-                            {FORMULES_SERVICE.map(formule => (
-                              <option key={formule} value={formule}>{formule}</option>
-                            ))}
-                          </select>
+                          <div className="flex flex-col space-y-2">
+                            <select
+                              value={vehicule.formule}
+                              onChange={(e) => {
+                                const newVehicules = [...clientForm.vehicules];
+                                newVehicules[index].formule = e.target.value;
+                                setClientForm({...clientForm, vehicules: newVehicules});
+                              }}
+                              className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-600 dark:text-white"
+                            >
+                              <option value="">Choisir une formule</option>
+                              {subscriptionPlans.map(plan => (
+                                <option key={plan.id} value={plan.id}>
+                                  {plan.name} - ${plan.price}/an ({plan.vehicleLimit ? `max ${plan.vehicleLimit}` : 'illimité'} véhicules)
+                                </option>
+                              ))}
+                            </select>
+                            {vehicule.formule && (
+                              <div className="text-xs text-gray-600 dark:text-gray-400 bg-blue-50 dark:bg-blue-900/20 p-2 rounded">
+                                {(() => {
+                                  const selectedPlan = subscriptionPlans.find(p => p.id === vehicule.formule);
+                                  return selectedPlan ? (
+                                    <div>
+                                      <strong>${selectedPlan.price}/an</strong> - {selectedPlan.features.join(', ')}
+                                    </div>
+                                  ) : null;
+                                })()}
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </div>
