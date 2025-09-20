@@ -2810,6 +2810,8 @@ const AppContent = () => {
         return renderUsersContent();
       case 'reports':
         return renderReportsContent();
+      case 'subscriptions':
+        return renderSubscriptionsContent();
       default:
         return renderDashboardContent();
     }
