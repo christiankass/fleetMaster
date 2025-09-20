@@ -402,7 +402,7 @@ const AppContent = () => {
       nom: '', postnom: '', prenom: '', email: '', telephone: '', adresse: '', ville: 'Kinshasa', 
       code_postal: '', pays: 'RDC', devise_preferee: 'USD', 
       vehicules: [
-        { marque: '', modele: '', numero_chassis: '', plaque: '', formule: 'Basic' }
+        { marque: '', modele: '', numero_chassis: '', plaque: '', formule: 'basic' }
       ]
     });
   };
