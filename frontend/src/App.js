@@ -82,6 +82,45 @@ const AppContent = () => {
   const [reportData, setReportData] = useState(null);
   const [reportLoading, setReportLoading] = useState(false);
 
+  // États pour les abonnements
+  const [subscriptionPlans, setSubscriptionPlans] = useState([
+    { 
+      id: 'basic', 
+      name: 'Basique', 
+      price: 220, 
+      features: ['Jusqu\'à 5 véhicules', 'Support basique', 'Rapports mensuels'],
+      vehicleLimit: 5,
+      color: 'blue'
+    },
+    { 
+      id: 'standard', 
+      name: 'Standard', 
+      price: 250, 
+      features: ['Jusqu\'à 15 véhicules', 'Support prioritaire', 'Rapports hebdomadaires', 'Exports PDF'],
+      vehicleLimit: 15,
+      color: 'green'
+    },
+    { 
+      id: 'premium', 
+      name: 'Premium', 
+      price: 350, 
+      features: ['Véhicules illimités', 'Support 24/7', 'Rapports temps réel', 'Tous les exports', 'Personnalisation avancée'],
+      vehicleLimit: null,
+      color: 'purple'
+    }
+  ]);
+  const [currentSubscription, setCurrentSubscription] = useState({
+    planId: 'basic',
+    startDate: '2025-01-01',
+    endDate: '2025-12-31',
+    autoRenewal: true,
+    vehicleCount: 3,
+    status: 'active'
+  });
+  const [selectedSubscriptionTab, setSelectedSubscriptionTab] = useState('overview');
+  const [showPlanManagement, setShowPlanManagement] = useState(false);
+  const [editingPlan, setEditingPlan] = useState(null);
+
   // Form states
   const [clientForm, setClientForm] = useState({ 
     nom: '', 
