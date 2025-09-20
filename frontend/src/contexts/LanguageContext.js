@@ -408,6 +408,17 @@ const translations = {
     'invoices.status': 'Status',
     'invoices.actions': 'Actions',
     'invoices.empty': 'No invoices found',
+    'invoices.new': 'New Invoice',
+    'invoices.amount': 'Amount',
+    'invoices.dueDate': 'Due Date',
+    'invoices.created': 'Invoice created',
+    'invoices.updated': 'Invoice updated',
+    'invoices.deleted': 'Invoice deleted',
+    'invoices.status.draft': 'Draft',
+    'invoices.status.sent': 'Sent',
+    'invoices.status.paid': 'Paid',
+    'invoices.status.payee': 'Paid',
+    'invoices.status.overdue': 'Overdue',
     
     // Payments Section
     'payments.title': 'Payment History',
