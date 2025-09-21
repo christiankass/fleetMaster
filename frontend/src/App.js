@@ -3351,7 +3351,7 @@ const AppContent = () => {
                 </div>
 
                 <div className="space-y-4">
-                  {clientForm.vehicules.map((vehicule, index) => (
+                  {Array.isArray(clientForm.vehicules) && clientForm.vehicules.map((vehicule, index) => (
                     <div key={index} className="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
                       <div className="flex justify-between items-center mb-3">
                         <h4 className="font-medium text-gray-900 dark:text-white">
