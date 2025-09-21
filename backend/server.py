@@ -5829,10 +5829,16 @@ async def create_client_with_proforma(
                 }}
             )
     
+    # Nettoyer le client_dict pour éviter les problèmes de sérialisation
+    clean_client_dict = {}
+    for key, value in client_dict.items():
+        if key != "_id":  # Exclure _id MongoDB
+            clean_client_dict[key] = value
+    
     return {
         "client_id": client.id,
         "proforma_id": proforma_id,
-        "client": client_dict,
+        "client": clean_client_dict,
         "subscriptions_created": len(subscriptions_created)
     }
 
