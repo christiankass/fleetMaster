@@ -1283,6 +1283,17 @@ async def create_database_indexes():
         await db.entrepots.create_index("nom")
         await db.entrepots.create_index("statut")
         
+        # Index pour les collections d'abonnements
+        await db.subscription_plans.create_index("name", unique=True)
+        await db.subscription_plans.create_index("is_active")
+        await db.subscription_plans.create_index("price_usd")
+        
+        await db.vehicle_subscriptions.create_index("client_id")
+        await db.vehicle_subscriptions.create_index("plan_id")
+        await db.vehicle_subscriptions.create_index("status")
+        await db.vehicle_subscriptions.create_index([("client_id", 1), ("status", 1)])  # Index composé
+        await db.vehicle_subscriptions.create_index([("client_id", 1), ("vehicle_index", 1)])  # Index composé
+        
         print("✅ Index MongoDB créés avec succès pour optimisation des performances")
         
     except Exception as e:
