@@ -4186,7 +4186,7 @@ const AppContent = () => {
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {notifications.map((notif) => (
+                  {Array.isArray(notifications) && notifications.map((notif) => (
                     <div
                       key={notif.id}
                       className={`p-4 rounded-lg border-l-4 transition-all ${
