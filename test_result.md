@@ -157,6 +157,30 @@ backend:
         agent: "main"
         comment: "✅ CONFIGURATION COMPLÈTE - PHP 8.2, MariaDB et Composer installés avec succès. Base de données factur_app créée, migrations et seeders exécutés. Utilisateurs de test créés (admin@facturapp.com/password123, manager@facturapp.com/password123, technicien@facturapp.com/password123). Serveur Laravel fonctionnel sur port 8002."
 
+  - task: "SYSTÈME D'ABONNEMENTS - Modèles et endpoints CRUD"
+    implemented: true
+    working: false
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: false
+        agent: "main"
+        comment: "✅ IMPLÉMENTATION TERMINÉE - Modèles Pydantic ajoutés (SubscriptionPlan, VehicleSubscription, ClientSubscriptionSummary), endpoints CRUD complets pour plans d'abonnement (/api/subscription-plans), gestion abonnements véhicules par client (/api/clients/{id}/subscriptions), plans par défaut créés (Basic $220, Standard $250, Premium $350), indexation MongoDB optimisée. Backend redémarré. Prêt pour tests backend complets."
+
+  - task: "GÉNÉRATION FACTURES PROFORMA AUTOMATIQUE"
+    implemented: true
+    working: false
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: false
+        agent: "main"
+        comment: "✅ IMPLÉMENTATION TERMINÉE - Fonction create_proforma_invoice_for_subscriptions() créée, endpoint /api/clients/{id}/generate-proforma implémenté, intégration avec création clients via /api/clients/with-proforma, génération automatique lors création client avec véhicules ayant formules d'abonnement, lignes de facture créées avec TVA 16%, statut 'proforma' spécial. Prêt pour tests backend."
+
   - task: "Migration Laravel - Correction problème user_id NULL"
     implemented: true
     working: true
