@@ -4590,7 +4590,7 @@ const AppContent = () => {
                   </h3>
                   
                   <div className="space-y-3">
-                    {selectedClientDetails.vehicules.map((vehicule, index) => (
+                    {Array.isArray(selectedClientDetails.vehicules) && selectedClientDetails.vehicules.map((vehicule, index) => (
                       <div key={index} className="bg-white dark:bg-gray-800 rounded-lg p-3 border border-gray-200 dark:border-gray-600">
                         <div className="flex items-center justify-between">
                           <div className="flex-1">
