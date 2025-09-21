@@ -5743,7 +5743,7 @@ async def generate_proforma_for_client(
     }
 
 # Modifier l'endpoint de création de client pour générer automatiquement la facture proforma
-@app.post("/api/clients/with-proforma", response_model=Client)
+@app.post("/api/clients/with-proforma")
 async def create_client_with_proforma(
     client: Client, 
     current_user: dict = Depends(comptable_manager_admin())
@@ -5804,7 +5804,12 @@ async def create_client_with_proforma(
                 }}
             )
     
-    return client
+    return {
+        "client_id": client.id,
+        "proforma_id": proforma_id,
+        "client": client_dict,
+        "subscriptions_created": len(subscriptions_created)
+    }
 
 # Route de test pour l'API
 @app.get("/api/test")
