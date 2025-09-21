@@ -1266,7 +1266,7 @@ async def create_database_indexes():
         await db.services.create_index("actif")
         
         # Index pour la collection factures
-        await db.factures.create_index("numero_facture", unique=True)
+        await db.factures.create_index("numero", unique=True)
         await db.factures.create_index("client_id")
         await db.factures.create_index("date_creation")
         await db.factures.create_index("statut")
