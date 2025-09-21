@@ -822,11 +822,15 @@ const AppContent = () => {
       };
 
       setFactures(prev => [...prev, proformaInvoice]);
-      addNotification(
-        'info', 
-        t('invoices.created'), 
-        `Facture proforma générée: $${totalCost} pour ${vehicules.length} véhicule(s)`
-      );
+      
+      // Retarder la notification pour éviter les conflits ResizeObserver
+      setTimeout(() => {
+        addNotification(
+          'info', 
+          'Facture proforma générée', 
+          `Montant: $${totalCost} pour ${vehicules.length} véhicule(s)`
+        );
+      }, 500);
       
       return proformaInvoice;
     }
