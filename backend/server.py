@@ -5798,7 +5798,7 @@ async def test_api():
     """Route de test pour vérifier que l'API fonctionne"""
     return {
         "message": "FacturApp API FastAPI est fonctionnel !",
-        "version": "2.0.0",
+        "version": "2.1.0",
         "framework": "FastAPI + MongoDB",
         "endpoints_outils": {
             "entrepots": "/api/entrepots",
@@ -5811,6 +5811,12 @@ async def test_api():
             "services": "/api/rapports/services", 
             "financier": "/api/rapports/financier",
             "analytique": "/api/rapports/analytique"
+        },
+        "endpoints_abonnements": {
+            "plans": "/api/subscription-plans",
+            "client_subscriptions": "/api/clients/{client_id}/subscriptions",
+            "create_with_proforma": "/api/clients/with-proforma",
+            "generate_proforma": "/api/clients/{client_id}/generate-proforma"
         }
     }
 
