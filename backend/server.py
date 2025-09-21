@@ -655,6 +655,189 @@ def convertir_devise(montant: float, devise_source: str, devise_cible: str, taux
     
     return round(montant * taux, 2)
 
+def generate_proforma_number():
+    """Génère un numéro de facture proforma"""
+    return f"PROF-{datetime.now().strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
+
+def calculate_subscription_end_date(start_date: datetime, billing_cycle: str = "annual") -> datetime:
+    """Calcule la date de fin d'abonnement"""
+    if billing_cycle == "annual":
+        return start_date + timedelta(days=365)
+    elif billing_cycle == "monthly":
+        return start_date + timedelta(days=30)
+    else:
+        return start_date + timedelta(days=365)  # Default to annual
+
+async def get_subscription_plan_by_id(plan_id: str) -> Optional[dict]:
+    """Récupère un plan d'abonnement par ID"""
+    plan = await db.subscription_plans.find_one({"id": plan_id})
+    if plan:
+        plan["id"] = str(plan["_id"]) if "_id" in plan else plan.get("id")
+        if "_id" in plan:
+            del plan["_id"]
+    return plan
+
+async def get_subscription_plan_by_name(name: str) -> Optional[dict]:
+    """Récupère un plan d'abonnement par nom"""
+    plan = await db.subscription_plans.find_one({"name": {"$regex": f"^{name}$", "$options": "i"}})
+    if plan:
+        plan["id"] = str(plan["_id"]) if "_id" in plan else plan.get("id")
+        if "_id" in plan:
+            del plan["_id"]
+    return plan
+
+async def create_proforma_invoice_for_subscriptions(client_id: str, vehicle_subscriptions: List[dict]) -> Optional[str]:
+    """Crée une facture proforma pour les abonnements de véhicules"""
+    if not vehicle_subscriptions:
+        return None
+    
+    # Récupérer le client
+    client = await db.clients.find_one({"id": client_id})
+    if not client:
+        raise HTTPException(status_code=404, detail="Client non trouvé")
+    
+    # Créer les lignes de facture pour chaque abonnement
+    lignes_facture = []
+    total_ht_usd = 0
+    total_ht_fc = 0
+    
+    for subscription in vehicle_subscriptions:
+        plan = await get_subscription_plan_by_id(subscription["plan_id"])
+        if not plan:
+            continue
+            
+        # Calculer les montants
+        prix_unitaire_usd = plan["price_usd"]
+        prix_unitaire_fc = plan.get("price_fc", convertir_devise(prix_unitaire_usd, "USD", "FC"))
+        quantite = 1  # Une souscription par véhicule
+        tva = 16.0  # TVA par défaut
+        
+        total_ligne_ht_usd = prix_unitaire_usd * quantite
+        total_ligne_ht_fc = prix_unitaire_fc * quantite
+        total_ligne_ttc_usd = total_ligne_ht_usd * (1 + tva / 100)
+        total_ligne_ttc_fc = total_ligne_ht_fc * (1 + tva / 100)
+        
+        ligne = LigneFacture(
+            service_id=plan["id"],
+            nom_service=f"Abonnement {plan['name']} - Véhicule",
+            quantite=quantite,
+            prix_unitaire_usd=prix_unitaire_usd,
+            prix_unitaire_fc=prix_unitaire_fc,
+            devise="USD",
+            tva=tva,
+            total_ht_usd=total_ligne_ht_usd,
+            total_ht_fc=total_ligne_ht_fc,
+            total_ttc_usd=total_ligne_ttc_usd,
+            total_ttc_fc=total_ligne_ttc_fc
+        )
+        
+        lignes_facture.append(ligne)
+        total_ht_usd += total_ligne_ht_usd
+        total_ht_fc += total_ligne_ht_fc
+    
+    if not lignes_facture:
+        return None
+    
+    # Calculer les totaux de la facture
+    total_tva_usd = total_ht_usd * 0.16
+    total_tva_fc = total_ht_fc * 0.16
+    total_ttc_usd = total_ht_usd + total_tva_usd
+    total_ttc_fc = total_ht_fc + total_tva_fc
+    
+    # Créer la facture proforma
+    proforma_facture = Facture(
+        id=str(uuid.uuid4()),
+        numero=generate_proforma_number(),
+        client_id=client["id"],
+        client_nom=f"{client.get('nom', '')} {client.get('postnom', '')} {client.get('prenom', '')}".strip(),
+        client_email=client["email"],
+        client_adresse=client.get("adresse", ""),
+        devise="USD",
+        lignes=lignes_facture,
+        total_ht_usd=total_ht_usd,
+        total_ht_fc=total_ht_fc,
+        total_tva_usd=total_tva_usd,
+        total_tva_fc=total_tva_fc,
+        total_ttc_usd=total_ttc_usd,
+        total_ttc_fc=total_ttc_fc,
+        statut="proforma",  # Statut spécial pour les factures proforma
+        date_creation=datetime.now(),
+        date_echeance=datetime.now() + timedelta(days=30),
+        notes="Facture proforma générée automatiquement pour abonnements véhicules"
+    )
+    
+    # Sauvegarder la facture proforma
+    facture_dict = proforma_facture.model_dump()
+    await db.factures.insert_one(facture_dict)
+    
+    return proforma_facture.id
+
+async def init_subscription_plans():
+    """Initialise les plans d'abonnement par défaut"""
+    existing_plans = await db.subscription_plans.count_documents({})
+    if existing_plans > 0:
+        return
+    
+    default_plans = [
+        {
+            "id": str(uuid.uuid4()),
+            "name": "Basic",
+            "price_usd": 220.0,
+            "price_fc": 616000.0,  # 220 * 2800
+            "description": "Plan d'abonnement Basic pour maintenance de base",
+            "features": [
+                "Maintenance de base",
+                "Vidange régulière", 
+                "Contrôle pneus",
+                "Support téléphonique"
+            ],
+            "is_active": True,
+            "billing_cycle": "annual",
+            "date_created": datetime.now(),
+            "date_modified": datetime.now()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "name": "Standard",
+            "price_usd": 250.0,
+            "price_fc": 700000.0,  # 250 * 2800
+            "description": "Plan d'abonnement Standard avec services étendus",
+            "features": [
+                "Tout du plan Basic",
+                "Diagnostic électronique",
+                "Réparations mineures incluses",
+                "Assistance routière 24h/7j",
+                "Révision complète"
+            ],
+            "is_active": True,
+            "billing_cycle": "annual",
+            "date_created": datetime.now(),
+            "date_modified": datetime.now()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "name": "Premium",
+            "price_usd": 350.0,
+            "price_fc": 980000.0,  # 350 * 2800
+            "description": "Plan d'abonnement Premium avec services complets",
+            "features": [
+                "Tout du plan Standard",
+                "Réparations majeures incluses",
+                "Pièces de rechange premium",
+                "Service de collecte/livraison",
+                "Véhicule de remplacement",
+                "Maintenance préventive complète"
+            ],
+            "is_active": True,
+            "billing_cycle": "annual",
+            "date_created": datetime.now(),
+            "date_modified": datetime.now()
+        }
+    ]
+    
+    await db.subscription_plans.insert_many(default_plans)
+    print(f"✅ {len(default_plans)} plans d'abonnement créés")
+
 # Authentication helper functions
 def hash_password(password: str) -> str:
     """Hash un mot de passe"""
