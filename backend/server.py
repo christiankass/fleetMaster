@@ -5455,7 +5455,9 @@ async def get_subscription_plans(current_user: dict = Depends(all_authenticated(
     """Récupérer tous les plans d'abonnement"""
     plans = []
     async for plan in db.subscription_plans.find({"is_active": True}).sort("price_usd", 1):
-        plan["id"] = str(plan["_id"]) if "_id" in plan else plan.get("id")
+        # Keep the original UUID id if it exists, otherwise use MongoDB _id
+        if "id" not in plan and "_id" in plan:
+            plan["id"] = str(plan["_id"])
         if "_id" in plan:
             del plan["_id"]
         plans.append(SubscriptionPlan(**plan))
