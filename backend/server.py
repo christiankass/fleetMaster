@@ -1229,6 +1229,7 @@ async def startup_event():
     await init_demo_data()
     await init_admin_user()
     await init_entrepots_outils()
+    await init_subscription_plans()
     await create_database_indexes()
 
 async def create_database_indexes():
