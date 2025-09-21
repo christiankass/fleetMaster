@@ -12,7 +12,7 @@ import uuid
 
 class FacturAppFocusedTester:
     def __init__(self):
-        self.base_url = "https://category-mgmt.preview.emergentagent.com"
+        self.base_url = "https://autofix-admin-3.preview.emergentagent.com"
         self.api_url = f"{self.base_url}/api"
         self.headers = {'Content-Type': 'application/json'}
         self.token = None
