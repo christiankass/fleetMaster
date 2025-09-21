@@ -1821,6 +1821,31 @@ async def get_clients(current_user: dict = Depends(all_authenticated())):
         clients.append(Client(**client))
     return clients
 
+@app.get("/api/clients/{client_id}", response_model=Client)
+async def get_client(client_id: str, current_user: dict = Depends(all_authenticated())):
+    """Récupérer un client spécifique - Tous les utilisateurs authentifiés"""
+    # Chercher par id UUID d'abord
+    client = await db.clients.find_one({"id": client_id})
+    
+    # Si pas trouvé, essayer par MongoDB _id
+    if not client:
+        try:
+            from bson import ObjectId
+            client = await db.clients.find_one({"_id": ObjectId(client_id)})
+        except:
+            pass
+    
+    if not client:
+        raise HTTPException(status_code=404, detail="Client non trouvé")
+    
+    # Nettoyer l'ID
+    if "id" not in client and "_id" in client:
+        client["id"] = str(client["_id"])
+    if "_id" in client:
+        del client["_id"]
+    
+    return Client(**client)
+
 @app.post("/api/clients", response_model=Client)
 async def create_client(client: Client, current_user: dict = Depends(comptable_manager_admin())):
     """Créer un client - Comptable, Manager et Admin"""
