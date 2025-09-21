@@ -1263,7 +1263,8 @@ const AppContent = () => {
                           
                           {/* Affichage forfaits : Premier forfait + nombre total */}
                           {(() => {
-                            const forfaits = client.vehicules.filter(v => v.formule).map(v => v.formule);
+                            const forfaits = Array.isArray(client.vehicules) ? 
+                              client.vehicules.filter(v => v.formule).map(v => v.formule) : [];
                             const uniqueForfaits = [...new Set(forfaits)];
                             
                             if (uniqueForfaits.length > 0) {
