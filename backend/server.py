@@ -670,9 +670,21 @@ def calculate_subscription_end_date(start_date: datetime, billing_cycle: str = "
 
 async def get_subscription_plan_by_id(plan_id: str) -> Optional[dict]:
     """Récupère un plan d'abonnement par ID"""
+    # Try to find by UUID id first
     plan = await db.subscription_plans.find_one({"id": plan_id})
+    
+    # If not found, try to find by MongoDB _id
+    if not plan:
+        try:
+            from bson import ObjectId
+            plan = await db.subscription_plans.find_one({"_id": ObjectId(plan_id)})
+        except:
+            pass
+    
     if plan:
-        plan["id"] = str(plan["_id"]) if "_id" in plan else plan.get("id")
+        # Keep the original UUID id if it exists, otherwise use MongoDB _id
+        if "id" not in plan and "_id" in plan:
+            plan["id"] = str(plan["_id"])
         if "_id" in plan:
             del plan["_id"]
     return plan
