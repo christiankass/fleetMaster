@@ -1206,8 +1206,9 @@ metadata:
   run_ui: false
 
 test_plan:
-  current_focus: 
-    - "Système de rapports avancés complet"
+  current_focus:
+    - "SYSTÈME D'ABONNEMENTS - Modèles et endpoints CRUD"
+    - "GÉNÉRATION FACTURES PROFORMA AUTOMATIQUE"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
