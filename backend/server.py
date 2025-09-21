@@ -554,6 +554,71 @@ class RapportStockEntrepot(BaseModel):
     total_disponible: int
     outils: List[Dict[str, Any]]
 
+# ===== SUBSCRIPTION MODELS =====
+class SubscriptionPlan(BaseModel):
+    id: Optional[str] = None
+    name: str  # Basic, Standard, Premium
+    price_usd: float
+    price_fc: Optional[float] = None
+    description: Optional[str] = None
+    features: Optional[List[str]] = []
+    is_active: bool = True
+    billing_cycle: str = "annual"  # annual, monthly
+    date_created: Optional[datetime] = None
+    date_modified: Optional[datetime] = None
+
+class SubscriptionPlanCreate(BaseModel):
+    name: str
+    price_usd: float
+    price_fc: Optional[float] = None
+    description: Optional[str] = None
+    features: Optional[List[str]] = []
+    billing_cycle: str = "annual"
+
+class SubscriptionPlanUpdate(BaseModel):
+    name: Optional[str] = None
+    price_usd: Optional[float] = None
+    price_fc: Optional[float] = None
+    description: Optional[str] = None
+    features: Optional[List[str]] = None
+    is_active: Optional[bool] = None
+    billing_cycle: Optional[str] = None
+
+class VehicleSubscription(BaseModel):
+    id: Optional[str] = None
+    client_id: str
+    vehicle_index: int  # Index du véhicule dans le tableau des véhicules du client
+    plan_id: str
+    plan_name: str
+    price_usd: float
+    price_fc: float
+    start_date: datetime
+    end_date: Optional[datetime] = None
+    status: str = "active"  # active, suspended, cancelled, expired
+    auto_renewal: bool = True
+    date_created: Optional[datetime] = None
+    date_modified: Optional[datetime] = None
+    last_invoice_id: Optional[str] = None
+
+class VehicleSubscriptionCreate(BaseModel):
+    client_id: str
+    vehicle_index: int
+    plan_id: str
+    start_date: Optional[datetime] = None
+    auto_renewal: bool = True
+
+class ClientSubscriptionSummary(BaseModel):
+    client_id: str
+    client_name: str
+    total_vehicles: int
+    active_subscriptions: int
+    total_monthly_usd: float
+    total_monthly_fc: float
+    total_annual_usd: float
+    total_annual_fc: float
+    next_renewal_date: Optional[datetime] = None
+    subscriptions: List[VehicleSubscription]
+
 # Helper functions
 def generate_invoice_number():
     return f"FACT-{datetime.now().strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
