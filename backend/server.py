@@ -5425,6 +5425,362 @@ async def get_rapport_complet(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Erreur lors de la génération du rapport complet: {str(e)}")
 
+# ===== SUBSCRIPTION MANAGEMENT ENDPOINTS =====
+
+@app.get("/api/subscription-plans", response_model=List[SubscriptionPlan])
+async def get_subscription_plans(current_user: dict = Depends(all_authenticated())):
+    """Récupérer tous les plans d'abonnement"""
+    plans = []
+    async for plan in db.subscription_plans.find({"is_active": True}).sort("price_usd", 1):
+        plan["id"] = str(plan["_id"]) if "_id" in plan else plan.get("id")
+        if "_id" in plan:
+            del plan["_id"]
+        plans.append(SubscriptionPlan(**plan))
+    return plans
+
+@app.get("/api/subscription-plans/{plan_id}", response_model=SubscriptionPlan)
+async def get_subscription_plan(
+    plan_id: str,
+    current_user: dict = Depends(all_authenticated())
+):
+    """Récupérer un plan d'abonnement spécifique"""
+    plan = await get_subscription_plan_by_id(plan_id)
+    if not plan:
+        raise HTTPException(status_code=404, detail="Plan d'abonnement non trouvé")
+    return SubscriptionPlan(**plan)
+
+@app.post("/api/subscription-plans", response_model=SubscriptionPlan)
+async def create_subscription_plan(
+    plan_data: SubscriptionPlanCreate,
+    current_user: dict = Depends(admin_only())
+):
+    """Créer un nouveau plan d'abonnement (Admin seulement)"""
+    # Vérifier si un plan avec ce nom existe déjà
+    existing_plan = await get_subscription_plan_by_name(plan_data.name)
+    if existing_plan:
+        raise HTTPException(
+            status_code=400,
+            detail="Un plan avec ce nom existe déjà"
+        )
+    
+    # Calculer le prix FC si pas fourni
+    prix_fc = plan_data.price_fc
+    if prix_fc is None:
+        prix_fc = convertir_devise(plan_data.price_usd, "USD", "FC")
+    
+    # Créer le nouveau plan
+    new_plan = {
+        "id": str(uuid.uuid4()),
+        "name": plan_data.name,
+        "price_usd": plan_data.price_usd,
+        "price_fc": prix_fc,
+        "description": plan_data.description,
+        "features": plan_data.features or [],
+        "is_active": True,
+        "billing_cycle": plan_data.billing_cycle,
+        "date_created": datetime.now(),
+        "date_modified": datetime.now()
+    }
+    
+    await db.subscription_plans.insert_one(new_plan)
+    
+    return SubscriptionPlan(**new_plan)
+
+@app.put("/api/subscription-plans/{plan_id}", response_model=SubscriptionPlan)
+async def update_subscription_plan(
+    plan_id: str,
+    plan_update: SubscriptionPlanUpdate,
+    current_user: dict = Depends(admin_only())
+):
+    """Mettre à jour un plan d'abonnement (Admin seulement)"""
+    existing_plan = await get_subscription_plan_by_id(plan_id)
+    if not existing_plan:
+        raise HTTPException(status_code=404, detail="Plan d'abonnement non trouvé")
+    
+    # Préparer les données de mise à jour
+    update_data = {k: v for k, v in plan_update.model_dump().items() if v is not None}
+    
+    if not update_data:
+        raise HTTPException(
+            status_code=400,
+            detail="Aucune donnée à mettre à jour"
+        )
+    
+    # Recalculer le prix FC si le prix USD a changé
+    if "price_usd" in update_data and "price_fc" not in update_data:
+        update_data["price_fc"] = convertir_devise(update_data["price_usd"], "USD", "FC")
+    
+    update_data["date_modified"] = datetime.now()
+    
+    # Mise à jour en base
+    await db.subscription_plans.update_one(
+        {"id": plan_id},
+        {"$set": update_data}
+    )
+    
+    # Récupérer le plan mis à jour
+    updated_plan = await get_subscription_plan_by_id(plan_id)
+    return SubscriptionPlan(**updated_plan)
+
+@app.delete("/api/subscription-plans/{plan_id}")
+async def delete_subscription_plan(
+    plan_id: str,
+    current_user: dict = Depends(admin_only())
+):
+    """Désactiver un plan d'abonnement (Admin seulement)"""
+    existing_plan = await get_subscription_plan_by_id(plan_id)
+    if not existing_plan:
+        raise HTTPException(status_code=404, detail="Plan d'abonnement non trouvé")
+    
+    # Vérifier s'il y a des abonnements actifs pour ce plan
+    active_subscriptions = await db.vehicle_subscriptions.count_documents({
+        "plan_id": plan_id,
+        "status": "active"
+    })
+    
+    if active_subscriptions > 0:
+        # Désactiver le plan au lieu de le supprimer
+        await db.subscription_plans.update_one(
+            {"id": plan_id},
+            {"$set": {"is_active": False, "date_modified": datetime.now()}}
+        )
+        return {
+            "message": f"Plan désactivé (il y a {active_subscriptions} abonnements actifs)"
+        }
+    else:
+        # Supprimer complètement le plan
+        await db.subscription_plans.delete_one({"id": plan_id})
+        return {"message": "Plan d'abonnement supprimé avec succès"}
+
+@app.get("/api/clients/{client_id}/subscriptions", response_model=ClientSubscriptionSummary)
+async def get_client_subscriptions(
+    client_id: str,
+    current_user: dict = Depends(all_authenticated())
+):
+    """Récupérer les abonnements d'un client"""
+    # Récupérer le client
+    client = await db.clients.find_one({"id": client_id})
+    if not client:
+        raise HTTPException(status_code=404, detail="Client non trouvé")
+    
+    # Récupérer tous les abonnements du client
+    subscriptions = []
+    async for subscription in db.vehicle_subscriptions.find({"client_id": client_id}):
+        subscription["id"] = str(subscription["_id"]) if "_id" in subscription else subscription.get("id")
+        if "_id" in subscription:
+            del subscription["_id"]
+        subscriptions.append(VehicleSubscription(**subscription))
+    
+    # Calculer les statistiques
+    active_subscriptions = len([s for s in subscriptions if s.status == "active"])
+    total_monthly_usd = sum([s.price_usd / 12 for s in subscriptions if s.status == "active"])
+    total_monthly_fc = sum([s.price_fc / 12 for s in subscriptions if s.status == "active"])
+    total_annual_usd = sum([s.price_usd for s in subscriptions if s.status == "active"])
+    total_annual_fc = sum([s.price_fc for s in subscriptions if s.status == "active"])
+    
+    # Trouver la prochaine date de renouvellement
+    next_renewal = None
+    for subscription in subscriptions:
+        if subscription.status == "active" and subscription.end_date:
+            if next_renewal is None or subscription.end_date < next_renewal:
+                next_renewal = subscription.end_date
+    
+    client_name = f"{client.get('nom', '')} {client.get('postnom', '')} {client.get('prenom', '')}".strip()
+    
+    return ClientSubscriptionSummary(
+        client_id=client_id,
+        client_name=client_name,
+        total_vehicles=len(client.get("vehicules", [])),
+        active_subscriptions=active_subscriptions,
+        total_monthly_usd=total_monthly_usd,
+        total_monthly_fc=total_monthly_fc,
+        total_annual_usd=total_annual_usd,
+        total_annual_fc=total_annual_fc,
+        next_renewal_date=next_renewal,
+        subscriptions=subscriptions
+    )
+
+@app.post("/api/clients/{client_id}/subscriptions")
+async def create_vehicle_subscription(
+    client_id: str,
+    subscription_data: VehicleSubscriptionCreate,
+    current_user: dict = Depends(comptable_manager_admin())
+):
+    """Créer un abonnement pour un véhicule du client"""
+    # Vérifier que le client existe
+    client = await db.clients.find_one({"id": client_id})
+    if not client:
+        raise HTTPException(status_code=404, detail="Client non trouvé")
+    
+    # Vérifier l'index du véhicule
+    vehicules = client.get("vehicules", [])
+    if subscription_data.vehicle_index >= len(vehicules):
+        raise HTTPException(status_code=400, detail="Index de véhicule invalide")
+    
+    # Récupérer le plan d'abonnement
+    plan = await get_subscription_plan_by_id(subscription_data.plan_id)
+    if not plan:
+        raise HTTPException(status_code=404, detail="Plan d'abonnement non trouvé")
+    
+    # Vérifier s'il y a déjà un abonnement actif pour ce véhicule
+    existing_subscription = await db.vehicle_subscriptions.find_one({
+        "client_id": client_id,
+        "vehicle_index": subscription_data.vehicle_index,
+        "status": "active"
+    })
+    
+    if existing_subscription:
+        raise HTTPException(
+            status_code=400,
+            detail="Il y a déjà un abonnement actif pour ce véhicule"
+        )
+    
+    # Créer l'abonnement
+    start_date = subscription_data.start_date or datetime.now()
+    end_date = calculate_subscription_end_date(start_date, plan["billing_cycle"])
+    
+    new_subscription = VehicleSubscription(
+        id=str(uuid.uuid4()),
+        client_id=client_id,
+        vehicle_index=subscription_data.vehicle_index,
+        plan_id=subscription_data.plan_id,
+        plan_name=plan["name"],
+        price_usd=plan["price_usd"],
+        price_fc=plan.get("price_fc", convertir_devise(plan["price_usd"], "USD", "FC")),
+        start_date=start_date,
+        end_date=end_date,
+        status="active",
+        auto_renewal=subscription_data.auto_renewal,
+        date_created=datetime.now(),
+        date_modified=datetime.now()
+    )
+    
+    subscription_dict = new_subscription.model_dump()
+    await db.vehicle_subscriptions.insert_one(subscription_dict)
+    
+    return {
+        "message": "Abonnement créé avec succès",
+        "subscription": new_subscription,
+        "vehicle": vehicules[subscription_data.vehicle_index]
+    }
+
+@app.post("/api/clients/{client_id}/generate-proforma")
+async def generate_proforma_for_client(
+    client_id: str,
+    current_user: dict = Depends(comptable_manager_admin())
+):
+    """Générer une facture proforma pour tous les abonnements actifs du client"""
+    # Vérifier que le client existe
+    client = await db.clients.find_one({"id": client_id})
+    if not client:
+        raise HTTPException(status_code=404, detail="Client non trouvé")
+    
+    # Récupérer tous les abonnements actifs du client
+    subscriptions = []
+    async for subscription in db.vehicle_subscriptions.find({
+        "client_id": client_id,
+        "status": "active"
+    }):
+        subscription["id"] = str(subscription["_id"]) if "_id" in subscription else subscription.get("id")
+        if "_id" in subscription:
+            del subscription["_id"]
+        subscriptions.append(subscription)
+    
+    if not subscriptions:
+        raise HTTPException(
+            status_code=400,
+            detail="Aucun abonnement actif trouvé pour ce client"
+        )
+    
+    # Générer la facture proforma
+    proforma_id = await create_proforma_invoice_for_subscriptions(client_id, subscriptions)
+    
+    if not proforma_id:
+        raise HTTPException(
+            status_code=500,
+            detail="Erreur lors de la génération de la facture proforma"
+        )
+    
+    # Mettre à jour les abonnements avec l'ID de la facture
+    for subscription in subscriptions:
+        await db.vehicle_subscriptions.update_one(
+            {"id": subscription["id"]},
+            {"$set": {
+                "last_invoice_id": proforma_id,
+                "date_modified": datetime.now()
+            }}
+        )
+    
+    return {
+        "message": "Facture proforma générée avec succès",
+        "proforma_id": proforma_id,
+        "subscriptions_count": len(subscriptions)
+    }
+
+# Modifier l'endpoint de création de client pour générer automatiquement la facture proforma
+@app.post("/api/clients/with-proforma", response_model=Client)
+async def create_client_with_proforma(
+    client: Client, 
+    current_user: dict = Depends(comptable_manager_admin())
+):
+    """Créer un client et générer automatiquement une facture proforma si des véhicules ont des formules"""
+    # Créer le client
+    client.id = str(uuid.uuid4())
+    client.date_creation = datetime.now()
+    client_dict = client.model_dump()
+    await db.clients.insert_one(client_dict)
+    
+    # Créer les abonnements et générer la facture proforma si nécessaire
+    subscriptions_created = []
+    
+    if client.vehicules:
+        for vehicle_index, vehicule in enumerate(client.vehicules):
+            if vehicule.formule and vehicule.formule != "":
+                # Récupérer le plan par nom
+                plan = await get_subscription_plan_by_name(vehicule.formule)
+                
+                if plan:
+                    # Créer l'abonnement
+                    start_date = datetime.now()
+                    end_date = calculate_subscription_end_date(start_date, plan["billing_cycle"])
+                    
+                    new_subscription = VehicleSubscription(
+                        id=str(uuid.uuid4()),
+                        client_id=client.id,
+                        vehicle_index=vehicle_index,
+                        plan_id=plan["id"],
+                        plan_name=plan["name"],
+                        price_usd=plan["price_usd"],
+                        price_fc=plan.get("price_fc", convertir_devise(plan["price_usd"], "USD", "FC")),
+                        start_date=start_date,
+                        end_date=end_date,
+                        status="active",
+                        auto_renewal=True,
+                        date_created=datetime.now(),
+                        date_modified=datetime.now()
+                    )
+                    
+                    subscription_dict = new_subscription.model_dump()
+                    await db.vehicle_subscriptions.insert_one(subscription_dict)
+                    subscriptions_created.append(subscription_dict)
+    
+    # Générer la facture proforma si des abonnements ont été créés
+    proforma_id = None
+    if subscriptions_created:
+        proforma_id = await create_proforma_invoice_for_subscriptions(client.id, subscriptions_created)
+        
+        # Mettre à jour les abonnements avec l'ID de la facture
+        for subscription in subscriptions_created:
+            await db.vehicle_subscriptions.update_one(
+                {"id": subscription["id"]},
+                {"$set": {
+                    "last_invoice_id": proforma_id,
+                    "date_modified": datetime.now()
+                }}
+            )
+    
+    return client
+
 # Route de test pour l'API
 @app.get("/api/test")
 async def test_api():
