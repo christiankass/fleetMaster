@@ -3089,7 +3089,7 @@ const AppContent = () => {
                           Aucune notification
                         </div>
                       ) : (
-                        notifications.map((notif) => (
+                        Array.isArray(notifications) && notifications.map((notif) => (
                           <div
                             key={notif.id}
                             className={`p-4 border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 ${
