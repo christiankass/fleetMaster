@@ -358,14 +358,17 @@ const AppContent = () => {
         }
       }
 
-      // Séquencer les actions pour éviter les modifications DOM simultanées
+      // Séquencer les actions pour éviter les conflits ResizeObserver
       
-      // 1. Fermer le modal d'abord
+      // 1. Fermer le modal immédiatement
       setShowClientModal(false);
       
-      // 2. Délai avant de modifier les states
+      // 2. Reset du formulaire rapidement
+      resetClientForm();
+      setEditingClient(null);
+      
+      // 3. Recharger les données après fermeture du modal
       setTimeout(async () => {
-        // 3. Recharger seulement les clients (pas toutes les données)
         try {
           const response = await apiCall('GET', '/api/clients');
           setClients(response.data || []);
@@ -373,27 +376,20 @@ const AppContent = () => {
           console.error('Erreur rechargement clients:', error);
         }
         
-        // 4. Reset du formulaire après un petit délai
+        // 4. Une seule notification finale après tout le reste
         setTimeout(() => {
-          resetClientForm();
-          setEditingClient(null);
-          
-          // 5. Notifications en dernier
-          showNotification(editingClient ? 'Client modifié avec succès' : 'Client créé avec succès', 'success');
-          
-          // 6. Ajouter une notification système
           addNotification(
             'success',
             editingClient ? 'Client modifié' : 'Nouveau client',
-            `Le client ${clientForm.nom} ${clientForm.prenom} a été ${editingClient ? 'modifié' : 'ajouté'} avec succès`
+            `Le client ${clientForm.nom} ${clientForm.prenom} a été ${editingClient ? 'modifié' : 'créé'} avec succès`
           );
         }, 100);
         
-      }, 200);
+      }, 300);
       
     } catch (error) {
       console.error('Erreur sauvegarde client:', error);
-      showNotification('Erreur lors de la sauvegarde du client', 'error');
+      addNotification('error', 'Erreur', 'Erreur lors de la sauvegarde du client');
     }
   };
 
