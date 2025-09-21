@@ -4406,8 +4406,8 @@ const AppContent = () => {
                           
                           ${selectedClientDetails.vehicules && selectedClientDetails.vehicules.length > 0 ? `
                           <div class="section">
-                            <h3>🚗 Parc Automobile (${selectedClientDetails.vehicules.length} véhicule${selectedClientDetails.vehicules.length > 1 ? 's' : ''})</h3>
-                            ${selectedClientDetails.vehicules.map((vehicule, index) => `
+                            <h3>🚗 Parc Automobile (${Array.isArray(selectedClientDetails.vehicules) ? selectedClientDetails.vehicules.length : 0} véhicule${selectedClientDetails.vehicules?.length > 1 ? 's' : ''})</h3>
+                            ${Array.isArray(selectedClientDetails.vehicules) ? selectedClientDetails.vehicules.map((vehicule, index) => `
                               <div class="vehicule-card">
                                 <div class="vehicule-header">Véhicule #${index + 1} ${vehicule.formule ? `[${vehicule.formule}]` : ''}</div>
                                 <div class="info-row">
