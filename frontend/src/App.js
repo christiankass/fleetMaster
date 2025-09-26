@@ -1210,8 +1210,16 @@ const AppContent = () => {
   useEffect(() => {
     if (user) {
       loadData();
+      fetchBackendSubscriptionPlans(); // Récupérer les plans d'abonnement
     }
   }, [user]);
+
+  // Récupérer les abonnements quand les clients sont chargés
+  useEffect(() => {
+    if (clients.length > 0 && backendSubscriptionPlans.length > 0) {
+      fetchAllClientSubscriptions();
+    }
+  }, [clients.length, backendSubscriptionPlans.length]);
 
   // Fermer le dropdown des notifications quand on clique ailleurs
   useEffect(() => {
