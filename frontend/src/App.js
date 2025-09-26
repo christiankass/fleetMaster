@@ -972,7 +972,7 @@ const AppContent = () => {
         const result = await response.json();
         
         // Rafraîchir les données après création
-        await fetchData();
+        await loadData();
         await fetchClientSubscriptions(result.id);
         
         addNotification(
