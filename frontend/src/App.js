@@ -850,7 +850,7 @@ const AppContent = () => {
     try {
       const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/clients/${clientId}/subscriptions`, {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
         }
       });
 
