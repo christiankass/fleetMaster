@@ -800,7 +800,7 @@ const AppContent = () => {
       setSubscriptionLoading(true);
       setSubscriptionError(null);
       
-      const response = await fetch(`${import.meta.env.REACT_APP_BACKEND_URL}/api/subscription-plans`, {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/subscription-plans`, {
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`
         }
