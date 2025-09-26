@@ -800,7 +800,7 @@ const AppContent = () => {
       setSubscriptionLoading(true);
       setSubscriptionError(null);
       
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('accessToken');
       console.log('fetchBackendSubscriptionPlans - Token disponible:', !!token);
       
       if (!token) {
