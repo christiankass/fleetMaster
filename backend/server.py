@@ -5675,10 +5675,28 @@ async def create_vehicle_subscription(
     current_user: dict = Depends(comptable_manager_admin())
 ):
     """Créer un abonnement pour un véhicule du client"""
-    # Vérifier que le client existe
+    # Vérifier que le client existe avec gestion ObjectId/UUID
     client = await db.clients.find_one({"id": client_id})
+    
+    # Si pas trouvé, essayer par MongoDB _id
+    if not client:
+        try:
+            from bson import ObjectId
+            client = await db.clients.find_one({"_id": ObjectId(client_id)})
+        except:
+            pass
+    
     if not client:
         raise HTTPException(status_code=404, detail="Client non trouvé")
+    
+    # Nettoyer l'ID du client
+    if "id" not in client and "_id" in client:
+        client["id"] = str(client["_id"])
+    if "_id" in client:
+        del client["_id"]
+    
+    # Utiliser l'ID nettoyé pour les abonnements
+    clean_client_id = client["id"]
     
     # Vérifier l'index du véhicule
     vehicules = client.get("vehicules", [])
@@ -5692,7 +5710,7 @@ async def create_vehicle_subscription(
     
     # Vérifier s'il y a déjà un abonnement actif pour ce véhicule
     existing_subscription = await db.vehicle_subscriptions.find_one({
-        "client_id": client_id,
+        "client_id": clean_client_id,
         "vehicle_index": subscription_data.vehicle_index,
         "status": "active"
     })
@@ -5709,7 +5727,7 @@ async def create_vehicle_subscription(
     
     new_subscription = VehicleSubscription(
         id=str(uuid.uuid4()),
-        client_id=client_id,
+        client_id=clean_client_id,
         vehicle_index=subscription_data.vehicle_index,
         plan_id=subscription_data.plan_id,
         plan_name=plan["name"],
