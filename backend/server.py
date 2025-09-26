@@ -5756,15 +5756,33 @@ async def generate_proforma_for_client(
     current_user: dict = Depends(comptable_manager_admin())
 ):
     """Générer une facture proforma pour tous les abonnements actifs du client"""
-    # Vérifier que le client existe
+    # Vérifier que le client existe avec gestion ObjectId/UUID
     client = await db.clients.find_one({"id": client_id})
+    
+    # Si pas trouvé, essayer par MongoDB _id
+    if not client:
+        try:
+            from bson import ObjectId
+            client = await db.clients.find_one({"_id": ObjectId(client_id)})
+        except:
+            pass
+    
     if not client:
         raise HTTPException(status_code=404, detail="Client non trouvé")
+    
+    # Nettoyer l'ID du client
+    if "id" not in client and "_id" in client:
+        client["id"] = str(client["_id"])
+    if "_id" in client:
+        del client["_id"]
+    
+    # Utiliser l'ID nettoyé pour chercher les abonnements
+    clean_client_id = client["id"]
     
     # Récupérer tous les abonnements actifs du client
     subscriptions = []
     async for subscription in db.vehicle_subscriptions.find({
-        "client_id": client_id,
+        "client_id": clean_client_id,
         "status": "active"
     }):
         subscription["id"] = str(subscription["_id"]) if "_id" in subscription else subscription.get("id")
@@ -5779,7 +5797,7 @@ async def generate_proforma_for_client(
         )
     
     # Générer la facture proforma
-    proforma_id = await create_proforma_invoice_for_subscriptions(client_id, subscriptions)
+    proforma_id = await create_proforma_invoice_for_subscriptions(clean_client_id, subscriptions)
     
     if not proforma_id:
         raise HTTPException(
