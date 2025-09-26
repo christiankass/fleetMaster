@@ -837,7 +837,7 @@ const AppContent = () => {
   // Récupérer les abonnements d'un client spécifique
   const fetchClientSubscriptions = async (clientId) => {
     try {
-      const response = await fetch(`${import.meta.env.REACT_APP_BACKEND_URL}/api/clients/${clientId}/subscriptions`, {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/clients/${clientId}/subscriptions`, {
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`
         }
