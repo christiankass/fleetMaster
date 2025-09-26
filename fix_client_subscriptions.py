@@ -97,12 +97,23 @@ def main():
         
         # Créer les abonnements manquants
         for vehicle_index, vehicule in enumerate(vehicules):
-            formule = vehicule.get('formule', '')
-            if formule and formule in plan_by_name and vehicle_index not in existing_vehicle_indexes:
-                plan = plan_by_name[formule]
-                print(f"   📝 Création abonnement: Véhicule {vehicle_index} ({vehicule.get('marque')} {vehicule.get('modele')}) -> Plan {formule} (${plan['price_usd']})")
+            formule = vehicule.get('formule', '').strip()
+            if not formule:
+                continue
                 
-                success, response = create_subscription(token, client_id, vehicle_index, plan['id'])
+            # Normaliser le nom de la formule (gestion majuscules/minuscules)
+            formule_normalized = formule.lower()
+            plan_match = None
+            
+            for plan_name, plan in plan_by_name.items():
+                if plan_name.lower() == formule_normalized:
+                    plan_match = plan
+                    break
+            
+            if plan_match and vehicle_index not in existing_vehicle_indexes:
+                print(f"   📝 Création abonnement: Véhicule {vehicle_index} ({vehicule.get('marque')} {vehicule.get('modele')}) -> Plan {plan_match['name']} (${plan_match['price_usd']})")
+                
+                success, response = create_subscription(token, client_id, vehicle_index, plan_match['id'])
                 if success:
                     print(f"   ✅ Abonnement créé avec succès")
                     total_subscriptions_created += 1
@@ -110,6 +121,8 @@ def main():
                     print(f"   ❌ Échec création abonnement: {response}")
             elif vehicle_index in existing_vehicle_indexes:
                 print(f"   ⏭️ Abonnement déjà existant pour véhicule {vehicle_index}")
+            elif formule and not plan_match:
+                print(f"   ⚠️ Formule '{formule}' non reconnue pour véhicule {vehicle_index}")
     
     print(f"\n🎉 Correction terminée ! {total_subscriptions_created} abonnements créés au total.")
 
