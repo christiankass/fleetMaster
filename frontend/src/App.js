@@ -109,6 +109,12 @@ const AppContent = () => {
       color: 'purple'
     }
   ]);
+  
+  // États pour les abonnements réels depuis le backend
+  const [clientSubscriptions, setClientSubscriptions] = useState({});
+  const [backendSubscriptionPlans, setBackendSubscriptionPlans] = useState([]);
+  const [subscriptionLoading, setSubscriptionLoading] = useState(false);
+  const [subscriptionError, setSubscriptionError] = useState(null);
   const [currentSubscription, setCurrentSubscription] = useState({
     planId: 'basic',
     startDate: '2025-01-01',
