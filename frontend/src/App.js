@@ -865,8 +865,17 @@ const AppContent = () => {
       setSubscriptionLoading(true);
       setSubscriptionError(null);
       
-      const promises = clients.map(client => fetchClientSubscriptions(client.id));
-      await Promise.all(promises);
+      console.log('fetchAllClientSubscriptions - Nombre de clients:', clients.length);
+      console.log('fetchAllClientSubscriptions - Clients:', clients.map(c => ({id: c.id, nom: c.nom})));
+      
+      const promises = clients.map(client => {
+        console.log('Récupération abonnements pour client:', client.id, client.nom);
+        return fetchClientSubscriptions(client.id);
+      });
+      
+      const results = await Promise.all(promises);
+      console.log('fetchAllClientSubscriptions - Résultats:', results);
+      
     } catch (error) {
       console.error('Erreur récupération tous abonnements:', error);
       setSubscriptionError(error.message);
