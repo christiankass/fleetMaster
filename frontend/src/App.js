@@ -1264,7 +1264,10 @@ const AppContent = () => {
   useEffect(() => {
     if (user) {
       loadData();
-      fetchBackendSubscriptionPlans(); // Récupérer les plans d'abonnement
+      // Retarder la récupération des plans d'abonnement pour s'assurer que le token est stocké
+      setTimeout(() => {
+        fetchBackendSubscriptionPlans();
+      }, 1000);
     }
   }, [user]);
 
