@@ -956,55 +956,88 @@ const AppContent = () => {
       active_subscriptions: clientSub.active_subscriptions || 0
     };
   };
-  const generateProformaInvoice = (client, vehicules) => {
-    // Calculer le coût total basé sur les formules des véhicules
-    let totalCost = 0;
-    const invoiceItems = [];
-    
-    vehicules.forEach((vehicule, index) => {
-      const plan = subscriptionPlans.find(p => p.id === vehicule.formule?.toLowerCase() || p.name === vehicule.formule);
-      if (plan) {
-        totalCost += plan.price;
-        invoiceItems.push({
-          nom: `Abonnement ${plan.name} - ${vehicule.marque} ${vehicule.modele} (${vehicule.plaque})`,
-          quantite: 1,
-          prix_unitaire: plan.price,
-          total: plan.price
-        });
-      }
-    });
+  const generateProformaInvoice = async (client, vehicules) => {
+    try {
+      // Utiliser l'API backend pour générer la facture proforma
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/clients/with-proforma`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        },
+        body: JSON.stringify(client)
+      });
 
-    if (totalCost > 0) {
-      const proformaInvoice = {
-        id: `PROF-${Date.now()}`,
-        numero: `PROF-${factures.length + 1}`.padStart(10, '0'),
-        client_id: client.id || 'temp',
-        client_nom: `${client.nom} ${client.prenom}`,
-        date_creation: new Date().toISOString().split('T')[0],
-        date_echeance: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // 30 jours
-        items: invoiceItems,
-        total: totalCost,
-        devise: 'USD',
-        statut: 'proforma',
-        type: 'proforma',
-        notes: `Facture proforma pour abonnement des véhicules de ${client.nom} ${client.prenom}`
-      };
-
-      setFactures(prev => [...prev, proformaInvoice]);
-      
-      // Retarder la notification pour éviter les conflits ResizeObserver
-      setTimeout(() => {
+      if (response.ok) {
+        const result = await response.json();
+        
+        // Rafraîchir les données après création
+        await fetchData();
+        await fetchClientSubscriptions(result.id);
+        
         addNotification(
-          'info', 
-          'Facture proforma générée', 
-          `Montant: $${totalCost} pour ${vehicules.length} véhicule(s)`
+          'success', 
+          'Client et facture proforma créés', 
+          `Client ${client.nom} créé avec facture proforma automatique`
         );
-      }, 500);
+        
+        return result;
+      } else {
+        throw new Error('Erreur lors de la création du client avec proforma');
+      }
+    } catch (error) {
+      console.error('Erreur génération proforma:', error);
       
-      return proformaInvoice;
+      // Fallback: calcul manuel si l'API échoue
+      let totalCost = 0;
+      const invoiceItems = [];
+      
+      vehicules.forEach((vehicule, index) => {
+        const plan = backendSubscriptionPlans.find(p => 
+          p.name.toLowerCase() === vehicule.formule?.toLowerCase()
+        );
+        if (plan) {
+          totalCost += plan.price_usd;
+          invoiceItems.push({
+            nom: `Abonnement ${plan.name} - ${vehicule.marque} ${vehicule.modele} (${vehicule.plaque})`,
+            quantite: 1,
+            prix_unitaire: plan.price_usd,
+            total: plan.price_usd
+          });
+        }
+      });
+
+      if (totalCost > 0) {
+        const proformaInvoice = {
+          id: `PROF-${Date.now()}`,
+          numero: `PROF-${factures.length + 1}`.padStart(10, '0'),
+          client_id: client.id || 'temp',
+          client_nom: `${client.nom} ${client.prenom}`,
+          date_creation: new Date().toISOString().split('T')[0],
+          date_echeance: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+          items: invoiceItems,
+          total: totalCost,
+          devise: 'USD',
+          statut: 'proforma',
+          type: 'proforma',
+          notes: `Facture proforma pour abonnement des véhicules de ${client.nom} ${client.prenom}`
+        };
+
+        setFactures(prev => [...prev, proformaInvoice]);
+        
+        setTimeout(() => {
+          addNotification(
+            'info', 
+            'Facture proforma générée (mode local)', 
+            `Montant: $${totalCost} pour ${vehicules.length} véhicule(s)`
+          );
+        }, 500);
+        
+        return proformaInvoice;
+      }
+      
+      return null;
     }
-    
-    return null;
   };
 
   const updatePlanPrice = (planId, newPrice) => {
