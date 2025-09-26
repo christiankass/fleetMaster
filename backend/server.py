@@ -5608,14 +5608,32 @@ async def get_client_subscriptions(
     current_user: dict = Depends(all_authenticated())
 ):
     """Récupérer les abonnements d'un client"""
-    # Récupérer le client
+    # Récupérer le client avec gestion ObjectId/UUID
     client = await db.clients.find_one({"id": client_id})
+    
+    # Si pas trouvé, essayer par MongoDB _id
+    if not client:
+        try:
+            from bson import ObjectId
+            client = await db.clients.find_one({"_id": ObjectId(client_id)})
+        except:
+            pass
+    
     if not client:
         raise HTTPException(status_code=404, detail="Client non trouvé")
     
+    # Nettoyer l'ID du client
+    if "id" not in client and "_id" in client:
+        client["id"] = str(client["_id"])
+    if "_id" in client:
+        del client["_id"]
+    
+    # Utiliser l'ID nettoyé pour chercher les abonnements
+    client_search_id = client["id"]
+    
     # Récupérer tous les abonnements du client
     subscriptions = []
-    async for subscription in db.vehicle_subscriptions.find({"client_id": client_id}):
+    async for subscription in db.vehicle_subscriptions.find({"client_id": client_search_id}):
         subscription["id"] = str(subscription["_id"]) if "_id" in subscription else subscription.get("id")
         if "_id" in subscription:
             del subscription["_id"]
@@ -5638,7 +5656,7 @@ async def get_client_subscriptions(
     client_name = f"{client.get('nom', '')} {client.get('postnom', '')} {client.get('prenom', '')}".strip()
     
     return ClientSubscriptionSummary(
-        client_id=client_id,
+        client_id=client_search_id,
         client_name=client_name,
         total_vehicles=len(client.get("vehicules", [])),
         active_subscriptions=active_subscriptions,
