@@ -800,14 +800,24 @@ const AppContent = () => {
       setSubscriptionLoading(true);
       setSubscriptionError(null);
       
+      const token = localStorage.getItem('token');
+      console.log('fetchBackendSubscriptionPlans - Token disponible:', !!token);
+      
+      if (!token) {
+        throw new Error('Token d\'authentification manquant');
+      }
+      
       const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/subscription-plans`, {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${token}`
         }
       });
 
+      console.log('fetchBackendSubscriptionPlans - Response status:', response.status);
+
       if (response.ok) {
         const plans = await response.json();
+        console.log('fetchBackendSubscriptionPlans - Plans reçus:', plans.length);
         setBackendSubscriptionPlans(plans);
         
         // Mettre à jour les plans frontend avec les données backend
@@ -824,7 +834,8 @@ const AppContent = () => {
         });
         setSubscriptionPlans(updatedPlans);
       } else {
-        throw new Error('Erreur lors de la récupération des plans');
+        const errorText = await response.text();
+        throw new Error(`Erreur ${response.status}: ${errorText}`);
       }
     } catch (error) {
       console.error('Erreur récupération plans:', error);
