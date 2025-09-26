@@ -959,7 +959,7 @@ const AppContent = () => {
   const generateProformaInvoice = async (client, vehicules) => {
     try {
       // Utiliser l'API backend pour générer la facture proforma
-      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/clients/with-proforma`, {
+      const response = await fetch(`${import.meta.env.REACT_APP_BACKEND_URL}/api/clients/with-proforma`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
