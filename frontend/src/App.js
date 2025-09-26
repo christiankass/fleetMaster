@@ -2676,24 +2676,40 @@ const AppContent = () => {
               </h4>
               
               <div className="space-y-4">
-                {clients.map(client => (
-                  <div key={client.id} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                    <div>
-                      <p className="font-medium text-gray-900 dark:text-white">{client.nom}</p>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">
-                        {client.vehicules?.length || 0} {t('subscriptions.vehicle')}(s)
-                      </p>
+                {clients.map(client => {
+                  const clientSubTotal = calculateClientSubscriptionTotal(client.id);
+                  return (
+                    <div key={client.id} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                      <div>
+                        <p className="font-medium text-gray-900 dark:text-white">{client.nom} {client.postnom} {client.prenom}</p>
+                        <p className="text-sm text-gray-500 dark:text-gray-400">
+                          {client.vehicules?.length || 0} véhicule(s) - {clientSubTotal.active_subscriptions} abonnement(s) actif(s)
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm font-medium text-gray-900 dark:text-white">
+                          ${clientSubTotal.monthly_usd.toFixed(2)}/mois
+                        </p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                          ${clientSubTotal.annual_usd.toFixed(2)}/an • {clientSubTotal.monthly_fc.toLocaleString()} FC/mois
+                        </p>
+                      </div>
                     </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">
-                        ${((client.vehicules?.length || 0) * (currentPlan?.price / vehicleCount || 0)).toFixed(2)}
-                      </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {t('subscriptions.allocation')}
-                      </p>
-                    </div>
+                  );
+                })}
+                
+                {subscriptionLoading && (
+                  <div className="flex items-center justify-center p-4">
+                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-500"></div>
+                    <span className="ml-2 text-sm text-gray-500">Chargement des abonnements...</span>
                   </div>
-                ))}
+                )}
+                
+                {subscriptionError && (
+                  <div className="p-3 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 rounded-lg text-sm">
+                    Erreur: {subscriptionError}
+                  </div>
+                )}
               </div>
             </div>
           </div>
