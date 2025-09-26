@@ -946,7 +946,19 @@ const AppContent = () => {
   // Calculer le montant total des abonnements d'un client
   const calculateClientSubscriptionTotal = (clientId) => {
     const clientSub = clientSubscriptions[clientId];
-    if (!clientSub) return { monthly_usd: 0, monthly_fc: 0, annual_usd: 0, annual_fc: 0 };
+    
+    // Debug: log pour voir ce qui se passe
+    console.log('calculateClientSubscriptionTotal - clientId:', clientId, 'clientSub:', clientSub);
+    
+    if (!clientSub) {
+      return { 
+        monthly_usd: 0, 
+        monthly_fc: 0, 
+        annual_usd: 0, 
+        annual_fc: 0, 
+        active_subscriptions: 0 
+      };
+    }
     
     return {
       monthly_usd: clientSub.total_monthly_usd || 0,
