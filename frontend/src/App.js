@@ -915,7 +915,7 @@ const AppContent = () => {
   // Créer un abonnement pour un véhicule
   const createVehicleSubscription = async (clientId, vehicleIndex, planId) => {
     try {
-      const response = await fetch(`${import.meta.env.REACT_APP_BACKEND_URL}/api/clients/${clientId}/subscriptions`, {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/clients/${clientId}/subscriptions`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
