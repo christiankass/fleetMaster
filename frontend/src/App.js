@@ -1274,7 +1274,10 @@ const AppContent = () => {
   // Récupérer les abonnements quand les clients sont chargés
   useEffect(() => {
     if (clients.length > 0 && backendSubscriptionPlans.length > 0) {
-      fetchAllClientSubscriptions();
+      // Retarder un peu plus pour s'assurer que tout est bien chargé
+      setTimeout(() => {
+        fetchAllClientSubscriptions();
+      }, 1500);
     }
   }, [clients.length, backendSubscriptionPlans.length]);
 
