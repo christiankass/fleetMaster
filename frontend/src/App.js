@@ -793,6 +793,169 @@ const AppContent = () => {
   };
 
   // Fonctions pour les abonnements
+  
+  // Récupérer les plans d'abonnement du backend
+  const fetchBackendSubscriptionPlans = async () => {
+    try {
+      setSubscriptionLoading(true);
+      setSubscriptionError(null);
+      
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/subscription-plans`, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+      });
+
+      if (response.ok) {
+        const plans = await response.json();
+        setBackendSubscriptionPlans(plans);
+        
+        // Mettre à jour les plans frontend avec les données backend
+        const updatedPlans = subscriptionPlans.map(frontendPlan => {
+          const backendPlan = plans.find(p => p.name.toLowerCase() === frontendPlan.name.toLowerCase());
+          if (backendPlan) {
+            return {
+              ...frontendPlan,
+              price: backendPlan.price_usd,
+              price_fc: backendPlan.price_fc
+            };
+          }
+          return frontendPlan;
+        });
+        setSubscriptionPlans(updatedPlans);
+      } else {
+        throw new Error('Erreur lors de la récupération des plans');
+      }
+    } catch (error) {
+      console.error('Erreur récupération plans:', error);
+      setSubscriptionError(error.message);
+    } finally {
+      setSubscriptionLoading(false);
+    }
+  };
+
+  // Récupérer les abonnements d'un client spécifique
+  const fetchClientSubscriptions = async (clientId) => {
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/clients/${clientId}/subscriptions`, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+      });
+
+      if (response.ok) {
+        const subscriptionData = await response.json();
+        setClientSubscriptions(prev => ({
+          ...prev,
+          [clientId]: subscriptionData
+        }));
+        return subscriptionData;
+      } else {
+        throw new Error('Erreur lors de la récupération des abonnements');
+      }
+    } catch (error) {
+      console.error('Erreur récupération abonnements:', error);
+      return null;
+    }
+  };
+
+  // Récupérer tous les abonnements de tous les clients
+  const fetchAllClientSubscriptions = async () => {
+    try {
+      setSubscriptionLoading(true);
+      setSubscriptionError(null);
+      
+      const promises = clients.map(client => fetchClientSubscriptions(client.id));
+      await Promise.all(promises);
+    } catch (error) {
+      console.error('Erreur récupération tous abonnements:', error);
+      setSubscriptionError(error.message);
+    } finally {
+      setSubscriptionLoading(false);
+    }
+  };
+
+  // Synchroniser les abonnements avec les formules des véhicules
+  const synchronizeSubscriptions = async (clientId, client) => {
+    try {
+      const vehiclesWithFormulas = client.vehicules?.filter(v => v.formule && v.formule !== '') || [];
+      
+      if (vehiclesWithFormulas.length === 0) {
+        return;
+      }
+
+      // Récupérer les abonnements existants
+      const existingSubscriptions = await fetchClientSubscriptions(clientId);
+      
+      // Créer les abonnements manquants
+      for (let vehicleIndex = 0; vehicleIndex < vehiclesWithFormulas.length; vehicleIndex++) {
+        const vehicule = vehiclesWithFormulas[vehicleIndex];
+        const hasExistingSubscription = existingSubscriptions?.subscriptions?.some(
+          sub => sub.vehicle_index === vehicleIndex && sub.status === 'active'
+        );
+
+        if (!hasExistingSubscription) {
+          const plan = backendSubscriptionPlans.find(p => 
+            p.name.toLowerCase() === vehicule.formule.toLowerCase()
+          );
+          
+          if (plan) {
+            await createVehicleSubscription(clientId, vehicleIndex, plan.id);
+          }
+        }
+      }
+
+      // Refetch après synchronisation
+      await fetchClientSubscriptions(clientId);
+    } catch (error) {
+      console.error('Erreur synchronisation abonnements:', error);
+    }
+  };
+
+  // Créer un abonnement pour un véhicule
+  const createVehicleSubscription = async (clientId, vehicleIndex, planId) => {
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/clients/${clientId}/subscriptions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        },
+        body: JSON.stringify({
+          client_id: clientId,
+          vehicle_index: vehicleIndex,
+          plan_id: planId,
+          auto_renewal: true
+        })
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        addNotification('success', 'Abonnement créé', `Abonnement créé pour le véhicule ${result.vehicle.marque} ${result.vehicle.modele}`);
+        return result;
+      } else {
+        throw new Error('Erreur lors de la création de l\'abonnement');
+      }
+    } catch (error) {
+      console.error('Erreur création abonnement:', error);
+      addNotification('error', 'Erreur', 'Erreur lors de la création de l\'abonnement');
+      return null;
+    }
+  };
+
+  // Calculer le montant total des abonnements d'un client
+  const calculateClientSubscriptionTotal = (clientId) => {
+    const clientSub = clientSubscriptions[clientId];
+    if (!clientSub) return { monthly_usd: 0, monthly_fc: 0, annual_usd: 0, annual_fc: 0 };
+    
+    return {
+      monthly_usd: clientSub.total_monthly_usd || 0,
+      monthly_fc: clientSub.total_monthly_fc || 0,
+      annual_usd: clientSub.total_annual_usd || 0,
+      annual_fc: clientSub.total_annual_fc || 0,
+      active_subscriptions: clientSub.active_subscriptions || 0
+    };
+  };
   const generateProformaInvoice = (client, vehicules) => {
     // Calculer le coût total basé sur les formules des véhicules
     let totalCost = 0;
