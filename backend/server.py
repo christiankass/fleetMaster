@@ -5757,8 +5757,15 @@ async def update_vehicle_subscription(
     current_user: dict = Depends(comptable_manager_admin())
 ):
     """Mettre à jour un abonnement de véhicule"""
-    # Vérifier que l'abonnement existe
+    # Vérifier que l'abonnement existe (chercher par id ou _id)
     subscription = await db.vehicle_subscriptions.find_one({"id": subscription_id})
+    if not subscription:
+        try:
+            from bson import ObjectId
+            subscription = await db.vehicle_subscriptions.find_one({"_id": ObjectId(subscription_id)})
+        except:
+            pass
+    
     if not subscription:
         raise HTTPException(status_code=404, detail="Abonnement non trouvé")
     
