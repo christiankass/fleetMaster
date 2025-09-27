@@ -191,6 +191,18 @@ backend:
         agent: "testing"
         comment: "🎉 GÉNÉRATION FACTURES PROFORMA 100% FONCTIONNELLE (21/09/2025) - Tests exhaustifs effectués avec succès! RÉSULTATS DÉTAILLÉS: ✅ 1. GÉNÉRATION PROFORMA ABONNEMENTS: POST /api/clients/{id}/generate-proforma génère factures proforma pour abonnements actifs avec structure correcte (lignes, TVA 16%, statut 'proforma', totaux USD/FC). ✅ 2. CRÉATION CLIENT AVEC PROFORMA: POST /api/clients/with-proforma crée client avec génération automatique proforma pour véhicules ayant formules d'abonnement. ✅ 3. STRUCTURE FACTURE VALIDÉE: Statut 'proforma', client_id correct, calculs TVA 16% précis, conversion devise USD→FC (taux 2800), lignes facture correspondant aux abonnements. ✅ 4. INTÉGRITÉ DONNÉES: Vérification client existant, abonnements actifs, plans valides, numérotation proforma unique (PROF-YYYYMMDD-XXXXXX). ✅ 5. WORKFLOW BOUT EN BOUT: Client → véhicules → abonnements → proforma automatique. Corrections appliquées: Index MongoDB 'numero' au lieu de 'numero_facture', sérialisation ObjectId, endpoint structure réponse. Taux de réussite: 100% fonctionnalités critiques."
 
+  - task: "GESTION INDIVIDUELLE ABONNEMENTS - Endpoints et fonctionnalités avancées"
+    implemented: true
+    working: false
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: false
+        agent: "main"
+        comment: "✅ IMPLÉMENTATION TERMINÉE - Endpoints PUT /api/vehicle-subscriptions/{id} pour modification abonnements individuels, PATCH /api/vehicle-subscriptions/{id}/toggle-renewal pour gestion auto-renouvellement, calculs automatiques dates d'expiration lors changement plans, interface frontend gestion individuelle par véhicule avec détails complets (marque, modèle, plaque, châssis, plan actuel, date expiration, status, actions Modifier/Toggle). Prêt pour tests complets backend+frontend."
+
   - task: "Migration Laravel - Correction problème user_id NULL"
     implemented: true
     working: true
