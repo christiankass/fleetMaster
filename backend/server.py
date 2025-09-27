@@ -5814,21 +5814,36 @@ async def toggle_subscription_renewal(
     current_user: dict = Depends(comptable_manager_admin())
 ):
     """Toggle le renouvellement automatique d'un abonnement"""
-    # Vérifier que l'abonnement existe
+    # Vérifier que l'abonnement existe (chercher par id ou _id)
     subscription = await db.vehicle_subscriptions.find_one({"id": subscription_id})
+    if not subscription:
+        try:
+            from bson import ObjectId
+            subscription = await db.vehicle_subscriptions.find_one({"_id": ObjectId(subscription_id)})
+        except:
+            pass
+    
     if not subscription:
         raise HTTPException(status_code=404, detail="Abonnement non trouvé")
     
     # Toggle auto_renewal
     new_auto_renewal = not subscription.get("auto_renewal", True)
     
+    # Déterminer la clé de recherche (id ou _id)
+    search_key = {"id": subscription_id} if "id" in subscription else {"_id": subscription["_id"]}
+    
     await db.vehicle_subscriptions.update_one(
-        {"id": subscription_id},
+        search_key,
         {"$set": {
             "auto_renewal": new_auto_renewal,
             "date_modified": datetime.now()
         }}
     )
+    
+    return {
+        "message": "Renouvellement automatique mis à jour",
+        "auto_renewal": new_auto_renewal
+    }
     
     return {
         "message": "Renouvellement automatique mis à jour",
