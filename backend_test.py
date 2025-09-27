@@ -3758,7 +3758,18 @@ def main():
         sys.exit(1)
 
 if __name__ == "__main__":
-    main()
+    # Check if we should run individual subscription tests
+    if len(sys.argv) > 1 and sys.argv[1] == "subscriptions":
+        print("🚀 Running Individual Subscription Management Tests")
+        success = test_individual_subscription_management()
+        if success:
+            print("\n🎉 All individual subscription tests passed!")
+            sys.exit(0)
+        else:
+            print("\n❌ Some individual subscription tests failed!")
+            sys.exit(1)
+    else:
+        main()
 
 def test_invoice_cancellation_deletion(tester, role):
     """Test invoice cancellation and deletion with query parameters"""
