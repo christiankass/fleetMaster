@@ -349,18 +349,33 @@ const AppContent = () => {
         await apiCall('PUT', `/api/clients/${editingClient.id}`, clientForm);
         savedClient = { ...editingClient, ...clientForm };
       } else {
-        const response = await apiCall('POST', '/api/clients', clientForm);
-        savedClient = response.data || { ...clientForm, id: Date.now().toString() };
+        // Vérifier s'il y a des véhicules avec formules pour utiliser l'endpoint approprié
+        const vehiculesWithFormules = clientForm.vehicules?.filter(v => 
+          v.formule && v.formule !== '' && v.marque && v.modele
+        ) || [];
         
-        // Générer une facture proforma si le client a des véhicules avec formules
-        if (clientForm.vehicules && clientForm.vehicules.length > 0) {
-          const vehiculesWithFormules = clientForm.vehicules.filter(v => 
-            v.formule && v.formule !== '' && v.marque && v.modele
-          );
+        if (vehiculesWithFormules.length > 0) {
+          // Utiliser l'endpoint with-proforma qui crée le client ET les abonnements ET la facture
+          const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/clients/with-proforma`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
+            },
+            body: JSON.stringify(clientForm)
+          });
           
-          if (vehiculesWithFormules.length > 0) {
-            generateProformaInvoice(savedClient, vehiculesWithFormules);
+          if (response.ok) {
+            savedClient = await response.json();
+            console.log('Client créé avec proforma via endpoint unifié');
+          } else {
+            throw new Error('Erreur lors de la création du client avec proforma');
           }
+        } else {
+          // Création client normal sans abonnements
+          const response = await apiCall('POST', '/api/clients', clientForm);
+          savedClient = response.data || { ...clientForm, id: Date.now().toString() };
+          console.log('Client créé sans abonnements via endpoint standard');
         }
       }
 
@@ -378,6 +393,11 @@ const AppContent = () => {
         try {
           const response = await apiCall('GET', '/api/clients');
           setClients(response.data || []);
+          
+          // Si un client avec abonnements a été créé, rafraîchir aussi les abonnements
+          if (savedClient?.id) {
+            await fetchClientSubscriptions(savedClient.id);
+          }
         } catch (error) {
           console.error('Erreur rechargement clients:', error);
         }
