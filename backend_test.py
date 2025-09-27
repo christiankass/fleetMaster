@@ -1716,7 +1716,7 @@ def test_individual_subscription_management():
             200
         )
         
-        if success:
+        if success and response:
             print(f"✅ Auto-renewal for Toyota Camry: {response['auto_renewal']}")
         else:
             print("❌ Failed to toggle auto-renewal for Toyota Camry")
