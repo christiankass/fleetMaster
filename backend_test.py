@@ -1734,7 +1734,7 @@ def test_individual_subscription_management():
             print_response=False
         )
         
-        if success:
+        if success and response:
             print(f"✅ First toggle - Auto-renewal for Honda Civic: {response['auto_renewal']}")
             
             # Second toggle (should turn ON)
@@ -1746,7 +1746,7 @@ def test_individual_subscription_management():
                 print_response=False
             )
             
-            if success:
+            if success and response:
                 print(f"✅ Second toggle - Auto-renewal for Honda Civic: {response['auto_renewal']}")
             else:
                 print("❌ Failed second toggle for Honda Civic")
