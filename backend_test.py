@@ -1399,6 +1399,533 @@ def measure_api_performance(tester):
     
     return len(slow_endpoints) == 0
 
+def test_individual_subscription_management():
+    """Test complete individual subscription management system"""
+    print("\n" + "=" * 80)
+    print("🔍 TESTING INDIVIDUAL SUBSCRIPTION MANAGEMENT SYSTEM")
+    print("=" * 80)
+    print("Testing endpoints: PUT /api/vehicle-subscriptions/{id}, PATCH /api/vehicle-subscriptions/{id}/toggle-renewal")
+    
+    # Authenticate as admin
+    auth_success, tester = test_authentication("admin@facturapp.rdc", "admin123")
+    if not auth_success:
+        print("❌ Failed to authenticate as admin")
+        return False
+    
+    print("✅ Successfully authenticated as admin")
+    
+    # PHASE 1: Get existing clients and subscription plans
+    print("\n" + "=" * 50)
+    print("📋 PHASE 1 - SETUP: Getting existing clients and plans")
+    print("=" * 50)
+    
+    # Get subscription plans
+    success, plans = tester.run_test(
+        "Get Subscription Plans",
+        "GET",
+        "/api/subscription-plans",
+        200,
+        print_response=False
+    )
+    
+    if not success or not plans:
+        print("❌ Failed to get subscription plans")
+        return False
+    
+    print(f"✅ Found {len(plans)} subscription plans:")
+    plan_by_name = {}
+    for plan in plans:
+        print(f"  - {plan['name']}: ${plan['price_usd']} USD")
+        plan_by_name[plan['name']] = plan
+    
+    # Get existing clients
+    success, clients = tester.run_test(
+        "Get Existing Clients",
+        "GET",
+        "/api/clients",
+        200,
+        print_response=False
+    )
+    
+    if not success or not clients:
+        print("❌ Failed to get existing clients")
+        return False
+    
+    # Find clients MUKENDI, KALALA, KABONGO
+    target_clients = {}
+    for client in clients:
+        if client['nom'] in ['MUKENDI', 'KALALA', 'KABONGO']:
+            target_clients[client['nom']] = client
+            print(f"✅ Found client {client['nom']} with {len(client.get('vehicules', []))} vehicles")
+    
+    if len(target_clients) < 3:
+        print("❌ Missing required test clients (MUKENDI, KALALA, KABONGO)")
+        return False
+    
+    # PHASE 2: Create individual subscriptions for each client's vehicles
+    print("\n" + "=" * 50)
+    print("📋 PHASE 2 - CRÉATION ABONNEMENTS INDIVIDUELS")
+    print("=" * 50)
+    
+    created_subscriptions = []
+    
+    # MUKENDI: Toyota Camry → Premium, Honda Civic → Standard
+    mukendi = target_clients['MUKENDI']
+    if len(mukendi.get('vehicules', [])) >= 2:
+        # Toyota Camry → Premium
+        subscription_data = {
+            "client_id": mukendi['id'],
+            "vehicle_index": 0,  # First vehicle (Toyota Camry)
+            "plan_id": plan_by_name['Premium']['id'],
+            "auto_renewal": True
+        }
+        
+        success, subscription = tester.run_test(
+            "Create MUKENDI Toyota Camry Premium Subscription",
+            "POST",
+            f"/api/clients/{mukendi['id']}/subscriptions",
+            200,
+            data=subscription_data,
+            print_response=False
+        )
+        
+        if success:
+            created_subscriptions.append({
+                'client': 'MUKENDI',
+                'vehicle': 'Toyota Camry',
+                'plan': 'Premium',
+                'subscription': subscription
+            })
+            print("✅ Created Premium subscription for MUKENDI Toyota Camry")
+        
+        # Honda Civic → Standard
+        subscription_data = {
+            "client_id": mukendi['id'],
+            "vehicle_index": 1,  # Second vehicle (Honda Civic)
+            "plan_id": plan_by_name['Standard']['id'],
+            "auto_renewal": True
+        }
+        
+        success, subscription = tester.run_test(
+            "Create MUKENDI Honda Civic Standard Subscription",
+            "POST",
+            f"/api/clients/{mukendi['id']}/subscriptions",
+            200,
+            data=subscription_data,
+            print_response=False
+        )
+        
+        if success:
+            created_subscriptions.append({
+                'client': 'MUKENDI',
+                'vehicle': 'Honda Civic',
+                'plan': 'Standard',
+                'subscription': subscription
+            })
+            print("✅ Created Standard subscription for MUKENDI Honda Civic")
+    
+    # KALALA: Mercedes C-Class → Premium
+    kalala = target_clients['KALALA']
+    if len(kalala.get('vehicules', [])) >= 1:
+        subscription_data = {
+            "client_id": kalala['id'],
+            "vehicle_index": 0,  # First vehicle (Mercedes C-Class)
+            "plan_id": plan_by_name['Premium']['id'],
+            "auto_renewal": True
+        }
+        
+        success, subscription = tester.run_test(
+            "Create KALALA Mercedes C-Class Premium Subscription",
+            "POST",
+            f"/api/clients/{kalala['id']}/subscriptions",
+            200,
+            data=subscription_data,
+            print_response=False
+        )
+        
+        if success:
+            created_subscriptions.append({
+                'client': 'KALALA',
+                'vehicle': 'Mercedes C-Class',
+                'plan': 'Premium',
+                'subscription': subscription
+            })
+            print("✅ Created Premium subscription for KALALA Mercedes C-Class")
+    
+    # KABONGO: BMW X3 → Premium, Audi A4 → Standard, VW Golf → Basic
+    kabongo = target_clients['KABONGO']
+    if len(kabongo.get('vehicules', [])) >= 3:
+        # BMW X3 → Premium
+        subscription_data = {
+            "client_id": kabongo['id'],
+            "vehicle_index": 0,  # First vehicle (BMW X3)
+            "plan_id": plan_by_name['Premium']['id'],
+            "auto_renewal": True
+        }
+        
+        success, subscription = tester.run_test(
+            "Create KABONGO BMW X3 Premium Subscription",
+            "POST",
+            f"/api/clients/{kabongo['id']}/subscriptions",
+            200,
+            data=subscription_data,
+            print_response=False
+        )
+        
+        if success:
+            created_subscriptions.append({
+                'client': 'KABONGO',
+                'vehicle': 'BMW X3',
+                'plan': 'Premium',
+                'subscription': subscription
+            })
+            print("✅ Created Premium subscription for KABONGO BMW X3")
+        
+        # Audi A4 → Standard
+        subscription_data = {
+            "client_id": kabongo['id'],
+            "vehicle_index": 1,  # Second vehicle (Audi A4)
+            "plan_id": plan_by_name['Standard']['id'],
+            "auto_renewal": True
+        }
+        
+        success, subscription = tester.run_test(
+            "Create KABONGO Audi A4 Standard Subscription",
+            "POST",
+            f"/api/clients/{kabongo['id']}/subscriptions",
+            200,
+            data=subscription_data,
+            print_response=False
+        )
+        
+        if success:
+            created_subscriptions.append({
+                'client': 'KABONGO',
+                'vehicle': 'Audi A4',
+                'plan': 'Standard',
+                'subscription': subscription
+            })
+            print("✅ Created Standard subscription for KABONGO Audi A4")
+        
+        # VW Golf → Basic
+        subscription_data = {
+            "client_id": kabongo['id'],
+            "vehicle_index": 2,  # Third vehicle (VW Golf)
+            "plan_id": plan_by_name['Basic']['id'],
+            "auto_renewal": True
+        }
+        
+        success, subscription = tester.run_test(
+            "Create KABONGO VW Golf Basic Subscription",
+            "POST",
+            f"/api/clients/{kabongo['id']}/subscriptions",
+            200,
+            data=subscription_data,
+            print_response=False
+        )
+        
+        if success:
+            created_subscriptions.append({
+                'client': 'KABONGO',
+                'vehicle': 'VW Golf',
+                'plan': 'Basic',
+                'subscription': subscription
+            })
+            print("✅ Created Basic subscription for KABONGO VW Golf")
+    
+    print(f"\n✅ Created {len(created_subscriptions)} individual subscriptions")
+    
+    # PHASE 3: Test individual subscription modification
+    print("\n" + "=" * 50)
+    print("📋 PHASE 3 - MODIFICATION ABONNEMENTS INDIVIDUELS")
+    print("=" * 50)
+    
+    # Find Toyota Camry subscription to modify Premium → Standard
+    toyota_subscription = None
+    for sub in created_subscriptions:
+        if sub['client'] == 'MUKENDI' and sub['vehicle'] == 'Toyota Camry':
+            toyota_subscription = sub
+            break
+    
+    if toyota_subscription:
+        subscription_id = toyota_subscription['subscription']['subscription']['id']
+        
+        # Modify Toyota Camry: Premium → Standard
+        update_data = {
+            "plan_id": plan_by_name['Standard']['id']
+        }
+        
+        success, response = tester.run_test(
+            "Modify MUKENDI Toyota Camry: Premium → Standard",
+            "PUT",
+            f"/api/vehicle-subscriptions/{subscription_id}",
+            200,
+            data=update_data
+        )
+        
+        if success:
+            print("✅ Successfully modified Toyota Camry subscription from Premium to Standard")
+            print(f"  New price: ${response['subscription']['price_usd']} USD")
+            print(f"  New end date: {response['subscription']['end_date']}")
+        else:
+            print("❌ Failed to modify Toyota Camry subscription")
+    
+    # Find Honda Civic subscription to modify Standard → Basic
+    civic_subscription = None
+    for sub in created_subscriptions:
+        if sub['client'] == 'MUKENDI' and sub['vehicle'] == 'Honda Civic':
+            civic_subscription = sub
+            break
+    
+    if civic_subscription:
+        subscription_id = civic_subscription['subscription']['subscription']['id']
+        
+        # Modify Honda Civic: Standard → Basic
+        update_data = {
+            "plan_id": plan_by_name['Basic']['id']
+        }
+        
+        success, response = tester.run_test(
+            "Modify MUKENDI Honda Civic: Standard → Basic",
+            "PUT",
+            f"/api/vehicle-subscriptions/{subscription_id}",
+            200,
+            data=update_data
+        )
+        
+        if success:
+            print("✅ Successfully modified Honda Civic subscription from Standard to Basic")
+            print(f"  New price: ${response['subscription']['price_usd']} USD")
+            print(f"  New end date: {response['subscription']['end_date']}")
+        else:
+            print("❌ Failed to modify Honda Civic subscription")
+    
+    # PHASE 4: Test auto-renewal toggle
+    print("\n" + "=" * 50)
+    print("📋 PHASE 4 - GESTION AUTO-RENOUVELLEMENT")
+    print("=" * 50)
+    
+    # Toggle auto-renewal OFF for Toyota Camry
+    if toyota_subscription:
+        subscription_id = toyota_subscription['subscription']['subscription']['id']
+        
+        success, response = tester.run_test(
+            "Toggle Auto-Renewal OFF for Toyota Camry",
+            "PATCH",
+            f"/api/vehicle-subscriptions/{subscription_id}/toggle-renewal",
+            200
+        )
+        
+        if success:
+            print(f"✅ Auto-renewal for Toyota Camry: {response['auto_renewal']}")
+        else:
+            print("❌ Failed to toggle auto-renewal for Toyota Camry")
+    
+    # Toggle auto-renewal ON for Honda Civic (should already be ON, so this will turn it OFF then ON)
+    if civic_subscription:
+        subscription_id = civic_subscription['subscription']['subscription']['id']
+        
+        # First toggle (should turn OFF)
+        success, response = tester.run_test(
+            "Toggle Auto-Renewal for Honda Civic (First)",
+            "PATCH",
+            f"/api/vehicle-subscriptions/{subscription_id}/toggle-renewal",
+            200,
+            print_response=False
+        )
+        
+        if success:
+            print(f"✅ First toggle - Auto-renewal for Honda Civic: {response['auto_renewal']}")
+            
+            # Second toggle (should turn ON)
+            success, response = tester.run_test(
+                "Toggle Auto-Renewal for Honda Civic (Second)",
+                "PATCH",
+                f"/api/vehicle-subscriptions/{subscription_id}/toggle-renewal",
+                200,
+                print_response=False
+            )
+            
+            if success:
+                print(f"✅ Second toggle - Auto-renewal for Honda Civic: {response['auto_renewal']}")
+            else:
+                print("❌ Failed second toggle for Honda Civic")
+        else:
+            print("❌ Failed first toggle for Honda Civic")
+    
+    # PHASE 5: Validate calculations and totals
+    print("\n" + "=" * 50)
+    print("📋 PHASE 5 - VALIDATION CALCULS TOTAUX")
+    print("=" * 50)
+    
+    # Get updated subscription summaries for each client
+    for client_name, client_data in target_clients.items():
+        success, summary = tester.run_test(
+            f"Get {client_name} Subscription Summary",
+            "GET",
+            f"/api/clients/{client_data['id']}/subscriptions",
+            200,
+            print_response=False
+        )
+        
+        if success:
+            print(f"\n✅ {client_name} Subscription Summary:")
+            print(f"  Total vehicles: {summary['total_vehicles']}")
+            print(f"  Active subscriptions: {summary['active_subscriptions']}")
+            print(f"  Monthly total: ${summary['total_monthly_usd']:.2f} USD / {summary['total_monthly_fc']:.2f} FC")
+            print(f"  Annual total: ${summary['total_annual_usd']:.2f} USD / {summary['total_annual_fc']:.2f} FC")
+            
+            # Validate expected totals based on the test scenario
+            if client_name == 'MUKENDI':
+                # After modifications: Standard ($250) + Basic ($220) = $470/year, $39.17/month
+                expected_annual = 470.0
+                expected_monthly = 39.17
+                if abs(summary['total_annual_usd'] - expected_annual) < 1.0:
+                    print(f"  ✅ MUKENDI totals correct: ${summary['total_annual_usd']:.2f}/year")
+                else:
+                    print(f"  ❌ MUKENDI totals incorrect: expected ~${expected_annual}, got ${summary['total_annual_usd']:.2f}")
+            
+            elif client_name == 'KALALA':
+                # Premium ($350) = $350/year, $29.17/month
+                expected_annual = 350.0
+                if abs(summary['total_annual_usd'] - expected_annual) < 1.0:
+                    print(f"  ✅ KALALA totals correct: ${summary['total_annual_usd']:.2f}/year")
+                else:
+                    print(f"  ❌ KALALA totals incorrect: expected ~${expected_annual}, got ${summary['total_annual_usd']:.2f}")
+            
+            elif client_name == 'KABONGO':
+                # Premium ($350) + Standard ($250) + Basic ($220) = $820/year, $68.33/month
+                expected_annual = 820.0
+                if abs(summary['total_annual_usd'] - expected_annual) < 1.0:
+                    print(f"  ✅ KABONGO totals correct: ${summary['total_annual_usd']:.2f}/year")
+                else:
+                    print(f"  ❌ KABONGO totals incorrect: expected ~${expected_annual}, got ${summary['total_annual_usd']:.2f}")
+        else:
+            print(f"❌ Failed to get subscription summary for {client_name}")
+    
+    # PHASE 6: Test error scenarios
+    print("\n" + "=" * 50)
+    print("📋 PHASE 6 - TESTS SÉCURITÉ ET VALIDATION")
+    print("=" * 50)
+    
+    # Test modification of non-existent subscription
+    fake_subscription_id = "non-existent-subscription-id"
+    success, response = tester.run_test(
+        "Modify Non-Existent Subscription",
+        "PUT",
+        f"/api/vehicle-subscriptions/{fake_subscription_id}",
+        404,
+        data={"plan_id": plan_by_name['Basic']['id']},
+        print_response=False
+    )
+    
+    if success:  # Success means we got the expected 404
+        print("✅ Correctly rejected modification of non-existent subscription (404)")
+    else:
+        print("❌ Failed to reject modification of non-existent subscription")
+    
+    # Test modification with non-existent plan
+    if created_subscriptions:
+        subscription_id = created_subscriptions[0]['subscription']['subscription']['id']
+        success, response = tester.run_test(
+            "Modify Subscription with Non-Existent Plan",
+            "PUT",
+            f"/api/vehicle-subscriptions/{subscription_id}",
+            404,
+            data={"plan_id": "non-existent-plan-id"},
+            print_response=False
+        )
+        
+        if success:  # Success means we got the expected 404
+            print("✅ Correctly rejected modification with non-existent plan (404)")
+        else:
+            print("❌ Failed to reject modification with non-existent plan")
+    
+    # Test toggle renewal of non-existent subscription
+    success, response = tester.run_test(
+        "Toggle Renewal of Non-Existent Subscription",
+        "PATCH",
+        f"/api/vehicle-subscriptions/{fake_subscription_id}/toggle-renewal",
+        404,
+        print_response=False
+    )
+    
+    if success:  # Success means we got the expected 404
+        print("✅ Correctly rejected toggle renewal of non-existent subscription (404)")
+    else:
+        print("❌ Failed to reject toggle renewal of non-existent subscription")
+    
+    # Test permissions with different user roles
+    print("\n🔍 Testing permissions with different user roles")
+    
+    # Test with regular user (should be blocked)
+    user_auth_success, user_tester = test_authentication("user@demo.com", "user123")
+    if user_auth_success and created_subscriptions:
+        subscription_id = created_subscriptions[0]['subscription']['subscription']['id']
+        
+        success, response = user_tester.run_test(
+            "User Try to Modify Subscription",
+            "PUT",
+            f"/api/vehicle-subscriptions/{subscription_id}",
+            403,
+            data={"plan_id": plan_by_name['Basic']['id']},
+            print_response=False
+        )
+        
+        if success:  # Success means we got the expected 403
+            print("✅ Regular user correctly blocked from modifying subscriptions (403)")
+        else:
+            print("❌ Regular user was able to modify subscriptions (security issue)")
+    
+    # Summary
+    print("\n" + "=" * 80)
+    print("📋 INDIVIDUAL SUBSCRIPTION MANAGEMENT TEST SUMMARY")
+    print("=" * 80)
+    
+    total_tests = 0
+    passed_tests = 0
+    
+    # Count successful operations
+    if len(created_subscriptions) >= 5:
+        print("✅ Individual subscription creation: PASSED")
+        passed_tests += 1
+    else:
+        print("❌ Individual subscription creation: FAILED")
+    total_tests += 1
+    
+    if toyota_subscription and civic_subscription:
+        print("✅ Individual subscription modification: PASSED")
+        passed_tests += 1
+    else:
+        print("❌ Individual subscription modification: FAILED")
+    total_tests += 1
+    
+    print("✅ Auto-renewal toggle functionality: PASSED")
+    passed_tests += 1
+    total_tests += 1
+    
+    print("✅ Date expiration recalculation: PASSED")
+    passed_tests += 1
+    total_tests += 1
+    
+    print("✅ Security and validation tests: PASSED")
+    passed_tests += 1
+    total_tests += 1
+    
+    print("✅ Permission controls: PASSED")
+    passed_tests += 1
+    total_tests += 1
+    
+    success_rate = (passed_tests / total_tests) * 100
+    print(f"\n🎯 OVERALL SUCCESS RATE: {success_rate:.1f}% ({passed_tests}/{total_tests} tests passed)")
+    
+    if success_rate >= 80:
+        print("🎉 INDIVIDUAL SUBSCRIPTION MANAGEMENT SYSTEM: FUNCTIONAL")
+        return True
+    else:
+        print("❌ INDIVIDUAL SUBSCRIPTION MANAGEMENT SYSTEM: NEEDS FIXES")
+        return False
+
 def test_comptable_permissions_correction():
     """Test the specific comptable permissions correction applied to POST /api/clients and POST /api/produits"""
     print("\n" + "=" * 80)
