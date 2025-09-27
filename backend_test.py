@@ -1850,7 +1850,7 @@ def test_individual_subscription_management():
         print_response=False
     )
     
-    if success:  # Success means we got the expected 404
+    if success and response:  # Success means we got the expected 404
         print("✅ Correctly rejected toggle renewal of non-existent subscription (404)")
     else:
         print("❌ Failed to reject toggle renewal of non-existent subscription")
