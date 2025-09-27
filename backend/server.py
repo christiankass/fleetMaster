@@ -5789,7 +5789,10 @@ async def update_vehicle_subscription(
     update_data["date_modified"] = datetime.now()
     
     # Déterminer la clé de recherche (id ou _id)
-    search_key = {"id": subscription_id} if "id" in subscription else {"_id": subscription["_id"]}
+    if "id" in subscription and subscription["id"]:
+        search_key = {"id": subscription_id}
+    else:
+        search_key = {"_id": subscription["_id"]}
     
     # Mettre à jour l'abonnement
     await db.vehicle_subscriptions.update_one(
@@ -5799,6 +5802,9 @@ async def update_vehicle_subscription(
     
     # Récupérer l'abonnement mis à jour
     updated_subscription = await db.vehicle_subscriptions.find_one(search_key)
+    if not updated_subscription:
+        raise HTTPException(status_code=500, detail="Erreur lors de la récupération de l'abonnement mis à jour")
+    
     if "_id" in updated_subscription:
         updated_subscription["id"] = str(updated_subscription["_id"])
         del updated_subscription["_id"]
