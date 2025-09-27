@@ -1102,86 +1102,37 @@ const AppContent = () => {
     await createVehicleSubscription(clientId, vehicleIndex, selectedPlan.id);
     await fetchClientSubscriptions(clientId);
   };
-  const generateProformaInvoice = async (client, vehicules) => {
+  // Générer une facture proforma pour un client existant (sans créer le client)
+  const generateProformaForExistingClient = async (clientId) => {
     try {
-      // Utiliser l'API backend pour générer la facture proforma
-      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/clients/with-proforma`, {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/clients/${clientId}/generate-proforma`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
-        },
-        body: JSON.stringify(client)
+        }
       });
 
       if (response.ok) {
         const result = await response.json();
         
-        // Rafraîchir les données après création
+        // Rafraîchir les données après génération
         await loadData();
-        await fetchClientSubscriptions(result.id);
+        await fetchClientSubscriptions(clientId);
         
         addNotification(
           'success', 
-          'Client et facture proforma créés', 
-          `Client ${client.nom} créé avec facture proforma automatique`
+          'Facture proforma générée', 
+          `Facture proforma créée pour ${result.subscriptions_count} abonnement(s)`
         );
         
         return result;
       } else {
-        throw new Error('Erreur lors de la création du client avec proforma');
+        throw new Error('Erreur lors de la génération de la facture proforma');
       }
     } catch (error) {
       console.error('Erreur génération proforma:', error);
-      
-      // Fallback: calcul manuel si l'API échoue
-      let totalCost = 0;
-      const invoiceItems = [];
-      
-      vehicules.forEach((vehicule, index) => {
-        const plan = backendSubscriptionPlans.find(p => 
-          p.name.toLowerCase() === vehicule.formule?.toLowerCase()
-        );
-        if (plan) {
-          totalCost += plan.price_usd;
-          invoiceItems.push({
-            nom: `Abonnement ${plan.name} - ${vehicule.marque} ${vehicule.modele} (${vehicule.plaque})`,
-            quantite: 1,
-            prix_unitaire: plan.price_usd,
-            total: plan.price_usd
-          });
-        }
-      });
-
-      if (totalCost > 0) {
-        const proformaInvoice = {
-          id: `PROF-${Date.now()}`,
-          numero: `PROF-${factures.length + 1}`.padStart(10, '0'),
-          client_id: client.id || 'temp',
-          client_nom: `${client.nom} ${client.prenom}`,
-          date_creation: new Date().toISOString().split('T')[0],
-          date_echeance: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-          items: invoiceItems,
-          total: totalCost,
-          devise: 'USD',
-          statut: 'proforma',
-          type: 'proforma',
-          notes: `Facture proforma pour abonnement des véhicules de ${client.nom} ${client.prenom}`
-        };
-
-        setFactures(prev => [...prev, proformaInvoice]);
-        
-        setTimeout(() => {
-          addNotification(
-            'info', 
-            'Facture proforma générée (mode local)', 
-            `Montant: $${totalCost} pour ${vehicules.length} véhicule(s)`
-          );
-        }, 500);
-        
-        return proformaInvoice;
-      }
-      
+      addNotification('error', 'Erreur', 'Impossible de générer la facture proforma');
       return null;
     }
   };
