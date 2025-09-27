@@ -2740,45 +2740,167 @@ const AppContent = () => {
               </div>
             </div>
 
-            {/* Vehicle Usage */}
+            {/* Abonnements Individuels par Véhicule */}
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
               <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-                {t('subscriptions.vehicleUsage')}
+                Abonnements par Véhicule
               </h4>
               
-              <div className="space-y-4">
+              <div className="space-y-6">
                 {clients.map(client => {
-                  const clientSubTotal = calculateClientSubscriptionTotal(client.id);
+                  const clientSub = clientSubscriptions[client.id];
+                  const vehicleSubscriptions = clientSub?.subscriptions || [];
+                  
+                  if (!client.vehicules || client.vehicules.length === 0) return null;
+                  
                   return (
-                    <div key={client.id} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                      <div>
-                        <p className="font-medium text-gray-900 dark:text-white">{client.nom} {client.postnom} {client.prenom}</p>
-                        <p className="text-sm text-gray-500 dark:text-gray-400">
-                          {client.vehicules?.length || 0} véhicule(s) - {clientSubTotal.active_subscriptions} abonnement(s) actif(s)
-                        </p>
+                    <div key={client.id} className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                      {/* Header Client */}
+                      <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-200 dark:border-gray-700">
+                        <div>
+                          <h5 className="font-semibold text-gray-900 dark:text-white">
+                            {client.nom} {client.postnom} {client.prenom}
+                          </h5>
+                          <p className="text-sm text-gray-500 dark:text-gray-400">
+                            {client.vehicules.length} véhicule(s) • {vehicleSubscriptions.length} abonnement(s)
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm font-medium text-gray-900 dark:text-white">
+                            Total: ${clientSub?.total_monthly_usd?.toFixed(2) || '0.00'}/mois
+                          </p>
+                          <p className="text-xs text-gray-500 dark:text-gray-400">
+                            ${clientSub?.total_annual_usd?.toFixed(2) || '0.00'}/an
+                          </p>
+                        </div>
                       </div>
-                      <div className="text-right">
-                        <p className="text-sm font-medium text-gray-900 dark:text-white">
-                          ${clientSubTotal.monthly_usd.toFixed(2)}/mois
-                        </p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">
-                          ${clientSubTotal.annual_usd.toFixed(2)}/an • {clientSubTotal.monthly_fc.toLocaleString()} FC/mois
-                        </p>
+                      
+                      {/* Liste des véhicules avec abonnements individuels */}
+                      <div className="space-y-3">
+                        {client.vehicules.map((vehicule, vehicleIndex) => {
+                          const subscription = vehicleSubscriptions.find(sub => sub.vehicle_index === vehicleIndex);
+                          const plan = backendSubscriptionPlans.find(p => p.id === subscription?.plan_id);
+                          
+                          return (
+                            <div key={vehicleIndex} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                              <div className="flex-1">
+                                <div className="flex items-center gap-3">
+                                  <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg flex items-center justify-center text-white font-bold">
+                                    🚗
+                                  </div>
+                                  <div>
+                                    <p className="font-medium text-gray-900 dark:text-white">
+                                      {vehicule.marque} {vehicule.modele}
+                                    </p>
+                                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                                      Plaque: {vehicule.plaque} • Châssis: {vehicule.numero_chassis}
+                                    </p>
+                                  </div>
+                                </div>
+                              </div>
+                              
+                              <div className="flex items-center gap-4">
+                                {subscription ? (
+                                  <>
+                                    {/* Plan actuel */}
+                                    <div className="text-center">
+                                      <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                                        plan?.name === 'Basic' ? 'bg-blue-100 text-blue-800' :
+                                        plan?.name === 'Standard' ? 'bg-green-100 text-green-800' :
+                                        plan?.name === 'Premium' ? 'bg-purple-100 text-purple-800' :
+                                        'bg-gray-100 text-gray-800'
+                                      }`}>
+                                        {plan?.name || subscription.plan_name}
+                                      </span>
+                                      <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                                        ${subscription.price_usd}/an
+                                      </p>
+                                    </div>
+                                    
+                                    {/* Date d'expiration */}
+                                    <div className="text-center">
+                                      <p className="text-sm font-medium text-gray-900 dark:text-white">
+                                        Expire le
+                                      </p>
+                                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                                        {subscription.end_date ? new Date(subscription.end_date).toLocaleDateString('fr-FR') : 'N/A'}
+                                      </p>
+                                    </div>
+                                    
+                                    {/* Status */}
+                                    <div className="text-center">
+                                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                        subscription.status === 'active' ? 'bg-green-100 text-green-800' :
+                                        subscription.status === 'expired' ? 'bg-red-100 text-red-800' :
+                                        'bg-yellow-100 text-yellow-800'
+                                      }`}>
+                                        {subscription.status === 'active' ? 'Actif' :
+                                         subscription.status === 'expired' ? 'Expiré' :
+                                         subscription.status}
+                                      </span>
+                                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                        {subscription.auto_renewal ? '🔄 Auto-renouv.' : '❌ Manuel'}
+                                      </p>
+                                    </div>
+                                    
+                                    {/* Actions */}
+                                    <div className="flex gap-2">
+                                      <button
+                                        onClick={() => changeVehicleSubscription(client.id, vehicleIndex, subscription)}
+                                        className="px-3 py-1 bg-blue-500 text-white rounded text-xs hover:bg-blue-600 transition"
+                                      >
+                                        Modifier
+                                      </button>
+                                      <button
+                                        onClick={() => toggleVehicleAutoRenewal(client.id, vehicleIndex, subscription)}
+                                        className={`px-3 py-1 rounded text-xs transition ${
+                                          subscription.auto_renewal 
+                                            ? 'bg-green-500 text-white hover:bg-green-600' 
+                                            : 'bg-gray-300 text-gray-700 hover:bg-gray-400'
+                                        }`}
+                                      >
+                                        {subscription.auto_renewal ? 'ON' : 'OFF'}
+                                      </button>
+                                    </div>
+                                  </>
+                                ) : (
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-sm text-gray-500">Aucun abonnement</span>
+                                    <button
+                                      onClick={() => createVehicleSubscriptionForVehicle(client.id, vehicleIndex)}
+                                      className="px-3 py-1 bg-green-500 text-white rounded text-xs hover:bg-green-600 transition"
+                                    >
+                                      Créer
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
                   );
                 })}
                 
                 {subscriptionLoading && (
-                  <div className="flex items-center justify-center p-4">
-                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-500"></div>
-                    <span className="ml-2 text-sm text-gray-500">Chargement des abonnements...</span>
+                  <div className="flex items-center justify-center p-8">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+                    <span className="ml-3 text-gray-500">Chargement des abonnements individuels...</span>
                   </div>
                 )}
                 
                 {subscriptionError && (
-                  <div className="p-3 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 rounded-lg text-sm">
-                    Erreur: {subscriptionError}
+                  <div className="p-4 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 rounded-lg">
+                    <p className="font-medium">Erreur de chargement</p>
+                    <p className="text-sm mt-1">{subscriptionError}</p>
+                  </div>
+                )}
+                
+                {clients.length === 0 && (
+                  <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                    <div className="text-4xl mb-2">🚗</div>
+                    <p>Aucun client avec véhicules trouvé</p>
                   </div>
                 )}
               </div>
