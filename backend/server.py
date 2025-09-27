@@ -5896,7 +5896,6 @@ async def generate_proforma_for_client(
         "subscriptions_count": len(subscriptions)
     }
 
-# Modifier l'endpoint de création de client pour générer automatiquement la facture proforma
 @app.post("/api/clients/with-proforma")
 async def create_client_with_proforma(
     client: Client, 
