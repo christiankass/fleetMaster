@@ -5788,15 +5788,19 @@ async def update_vehicle_subscription(
     
     update_data["date_modified"] = datetime.now()
     
+    # Déterminer la clé de recherche (id ou _id)
+    search_key = {"id": subscription_id} if "id" in subscription else {"_id": subscription["_id"]}
+    
     # Mettre à jour l'abonnement
     await db.vehicle_subscriptions.update_one(
-        {"id": subscription_id},
+        search_key,
         {"$set": update_data}
     )
     
     # Récupérer l'abonnement mis à jour
-    updated_subscription = await db.vehicle_subscriptions.find_one({"id": subscription_id})
+    updated_subscription = await db.vehicle_subscriptions.find_one(search_key)
     if "_id" in updated_subscription:
+        updated_subscription["id"] = str(updated_subscription["_id"])
         del updated_subscription["_id"]
     
     return {
