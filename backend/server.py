@@ -5788,10 +5788,11 @@ async def update_vehicle_subscription(
     
     update_data["date_modified"] = datetime.now()
     
-    # Déterminer la clé de recherche (id ou _id)
-    if "id" in subscription and subscription["id"]:
-        search_key = {"id": subscription_id}
+    # Déterminer la clé de recherche basée sur comment on a trouvé l'abonnement
+    if "id" in subscription and subscription.get("id"):
+        search_key = {"id": subscription["id"]}
     else:
+        # Si on a trouvé par _id, utiliser _id pour la mise à jour
         search_key = {"_id": subscription["_id"]}
     
     # Mettre à jour l'abonnement
