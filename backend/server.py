@@ -5836,10 +5836,11 @@ async def toggle_subscription_renewal(
     # Toggle auto_renewal
     new_auto_renewal = not subscription.get("auto_renewal", True)
     
-    # Déterminer la clé de recherche (id ou _id)
-    if "id" in subscription and subscription["id"]:
-        search_key = {"id": subscription_id}
+    # Déterminer la clé de recherche basée sur comment on a trouvé l'abonnement
+    if "id" in subscription and subscription.get("id"):
+        search_key = {"id": subscription["id"]}
     else:
+        # Si on a trouvé par _id, utiliser _id pour la mise à jour
         search_key = {"_id": subscription["_id"]}
     
     await db.vehicle_subscriptions.update_one(
