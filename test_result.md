@@ -1229,10 +1229,9 @@ metadata:
 
 test_plan:
   current_focus:
-    - "SYSTÈME D'ABONNEMENTS - Modèles et endpoints CRUD"
-    - "GÉNÉRATION FACTURES PROFORMA AUTOMATIQUE"
+    - "GESTION INDIVIDUELLE ABONNEMENTS - Endpoints et fonctionnalités avancées"
   stuck_tasks: []
-  test_all: false
+  test_all: true
   test_priority: "high_first"
 
   - task: "Correction erreur 404 mise à jour utilisateur"
