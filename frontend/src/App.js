@@ -2830,13 +2830,24 @@ const AppContent = () => {
                             {client.vehicules.length} véhicule(s) • {vehicleSubscriptions.length} abonnement(s)
                           </p>
                         </div>
-                        <div className="text-right">
-                          <p className="text-sm font-medium text-gray-900 dark:text-white">
-                            Total: ${clientSub?.total_monthly_usd?.toFixed(2) || '0.00'}/mois
-                          </p>
-                          <p className="text-xs text-gray-500 dark:text-gray-400">
-                            ${clientSub?.total_annual_usd?.toFixed(2) || '0.00'}/an
-                          </p>
+                        <div className="flex items-center gap-4">
+                          <div className="text-right">
+                            <p className="text-sm font-medium text-gray-900 dark:text-white">
+                              Total: ${clientSub?.total_monthly_usd?.toFixed(2) || '0.00'}/mois
+                            </p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400">
+                              ${clientSub?.total_annual_usd?.toFixed(2) || '0.00'}/an
+                            </p>
+                          </div>
+                          {vehicleSubscriptions.length > 0 && (
+                            <button
+                              onClick={() => generateProformaForExistingClient(client.id)}
+                              className="px-3 py-2 bg-green-500 text-white rounded text-sm hover:bg-green-600 transition flex items-center gap-2"
+                              title="Générer une facture proforma pour les abonnements actifs"
+                            >
+                              📄 Proforma
+                            </button>
+                          )}
                         </div>
                       </div>
                       
