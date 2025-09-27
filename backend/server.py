@@ -5824,6 +5824,7 @@ async def toggle_subscription_renewal(
         "auto_renewal": new_auto_renewal
     }
 
+# Modifier l'endpoint de création de client pour générer automatiquement la facture proforma
 @app.post("/api/clients/{client_id}/generate-proforma")
 async def generate_proforma_for_client(
     client_id: str,
