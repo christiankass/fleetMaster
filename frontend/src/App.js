@@ -988,6 +988,100 @@ const AppContent = () => {
       active_subscriptions: clientSub.active_subscriptions || 0
     };
   };
+
+  // Changer l'abonnement d'un véhicule spécifique
+  const changeVehicleSubscription = (clientId, vehicleIndex, currentSubscription) => {
+    // Ouvrir un modal pour sélectionner le nouveau plan
+    const newPlanId = window.prompt(
+      `Plans disponibles:\n${backendSubscriptionPlans.map(p => `${p.name} - $${p.price_usd}/an`).join('\n')}\n\nEntrez le nom du nouveau plan:`
+    );
+    
+    if (!newPlanId) return;
+    
+    const selectedPlan = backendSubscriptionPlans.find(p => 
+      p.name.toLowerCase() === newPlanId.toLowerCase()
+    );
+    
+    if (!selectedPlan) {
+      addNotification('error', 'Erreur', 'Plan non trouvé');
+      return;
+    }
+    
+    updateVehicleSubscription(clientId, vehicleIndex, selectedPlan.id, currentSubscription.id);
+  };
+
+  // Mettre à jour l'abonnement d'un véhicule
+  const updateVehicleSubscription = async (clientId, vehicleIndex, newPlanId, subscriptionId) => {
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/vehicle-subscriptions/${subscriptionId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
+        },
+        body: JSON.stringify({
+          plan_id: newPlanId
+        })
+      });
+
+      if (response.ok) {
+        // Rafraîchir les abonnements
+        await fetchClientSubscriptions(clientId);
+        addNotification('success', 'Abonnement modifié', 'Le plan d\'abonnement a été mis à jour avec succès');
+      } else {
+        throw new Error('Erreur lors de la modification de l\'abonnement');
+      }
+    } catch (error) {
+      console.error('Erreur modification abonnement:', error);
+      addNotification('error', 'Erreur', 'Impossible de modifier l\'abonnement');
+    }
+  };
+
+  // Toggle auto-renewal pour un véhicule spécifique
+  const toggleVehicleAutoRenewal = async (clientId, vehicleIndex, subscription) => {
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/vehicle-subscriptions/${subscription.id}/toggle-renewal`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
+        }
+      });
+
+      if (response.ok) {
+        // Rafraîchir les abonnements
+        await fetchClientSubscriptions(clientId);
+        addNotification('success', 'Auto-renouvellement', 
+          `Auto-renouvellement ${subscription.auto_renewal ? 'désactivé' : 'activé'}`);
+      } else {
+        throw new Error('Erreur lors de la modification du renouvellement automatique');
+      }
+    } catch (error) {
+      console.error('Erreur toggle auto-renewal:', error);
+      addNotification('error', 'Erreur', 'Impossible de modifier le renouvellement automatique');
+    }
+  };
+
+  // Créer un abonnement pour un véhicule spécifique
+  const createVehicleSubscriptionForVehicle = async (clientId, vehicleIndex) => {
+    const planName = window.prompt(
+      `Plans disponibles:\n${backendSubscriptionPlans.map(p => `${p.name} - $${p.price_usd}/an`).join('\n')}\n\nEntrez le nom du plan:`
+    );
+    
+    if (!planName) return;
+    
+    const selectedPlan = backendSubscriptionPlans.find(p => 
+      p.name.toLowerCase() === planName.toLowerCase()
+    );
+    
+    if (!selectedPlan) {
+      addNotification('error', 'Erreur', 'Plan non trouvé');
+      return;
+    }
+    
+    await createVehicleSubscription(clientId, vehicleIndex, selectedPlan.id);
+    await fetchClientSubscriptions(clientId);
+  };
   const generateProformaInvoice = async (client, vehicules) => {
     try {
       // Utiliser l'API backend pour générer la facture proforma
