@@ -1231,10 +1231,9 @@ metadata:
   run_ui: false
 
 test_plan:
-  current_focus:
-    - "GESTION INDIVIDUELLE ABONNEMENTS - Endpoints et fonctionnalités avancées"
+  current_focus: []
   stuck_tasks: []
-  test_all: true
+  test_all: false
   test_priority: "high_first"
 
   - task: "Correction erreur 404 mise à jour utilisateur"
