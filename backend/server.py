@@ -5750,6 +5750,80 @@ async def create_vehicle_subscription(
         "vehicle": vehicules[subscription_data.vehicle_index]
     }
 
+@app.put("/api/vehicle-subscriptions/{subscription_id}")
+async def update_vehicle_subscription(
+    subscription_id: str,
+    update_data: dict,
+    current_user: dict = Depends(comptable_manager_admin())
+):
+    """Mettre à jour un abonnement de véhicule"""
+    # Vérifier que l'abonnement existe
+    subscription = await db.vehicle_subscriptions.find_one({"id": subscription_id})
+    if not subscription:
+        raise HTTPException(status_code=404, detail="Abonnement non trouvé")
+    
+    # Si on change le plan, récupérer les nouvelles données
+    if "plan_id" in update_data:
+        new_plan = await get_subscription_plan_by_id(update_data["plan_id"])
+        if not new_plan:
+            raise HTTPException(status_code=404, detail="Nouveau plan d'abonnement non trouvé")
+        
+        # Calculer la nouvelle date de fin basée sur le nouveau plan
+        start_date = datetime.fromisoformat(subscription["start_date"]) if isinstance(subscription["start_date"], str) else subscription["start_date"]
+        end_date = calculate_subscription_end_date(start_date, new_plan["billing_cycle"])
+        
+        update_data.update({
+            "plan_name": new_plan["name"],
+            "price_usd": new_plan["price_usd"],
+            "price_fc": new_plan.get("price_fc", convertir_devise(new_plan["price_usd"], "USD", "FC")),
+            "end_date": end_date
+        })
+    
+    update_data["date_modified"] = datetime.now()
+    
+    # Mettre à jour l'abonnement
+    await db.vehicle_subscriptions.update_one(
+        {"id": subscription_id},
+        {"$set": update_data}
+    )
+    
+    # Récupérer l'abonnement mis à jour
+    updated_subscription = await db.vehicle_subscriptions.find_one({"id": subscription_id})
+    if "_id" in updated_subscription:
+        del updated_subscription["_id"]
+    
+    return {
+        "message": "Abonnement mis à jour avec succès",
+        "subscription": VehicleSubscription(**updated_subscription)
+    }
+
+@app.patch("/api/vehicle-subscriptions/{subscription_id}/toggle-renewal")
+async def toggle_subscription_renewal(
+    subscription_id: str,
+    current_user: dict = Depends(comptable_manager_admin())
+):
+    """Toggle le renouvellement automatique d'un abonnement"""
+    # Vérifier que l'abonnement existe
+    subscription = await db.vehicle_subscriptions.find_one({"id": subscription_id})
+    if not subscription:
+        raise HTTPException(status_code=404, detail="Abonnement non trouvé")
+    
+    # Toggle auto_renewal
+    new_auto_renewal = not subscription.get("auto_renewal", True)
+    
+    await db.vehicle_subscriptions.update_one(
+        {"id": subscription_id},
+        {"$set": {
+            "auto_renewal": new_auto_renewal,
+            "date_modified": datetime.now()
+        }}
+    )
+    
+    return {
+        "message": "Renouvellement automatique mis à jour",
+        "auto_renewal": new_auto_renewal
+    }
+
 @app.post("/api/clients/{client_id}/generate-proforma")
 async def generate_proforma_for_client(
     client_id: str,
