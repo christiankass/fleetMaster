@@ -814,17 +814,18 @@ const AppContent = () => {
 
   // Fonctions pour les abonnements
   
-  // Récupérer les plans d'abonnement du backend
+  // Récupérer les plans d'abonnement du backend - Version sécurisée
   const fetchBackendSubscriptionPlans = async () => {
     try {
       setSubscriptionLoading(true);
       setSubscriptionError(null);
       
       const token = localStorage.getItem('accessToken');
-      console.log('fetchBackendSubscriptionPlans - Token disponible:', !!token);
       
-      if (!token) {
-        throw new Error('Token d\'authentification manquant');
+      if (!token || !user) {
+        // Pas de token ou utilisateur, arrêter silencieusement
+        setSubscriptionLoading(false);
+        return;
       }
       
       const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/subscription-plans`, {
@@ -833,33 +834,33 @@ const AppContent = () => {
         }
       });
 
-      console.log('fetchBackendSubscriptionPlans - Response status:', response.status);
-
       if (response.ok) {
         const plans = await response.json();
-        console.log('fetchBackendSubscriptionPlans - Plans reçus:', plans.length);
         setBackendSubscriptionPlans(plans);
         
-        // Mettre à jour les plans frontend avec les données backend
-        const updatedPlans = subscriptionPlans.map(frontendPlan => {
-          const backendPlan = plans.find(p => p.name.toLowerCase() === frontendPlan.name.toLowerCase());
-          if (backendPlan) {
-            return {
-              ...frontendPlan,
-              price: backendPlan.price_usd,
-              price_fc: backendPlan.price_fc
-            };
-          }
-          return frontendPlan;
+        // Éviter les re-rendus excessifs en batch
+        requestAnimationFrame(() => {
+          const updatedPlans = subscriptionPlans.map(frontendPlan => {
+            const backendPlan = plans.find(p => p.name.toLowerCase() === frontendPlan.name.toLowerCase());
+            if (backendPlan) {
+              return {
+                ...frontendPlan,
+                price: backendPlan.price_usd,
+                price_fc: backendPlan.price_fc
+              };
+            }
+            return frontendPlan;
+          });
+          setSubscriptionPlans(updatedPlans);
         });
-        setSubscriptionPlans(updatedPlans);
       } else {
-        const errorText = await response.text();
-        throw new Error(`Erreur ${response.status}: ${errorText}`);
+        // Ne pas faire échouer l'app pour une erreur d'abonnements
+        console.warn('Impossible de charger les plans d\'abonnement');
+        setSubscriptionError('Plans d\'abonnement indisponibles');
       }
     } catch (error) {
-      console.error('Erreur récupération plans:', error);
-      setSubscriptionError(error.message);
+      console.warn('Erreur récupération plans (non critique):', error);
+      setSubscriptionError('Erreur chargement plans');
     } finally {
       setSubscriptionLoading(false);
     }
