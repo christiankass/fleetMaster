@@ -799,7 +799,7 @@ class ComprehensiveBackendTester:
         if success and paiements:
             print(f"   Found {len(paiements)} payments")
             for paiement in paiements[:3]:
-                print(f"   - {paiement.get('facture_numero')}: {paiement.get('statut')} - ${paiement.get('montant_usd')}")
+                print(f"   - {paiement.get('facture_numero', 'N/A')}: {paiement.get('statut', 'N/A')} - ${paiement.get('montant_usd', 0)}")
         
         # Test 7.2: POST /api/paiements/simulate - Simulate payment
         print("\n🔍 Test 7.2: POST /api/paiements/simulate - Simulate payment")
