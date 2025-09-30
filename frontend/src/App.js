@@ -891,26 +891,33 @@ const AppContent = () => {
     }
   };
 
-  // Récupérer tous les abonnements de tous les clients
+  // Récupérer tous les abonnements de tous les clients - Version sécurisée
   const fetchAllClientSubscriptions = async () => {
     try {
       setSubscriptionLoading(true);
       setSubscriptionError(null);
       
-      console.log('fetchAllClientSubscriptions - Nombre de clients:', clients.length);
-      console.log('fetchAllClientSubscriptions - Clients:', clients.map(c => ({id: c.id, nom: c.nom})));
+      if (!clients || clients.length === 0) {
+        setSubscriptionLoading(false);
+        return;
+      }
       
-      const promises = clients.map(client => {
-        console.log('Récupération abonnements pour client:', client.id, client.nom);
-        return fetchClientSubscriptions(client.id);
-      });
-      
-      const results = await Promise.all(promises);
-      console.log('fetchAllClientSubscriptions - Résultats:', results);
+      // Éviter les promesses en parallèle qui créent des cascades
+      const results = [];
+      for (const client of clients) {
+        try {
+          const result = await fetchClientSubscriptions(client.id);
+          results.push(result);
+          // Petit délai pour éviter la surcharge
+          await new Promise(resolve => setTimeout(resolve, 50));
+        } catch (error) {
+          console.warn(`Erreur abonnements client ${client.id}:`, error);
+        }
+      }
       
     } catch (error) {
-      console.error('Erreur récupération tous abonnements:', error);
-      setSubscriptionError(error.message);
+      console.warn('Erreur récupération abonnements (non critique):', error);
+      setSubscriptionError('Erreur chargement abonnements');
     } finally {
       setSubscriptionLoading(false);
     }
