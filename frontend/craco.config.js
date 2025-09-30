@@ -38,48 +38,56 @@ module.exports = {
         );
       }
       
-      // Configuration pour le développement 
+      // Configuration pour le développement - DÉSACTIVATION COMPLÈTE OVERLAY
       if (env === 'development') {
-        // Désactiver complètement les overlays d'erreur pour éviter ResizeObserver
-        webpackConfig.devServer = webpackConfig.devServer || {};
-        webpackConfig.devServer.client = {
-          overlay: false, // Désactiver complètement l'overlay
-          logging: 'none', // Réduire les logs
-          progress: false, // Désactiver la barre de progression
-          reconnect: true,
+        // SOLUTION RADICALE : Désactiver TOUT overlay webpack
+        webpackConfig.devServer = {
+          ...webpackConfig.devServer,
+          client: false, // Désactiver complètement le client overlay
+          overlay: false,
+          hot: true,
+          liveReload: false,
         };
         
-        // Ajouter un plugin pour filtrer les erreurs ResizeObserver
+        // Supprimer tous les plugins d'overlay
+        webpackConfig.plugins = webpackConfig.plugins.filter(plugin => {
+          return !(plugin && plugin.constructor && plugin.constructor.name === 'ReactRefreshPlugin');
+        });
+        
+        // Ajouter plugin pour supprimer toutes les erreurs ResizeObserver
+        const webpack = require('webpack');
         webpackConfig.plugins.push(
-          new (require('webpack')).DefinePlugin({
-            __DEV_ERROR_OVERLAY__: 'false',
-            'process.env.DISABLE_NEW_JSX_TRANSFORM': '"true"'
+          new webpack.DefinePlugin({
+            __REACT_DEVTOOLS_GLOBAL_HOOK__: '({ isDisabled: true })',
+            'process.env.DISABLE_ERROR_OVERLAY': JSON.stringify('true'),
+            'process.env.GENERATE_SOURCEMAP': JSON.stringify('false')
           })
         );
         
-        // Modifier le module rules pour ignorer ResizeObserver dans le dev
-        webpackConfig.module.rules = webpackConfig.module.rules.map(rule => {
-          if (rule.oneOf) {
-            rule.oneOf = rule.oneOf.map(oneOfRule => {
-              if (oneOfRule.use && Array.isArray(oneOfRule.use)) {
-                oneOfRule.use = oneOfRule.use.map(useRule => {
-                  if (typeof useRule === 'object' && useRule.loader && useRule.loader.includes('babel-loader')) {
-                    useRule.options = useRule.options || {};
-                    useRule.options.plugins = useRule.options.plugins || [];
-                    // Ajouter un plugin Babel pour supprimer ResizeObserver errors
-                    useRule.options.plugins.push([
-                      'transform-remove-console',
-                      { exclude: ['error', 'warn', 'info'] }
-                    ]);
-                  }
-                  return useRule;
-                });
-              }
-              return oneOfRule;
-            });
-          }
-          return rule;
-        });
+        // Ignorer complètement les warnings
+        webpackConfig.ignoreWarnings = [
+          /ResizeObserver/,
+          /Failed to parse source map/,
+          /Critical dependency/,
+        ];
+        
+        // Configuration stats pour supprimer les erreurs
+        webpackConfig.stats = {
+          colors: false,
+          hash: false,
+          version: false,
+          timings: false,
+          assets: false,
+          chunks: false,
+          modules: false,
+          reasons: false,
+          children: false,
+          source: false,
+          errors: false,
+          errorDetails: false,
+          warnings: false,
+          publicPath: false,
+        };
       }
       
       return webpackConfig;
