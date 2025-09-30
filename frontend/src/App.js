@@ -6347,7 +6347,19 @@ const AppContent = () => {
                   <button
                     onClick={() => {
                       const newLanguage = language === 'fr' ? 'en' : 'fr';
-                      changeLanguage(newLanguage);
+                      
+                      // Protection contre ResizeObserver lors du changement de langue
+                      document.body.style.transition = 'none';
+                      document.documentElement.style.transition = 'none';
+                      
+                      requestAnimationFrame(() => {
+                        changeLanguage(newLanguage);
+                        
+                        setTimeout(() => {
+                          document.body.style.transition = '';
+                          document.documentElement.style.transition = '';
+                        }, 100);
+                      });
                     }}
                     className="px-3 py-1 bg-green-500 text-white rounded-lg hover:bg-green-600 transition text-sm"
                   >
