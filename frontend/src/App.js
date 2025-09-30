@@ -1340,20 +1340,15 @@ const AppContent = () => {
   useEffect(() => {
     if (user) {
       loadData();
-      // Retarder la récupération des plans d'abonnement pour s'assurer que le token est stocké
-      setTimeout(() => {
-        fetchBackendSubscriptionPlans();
-      }, 1000);
+      // Charger les plans d'abonnement de manière plus directe
+      fetchBackendSubscriptionPlans();
     }
   }, [user]);
 
-  // Récupérer les abonnements quand les clients sont chargés
+  // Récupérer les abonnements quand les clients sont chargés - sans setTimeout
   useEffect(() => {
     if (clients.length > 0 && backendSubscriptionPlans.length > 0) {
-      // Retarder un peu plus pour s'assurer que tout est bien chargé
-      setTimeout(() => {
-        fetchAllClientSubscriptions();
-      }, 1500);
+      fetchAllClientSubscriptions();
     }
   }, [clients.length, backendSubscriptionPlans.length]);
 
