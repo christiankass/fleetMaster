@@ -246,14 +246,13 @@ class ComprehensiveBackendTester:
             for client in clients[:3]:
                 print(f"   - {client.get('nom')} ({client.get('email')})")
         
-        # Test 2.2: POST /api/clients - Create new client
-        print("\n🔍 Test 2.2: POST /api/clients - Create new client")
+        # Use a valid email domain for testing
         timestamp = datetime.now().strftime('%H%M%S')
         client_data = {
             "nom": "TESTER",
             "postnom": "Backend",
             "prenom": f"Test{timestamp}",
-            "email": f"test{timestamp}@facturapp.test",
+            "email": f"test{timestamp}@example.com",  # Changed to valid domain
             "telephone": "+243 81 234 5678",
             "adresse": "Avenue Test 123, Q/Test",
             "ville": "Kinshasa",
