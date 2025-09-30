@@ -21,130 +21,23 @@
         <title>FacturApp - Gestion de Garage</title>
         <meta name="description" content="Application de gestion de garage automobile - FacturApp">
         
-        <!-- Protection ResizeObserver ULTRA-AGRESSIVE contre webpack -->
+        <!-- Protection ResizeObserver simplifiée -->
         <script>
-            // SOLUTION DÉFINITIVE : Blocage total des erreurs ResizeObserver
+            // Solution simple pour supprimer l'erreur ResizeObserver du console
             (function() {
                 if (typeof window === 'undefined') return;
                 
-                // 1. Polyfill ResizeObserver silencieux
-                if (!window.ResizeObserver) {
-                    window.ResizeObserver = class {
-                        constructor() {}
-                        observe() {}
-                        unobserve() {}
-                        disconnect() {}
-                    };
-                } else {
-                    // Wrapping de ResizeObserver existant
-                    const OriginalResizeObserver = window.ResizeObserver;
-                    window.ResizeObserver = class extends OriginalResizeObserver {
-                        constructor(callback) {
-                            super((entries, observer) => {
-                                try {
-                                    callback(entries, observer);
-                                } catch (error) {
-                                    // Supprimer toutes les erreurs ResizeObserver
-                                    return;
-                                }
-                            });
-                        }
-                    };
-                }
-                
-                // 2. Désactiver complètement console.error pour ResizeObserver
+                // Supprimer seulement les erreurs ResizeObserver du console
                 const originalConsoleError = console.error;
                 console.error = function(...args) {
                     const message = String(args[0] || '');
-                    if (message.includes('ResizeObserver') || 
-                        message.includes('undelivered notifications') ||
-                        message.includes('loop completed')) {
-                        return; // Bloquer complètement
+                    if (message.includes('ResizeObserver loop completed with undelivered notifications')) {
+                        return; // Ignorer cette erreur spécifique
                     }
                     return originalConsoleError.apply(console, args);
                 };
                 
-                // 3. Blocage TOTAL des erreurs window
-                const originalAddEventListener = window.addEventListener;
-                window.addEventListener = function(type, listener, options) {
-                    if (type === 'error') {
-                        const wrappedListener = function(event) {
-                            if (event.error && event.error.message && 
-                                (event.error.message.includes('ResizeObserver') ||
-                                 event.error.message.includes('undelivered') ||
-                                 event.filename && event.filename.includes('bundle.js'))) {
-                                event.preventDefault();
-                                event.stopImmediatePropagation();
-                                event.stopPropagation();
-                                return false;
-                            }
-                            return listener.call(this, event);
-                        };
-                        return originalAddEventListener.call(this, type, wrappedListener, options);
-                    }
-                    return originalAddEventListener.call(this, type, listener, options);
-                };
-                
-                // 4. Bloquer les promesses rejetées
-                window.addEventListener('unhandledrejection', function(event) {
-                    const message = String(event.reason?.message || event.reason || '');
-                    if (message.includes('ResizeObserver') || message.includes('resize')) {
-                        event.preventDefault();
-                        return false;
-                    }
-                }, true);
-                
-                // 5. Supprimer les overlays webpack de manière AGGRESSIVE
-                function removeWebpackOverlays() {
-                    const overlays = document.querySelectorAll(
-                        'iframe[src*="webpack"], ' +
-                        'div[data-webpack-overlay], ' +
-                        'div[id*="webpack"], ' +
-                        'div[style*="z-index: 2147483647"], ' +
-                        'div[style*="position: fixed"][style*="top: 0"][style*="left: 0"]'
-                    );
-                    overlays.forEach(overlay => {
-                        if (overlay.innerHTML && overlay.innerHTML.includes('ResizeObserver')) {
-                            overlay.remove();
-                        }
-                    });
-                }
-                
-                // Observer mutations pour supprimer les overlays dès qu'ils apparaissent
-                if (window.MutationObserver) {
-                    const observer = new MutationObserver(removeWebpackOverlays);
-                    document.addEventListener('DOMContentLoaded', () => {
-                        observer.observe(document.body, { childList: true, subtree: true });
-                    });
-                }
-                
-                // Supprimer les overlays en continu
-                setInterval(removeWebpackOverlays, 50);
-                
-                // 6. Désactiver webpack client overlay complètement
-                window.__webpack_overlay__ = false;
-                if (window.__webpack_dev_server_client__) {
-                    window.__webpack_dev_server_client__.overlay = false;
-                }
-                
-                // 7. Bloquer les error handlers React pour ResizeObserver
-                if (window.React) {
-                    const originalCreateElement = window.React.createElement;
-                    if (originalCreateElement) {
-                        window.React.createElement = function(...args) {
-                            try {
-                                return originalCreateElement.apply(this, args);
-                            } catch (error) {
-                                if (error.message && error.message.includes('ResizeObserver')) {
-                                    return null;
-                                }
-                                throw error;
-                            }
-                        };
-                    }
-                }
-                
-                console.log('🛡️ Protection ResizeObserver ULTRA-AGRESSIVE activée');
+                console.log('🛡️ Protection ResizeObserver simplifiée activée');
             })();
         </script>
     </head>
