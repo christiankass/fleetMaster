@@ -20,26 +20,6 @@
     -->
         <title>FacturApp - Gestion de Garage</title>
         <meta name="description" content="Application de gestion de garage automobile - FacturApp">
-        
-        <!-- Protection ResizeObserver simplifiée -->
-        <script>
-            // Solution simple pour supprimer l'erreur ResizeObserver du console
-            (function() {
-                if (typeof window === 'undefined') return;
-                
-                // Supprimer seulement les erreurs ResizeObserver du console
-                const originalConsoleError = console.error;
-                console.error = function(...args) {
-                    const message = String(args[0] || '');
-                    if (message.includes('ResizeObserver loop completed with undelivered notifications')) {
-                        return; // Ignorer cette erreur spécifique
-                    }
-                    return originalConsoleError.apply(console, args);
-                };
-                
-                console.log('🛡️ Protection ResizeObserver simplifiée activée');
-            })();
-        </script>
     </head>
     <body>
         <noscript>You need to enable JavaScript to run this app.</noscript>
