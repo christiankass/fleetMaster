@@ -680,9 +680,14 @@ export const LanguageProvider = ({ children }) => {
   });
 
   const changeLanguage = (newLanguage) => {
-    if (translations[newLanguage]) {
-      setLanguage(newLanguage);
-      localStorage.setItem('language', newLanguage);
+    if (translations[newLanguage] && newLanguage !== language) {
+      console.log('Changement de langue:', language, '→', newLanguage);
+      
+      // Utiliser requestAnimationFrame pour éviter ResizeObserver errors
+      requestAnimationFrame(() => {
+        setLanguage(newLanguage);
+        localStorage.setItem('language', newLanguage);
+      });
     }
   };
 
@@ -700,7 +705,8 @@ export const LanguageProvider = ({ children }) => {
     return translation;
   };
 
-  const value = {
+  // Mémoriser la valeur du contexte pour éviter les re-rendus inutiles
+  const value = React.useMemo(() => ({
     language,
     changeLanguage,
     t,
@@ -708,7 +714,7 @@ export const LanguageProvider = ({ children }) => {
       { code: 'fr', name: 'Français', flag: '🇫🇷' },
       { code: 'en', name: 'English', flag: '🇺🇸' }
     ]
-  };
+  }), [language]);
 
   return (
     <LanguageContext.Provider value={value}>
