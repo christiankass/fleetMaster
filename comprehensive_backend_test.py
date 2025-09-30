@@ -797,8 +797,12 @@ class ComprehensiveBackendTester:
         
         if success and paiements:
             print(f"   Found {len(paiements)} payments")
-            for paiement in paiements[:3]:
-                print(f"   - {paiement.get('facture_numero', 'N/A')}: {paiement.get('statut', 'N/A')} - ${paiement.get('montant_usd', 0)}")
+            # Handle case where paiements might not be a list
+            if isinstance(paiements, list):
+                for paiement in paiements[:3]:
+                    print(f"   - {paiement.get('facture_numero', 'N/A')}: {paiement.get('statut', 'N/A')} - ${paiement.get('montant_usd', 0)}")
+            else:
+                print(f"   - Payments data structure: {type(paiements)}")
         
         # Test 7.2: POST /api/paiements/simulate - Simulate payment
         print("\n🔍 Test 7.2: POST /api/paiements/simulate - Simulate payment")
