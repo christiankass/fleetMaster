@@ -75,15 +75,21 @@
                 }, true);
                 
                 // 5. Suppression des overlays webpack en mode développement
-                if (process && process.env && process.env.NODE_ENV === 'development') {
-                    // Désactiver l'overlay webpack
-                    const style = document.createElement('style');
-                    style.textContent = `
-                        iframe[src*="webpack-dev-server"] { display: none !important; }
-                        div[data-webpack-overlay] { display: none !important; }
-                        div[id*="webpack"] { display: none !important; }
-                    `;
-                    document.head.appendChild(style);
+                try {
+                    // Vérifier si nous sommes en mode développement sans référencer process directement
+                    const isDev = window.location.hostname === 'localhost' || window.location.hostname.includes('preview');
+                    if (isDev) {
+                        // Désactiver l'overlay webpack
+                        const style = document.createElement('style');
+                        style.textContent = `
+                            iframe[src*="webpack-dev-server"] { display: none !important; }
+                            div[data-webpack-overlay] { display: none !important; }
+                            div[id*="webpack"] { display: none !important; }
+                        `;
+                        document.head.appendChild(style);
+                    }
+                } catch(e) {
+                    // Ignorer les erreurs de détection d'environnement
                 }
                 
                 // 6. Override handleError de webpack si présent
