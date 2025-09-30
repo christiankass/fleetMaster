@@ -284,8 +284,13 @@ const AppContent = () => {
       headers: {}
     };
 
-    if (accessToken) {
-      config.headers.Authorization = `Bearer ${accessToken}`;
+    // Récupérer le token depuis le context OU localStorage comme fallback
+    const token = accessToken || localStorage.getItem('accessToken');
+    
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    } else {
+      console.warn('Aucun token d\'authentification trouvé pour', method, url);
     }
 
     if (data && (method === 'POST' || method === 'PUT')) {
