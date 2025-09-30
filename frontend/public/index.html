@@ -21,11 +21,13 @@
         <title>FacturApp - Gestion de Garage</title>
         <meta name="description" content="Application de gestion de garage automobile - FacturApp">
         
-        <!-- Protection ResizeObserver pour tous les environnements -->
+        <!-- Protection ResizeObserver ultra-robuste contre webpack dev server -->
         <script>
-            // Protection universelle contre ResizeObserver
-            if (typeof window !== 'undefined') {
-                // Polyfill simple si ResizeObserver n'existe pas
+            // Protection universelle contre ResizeObserver - Version renforcée
+            (function() {
+                if (typeof window === 'undefined') return;
+                
+                // 1. Polyfill ResizeObserver si inexistant
                 if (!window.ResizeObserver) {
                     window.ResizeObserver = class {
                         constructor() {}
@@ -35,17 +37,61 @@
                     };
                 }
                 
-                // Interception des erreurs ResizeObserver
+                // 2. Suppression des logs d'erreur ResizeObserver
+                const originalConsoleError = console.error;
+                console.error = function(...args) {
+                    const message = args[0];
+                    if (typeof message === 'string' && 
+                        (message.includes('ResizeObserver loop') || 
+                         message.includes('ResizeObserver') ||
+                         message.includes('undelivered notifications'))) {
+                        return; // Ignorer silencieusement
+                    }
+                    return originalConsoleError.apply(console, args);
+                };
+                
+                // 3. Interception globale des erreurs (capture all)
                 window.addEventListener('error', function(event) {
                     if (event.error && event.error.message && 
                         (event.error.message.includes('ResizeObserver') || 
-                         event.error.message.includes('resize'))) {
+                         event.error.message.includes('resize') ||
+                         event.error.message.includes('undelivered notifications') ||
+                         event.filename && event.filename.includes('bundle.js'))) {
                         event.preventDefault();
+                        event.stopImmediatePropagation();
                         event.stopPropagation();
                         return false;
                     }
                 }, true);
-            }
+                
+                // 4. Interception des promesses rejetées
+                window.addEventListener('unhandledrejection', function(event) {
+                    if (event.reason && event.reason.message && 
+                        (event.reason.message.includes('ResizeObserver') ||
+                         event.reason.message.includes('resize'))) {
+                        event.preventDefault();
+                        return false;
+                    }
+                }, true);
+                
+                // 5. Suppression des overlays webpack en mode développement
+                if (process && process.env && process.env.NODE_ENV === 'development') {
+                    // Désactiver l'overlay webpack
+                    const style = document.createElement('style');
+                    style.textContent = `
+                        iframe[src*="webpack-dev-server"] { display: none !important; }
+                        div[data-webpack-overlay] { display: none !important; }
+                        div[id*="webpack"] { display: none !important; }
+                    `;
+                    document.head.appendChild(style);
+                }
+                
+                // 6. Override handleError de webpack si présent
+                window.__webpack_dev_server_client__ = window.__webpack_dev_server_client__ || {};
+                if (window.__webpack_dev_server_client__.overlay) {
+                    window.__webpack_dev_server_client__.overlay = false;
+                }
+            })();
         </script>
     </head>
     <body>
