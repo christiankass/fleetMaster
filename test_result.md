@@ -1233,8 +1233,8 @@ metadata:
 test_plan:
   current_focus: []
   stuck_tasks: []
-  test_all: false
-  test_priority: "high_first"
+  test_all: true
+  test_priority: "comprehensive_full_app_test"
 
   - task: "Correction erreur 404 mise à jour utilisateur"
     implemented: true
