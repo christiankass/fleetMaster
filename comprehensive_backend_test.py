@@ -1022,7 +1022,7 @@ class ComprehensiveBackendTester:
         print("\n🔍 Test 10.2: POST /api/users - Create new user")
         timestamp = datetime.now().strftime('%H%M%S')
         user_data = {
-            "email": f"testuser{timestamp}@facturapp.test",
+            "email": f"testuser{timestamp}@example.com",  # Changed to valid domain
             "nom": "Test",
             "prenom": f"User{timestamp}",
             "password": "testpassword123",
