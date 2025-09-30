@@ -3508,7 +3508,22 @@ const AppContent = () => {
               <button
                 onClick={() => {
                   const newLanguage = language === 'fr' ? 'en' : 'fr';
-                  changeLanguage(newLanguage);
+                  
+                  // Protection contre ResizeObserver lors du changement de langue
+                  // Désactiver temporairement les transitions
+                  document.body.style.transition = 'none';
+                  document.documentElement.style.transition = 'none';
+                  
+                  // Effectuer le changement de langue avec requestAnimationFrame
+                  requestAnimationFrame(() => {
+                    changeLanguage(newLanguage);
+                    
+                    // Rétablir les transitions après le changement
+                    setTimeout(() => {
+                      document.body.style.transition = '';
+                      document.documentElement.style.transition = '';
+                    }, 100);
+                  });
                 }}
                 className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
                 title={`Changer en ${language === 'fr' ? 'English' : 'Français'}`}
