@@ -331,7 +331,7 @@ class ComprehensiveBackendTester:
             "nom": "PROFORMA",
             "postnom": "Test",
             "prenom": f"Client{timestamp2}",
-            "email": f"proforma{timestamp2}@facturapp.test",
+            "email": f"proforma{timestamp2}@example.com",  # Changed to valid domain
             "telephone": "+243 81 345 6789",
             "adresse": "Avenue Proforma 456",
             "ville": "Kinshasa",
