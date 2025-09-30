@@ -1306,34 +1306,50 @@ const AppContent = () => {
     loadData();
   }, []);
 
-  // Protection globale contre ResizeObserver errors
+  // Protection globale contre ResizeObserver errors - Version améliorée
   useEffect(() => {
-    const handleError = (event) => {
-      if (event.error && event.error.message && 
-          event.error.message.includes('ResizeObserver loop')) {
-        console.warn('ResizeObserver error intercepted (développement seulement):', event.error.message);
-        event.preventDefault();
-        event.stopPropagation();
-        return false;
-      }
-    };
+    // Polyfill plus robuste pour ResizeObserver
+    if (typeof window !== 'undefined') {
+      const originalConsoleError = console.error;
+      console.error = (...args) => {
+        if (args[0] && typeof args[0] === 'string' && 
+            args[0].includes('ResizeObserver loop completed with undelivered notifications')) {
+          // Ignorer silencieusement cette erreur ResizeObserver
+          return;
+        }
+        originalConsoleError.apply(console, args);
+      };
 
-    const handleUnhandledRejection = (event) => {
-      if (event.reason && event.reason.message && 
-          event.reason.message.includes('ResizeObserver loop')) {
-        console.warn('ResizeObserver promise rejection intercepted:', event.reason.message);
-        event.preventDefault();
-        return false;
-      }
-    };
+      const handleError = (event) => {
+        if (event.error && event.error.message) {
+          if (event.error.message.includes('ResizeObserver loop') ||
+              event.error.message.includes('ResizeObserver')) {
+            console.warn('ResizeObserver error supprimé:', event.error.message);
+            event.preventDefault();
+            event.stopPropagation();
+            return false;
+          }
+        }
+      };
 
-    window.addEventListener('error', handleError);
-    window.addEventListener('unhandledrejection', handleUnhandledRejection);
+      const handleUnhandledRejection = (event) => {
+        if (event.reason && event.reason.message && 
+            event.reason.message.includes('ResizeObserver')) {
+          console.warn('ResizeObserver promise rejection supprimée:', event.reason.message);
+          event.preventDefault();
+          return false;
+        }
+      };
 
-    return () => {
-      window.removeEventListener('error', handleError);
-      window.removeEventListener('unhandledrejection', handleUnhandledRejection);
-    };
+      window.addEventListener('error', handleError, true);
+      window.addEventListener('unhandledrejection', handleUnhandledRejection, true);
+
+      return () => {
+        console.error = originalConsoleError;
+        window.removeEventListener('error', handleError, true);
+        window.removeEventListener('unhandledrejection', handleUnhandledRejection, true);
+      };
+    }
   }, []);
 
   // Charger les données au montage
