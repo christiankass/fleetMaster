@@ -243,8 +243,11 @@ class ComprehensiveBackendTester:
         
         if success and clients:
             print(f"   Found {len(clients)} clients")
-            for client in clients[:3]:
-                print(f"   - {client.get('nom')} ({client.get('email')})")
+            if isinstance(clients, list):
+                for client in clients[:3]:
+                    print(f"   - {client.get('nom')} ({client.get('email')})")
+            else:
+                print(f"   - Clients data structure: {type(clients)}")
         
         # Use a valid email domain for testing
         timestamp = datetime.now().strftime('%H%M%S')
