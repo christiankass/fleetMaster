@@ -22,7 +22,7 @@ echo "🎉 Plus d'erreurs ResizeObserver webpack !"
 sleep 3
 if pgrep -f "serve-production.js" > /dev/null; then
     echo "✅ Serveur de production démarré avec succès"
-    echo "🌐 Application disponible sur https://autofix-admin-3.preview.emergentagent.com"
+    echo "🌐 Application disponible sur https://garage-manager-12.preview.emergentagent.com"
 else
     echo "❌ Erreur démarrage serveur de production"
 fi

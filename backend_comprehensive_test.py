@@ -13,7 +13,7 @@ import uuid
 class FacturAppBackendTester:
     def __init__(self):
         # Use the backend URL from frontend/.env
-        self.base_url = "https://autofix-admin-3.preview.emergentagent.com"
+        self.base_url = "https://garage-manager-12.preview.emergentagent.com"
         self.api_url = f"{self.base_url}/api"
         self.headers = {'Content-Type': 'application/json'}
         self.token = None

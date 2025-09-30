@@ -10,7 +10,7 @@ from datetime import datetime
 
 class FactureCancellationTest:
     def __init__(self):
-        self.base_url = "https://autofix-admin-3.preview.emergentagent.com"
+        self.base_url = "https://garage-manager-12.preview.emergentagent.com"
         self.admin_token = None
         self.test_facture_id = None
         

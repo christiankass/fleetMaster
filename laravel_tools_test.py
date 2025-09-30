@@ -20,7 +20,7 @@ import uuid
 class FacturAppLaravelTester:
     def __init__(self):
         # URL du backend depuis le fichier .env du frontend
-        self.base_url = "https://autofix-admin-3.preview.emergentagent.com"
+        self.base_url = "https://garage-manager-12.preview.emergentagent.com"
         self.api_url = f"{self.base_url}/api"
         
         # Utilisateurs de test selon les spécifications

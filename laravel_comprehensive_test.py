@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 import uuid
 
 class LaravelFacturAppTester:
-    def __init__(self, base_url="https://autofix-admin-3.preview.emergentagent.com"):
+    def __init__(self, base_url="https://garage-manager-12.preview.emergentagent.com"):
         self.base_url = base_url
         self.tests_run = 0
         self.tests_passed = 0

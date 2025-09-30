@@ -15,7 +15,7 @@ import time
 class LaravelToolsBackendTester:
     def __init__(self):
         # Backend URL from frontend .env
-        self.base_url = "https://autofix-admin-3.preview.emergentagent.com"
+        self.base_url = "https://garage-manager-12.preview.emergentagent.com"
         self.api_url = f"{self.base_url}/api"
         
         # Test users as specified in review request

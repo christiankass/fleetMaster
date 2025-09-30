@@ -7,7 +7,7 @@ import requests
 import json
 
 def test_fastapi_migration():
-    base_url = "https://autofix-admin-3.preview.emergentagent.com"
+    base_url = "https://garage-manager-12.preview.emergentagent.com"
     
     print("🚀 FastAPI Migration Test - Core Functionality")
     print("=" * 60)

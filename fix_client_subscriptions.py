@@ -10,7 +10,7 @@ import json
 def get_auth_token():
     """Obtenir le token d'authentification"""
     response = requests.post(
-        "https://autofix-admin-3.preview.emergentagent.com/api/auth/login",
+        "https://garage-manager-12.preview.emergentagent.com/api/auth/login",
         json={"email": "admin@facturapp.rdc", "password": "admin123"},
         headers={"Content-Type": "application/json"}
     )
@@ -19,7 +19,7 @@ def get_auth_token():
 def get_all_clients(token):
     """Récupérer tous les clients"""
     response = requests.get(
-        "https://autofix-admin-3.preview.emergentagent.com/api/clients",
+        "https://garage-manager-12.preview.emergentagent.com/api/clients",
         headers={"Authorization": f"Bearer {token}"}
     )
     return response.json()
@@ -27,7 +27,7 @@ def get_all_clients(token):
 def get_subscription_plans(token):
     """Récupérer tous les plans d'abonnement"""
     response = requests.get(
-        "https://autofix-admin-3.preview.emergentagent.com/api/subscription-plans",
+        "https://garage-manager-12.preview.emergentagent.com/api/subscription-plans",
         headers={"Authorization": f"Bearer {token}"}
     )
     return response.json()
@@ -35,7 +35,7 @@ def get_subscription_plans(token):
 def get_client_subscriptions(token, client_id):
     """Récupérer les abonnements d'un client"""
     response = requests.get(
-        f"https://autofix-admin-3.preview.emergentagent.com/api/clients/{client_id}/subscriptions",
+        f"https://garage-manager-12.preview.emergentagent.com/api/clients/{client_id}/subscriptions",
         headers={"Authorization": f"Bearer {token}"}
     )
     return response.json()
@@ -43,7 +43,7 @@ def get_client_subscriptions(token, client_id):
 def create_subscription(token, client_id, vehicle_index, plan_id):
     """Créer un abonnement pour un véhicule"""
     response = requests.post(
-        f"https://autofix-admin-3.preview.emergentagent.com/api/clients/{client_id}/subscriptions",
+        f"https://garage-manager-12.preview.emergentagent.com/api/clients/{client_id}/subscriptions",
         json={
             "client_id": client_id,
             "vehicle_index": vehicle_index,
