@@ -412,7 +412,8 @@ const AppContent = () => {
           addNotification(
             'success',
             editingClient ? 'Client modifié' : 'Nouveau client',
-            `Le client ${clientForm.nom} ${clientForm.prenom} a été ${editingClient ? 'modifié' : 'créé'} avec succès`
+          showNotification(
+            t('msg.clientCreated', { name: `${clientForm.nom} ${clientForm.prenom}` })
           );
         }, 100);
         
