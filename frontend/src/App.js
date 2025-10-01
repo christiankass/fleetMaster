@@ -339,7 +339,7 @@ const AppContent = () => {
       }
     } catch (error) {
       console.error('Erreur chargement données:', error);
-      showNotification('Erreur lors du chargement des données', 'error');
+      showNotification(t('msg.dataLoadingError'), 'error');
     } finally {
       setLoading(false);
     }
