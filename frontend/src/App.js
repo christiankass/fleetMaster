@@ -3947,7 +3947,7 @@ const AppContent = () => {
                         
                         <div className="md:col-span-2 space-y-1">
                           <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">
-                            📋 Formule d'abonnement
+                            📋 {t('clients.form.subscriptionPlan')}
                           </label>
                           <div className="flex flex-col space-y-2">
                             <select
