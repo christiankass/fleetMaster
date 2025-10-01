@@ -3701,10 +3701,10 @@ const AppContent = () => {
                 </div>
                 <div>
                   <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                    {editingClient ? 'Modifier le Client' : 'Nouveau Client'}
+                    {editingClient ? t('clients.form.title.edit') : t('clients.form.title.new')}
                   </h2>
                   <p className="text-sm text-gray-500 dark:text-gray-400">
-                    Enregistrement d'un client avec ses véhicules
+                    {t('clients.form.subtitle')}
                   </p>
                 </div>
               </div>
