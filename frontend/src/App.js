@@ -1705,7 +1705,7 @@ const AppContent = () => {
             }}
             className="bg-purple-500 text-white px-4 py-2 rounded-lg hover:bg-purple-600 transition flex items-center gap-2"
           >
-            <span>📋</span> Voir toutes les catégories
+            <span>📋</span> {t('products.viewAllCategories')}
           </button>
           <button 
             onClick={async () => {
