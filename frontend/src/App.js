@@ -409,9 +409,6 @@ const AppContent = () => {
         
         // 4. Une seule notification finale après tout le reste
         setTimeout(() => {
-          addNotification(
-            'success',
-            editingClient ? 'Client modifié' : 'Nouveau client',
           showNotification(
             t('msg.clientCreated', { name: `${clientForm.nom} ${clientForm.prenom}` })
           );
