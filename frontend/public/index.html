@@ -20,6 +20,62 @@
     -->
         <title>FacturApp - Gestion de Garage</title>
         <meta name="description" content="Application de gestion de garage automobile - FacturApp">
+        
+        <!-- Suppression définitive erreur ResizeObserver -->
+        <script>
+            // Intercepter et bloquer définitivement les erreurs ResizeObserver
+            (function() {
+                // 1. Bloquer les erreurs dans la console
+                const originalError = console.error;
+                console.error = function(...args) {
+                    const message = String(args[0] || '');
+                    if (message.includes('ResizeObserver loop completed with undelivered notifications')) {
+                        return; // Ignorer complètement cette erreur
+                    }
+                    return originalError.apply(console, args);
+                };
+                
+                // 2. Intercepter les erreurs au niveau window
+                window.addEventListener('error', function(event) {
+                    if (event.message && event.message.includes('ResizeObserver')) {
+                        event.preventDefault();
+                        event.stopImmediatePropagation();
+                        return false;
+                    }
+                }, true);
+                
+                // 3. Intercepter les promesses rejetées
+                window.addEventListener('unhandledrejection', function(event) {
+                    const message = String(event.reason?.message || event.reason || '');
+                    if (message.includes('ResizeObserver')) {
+                        event.preventDefault();
+                        return false;
+                    }
+                }, true);
+                
+                // 4. Désactiver complètement l'overlay webpack pour ResizeObserver
+                const originalAddEventListener = EventTarget.prototype.addEventListener;
+                EventTarget.prototype.addEventListener = function(type, listener, options) {
+                    if (type === 'message' && this === window) {
+                        const wrappedListener = function(event) {
+                            if (event.data && typeof event.data === 'object') {
+                                if (event.data.type === 'overlay' || 
+                                    (event.data.level === 'error' && 
+                                     event.data.messages && 
+                                     JSON.stringify(event.data.messages).includes('ResizeObserver'))) {
+                                    return; // Bloquer les messages d'overlay ResizeObserver
+                                }
+                            }
+                            return listener.call(this, event);
+                        };
+                        return originalAddEventListener.call(this, type, wrappedListener, options);
+                    }
+                    return originalAddEventListener.call(this, type, listener, options);
+                };
+                
+                console.log('🛡️ Protection ResizeObserver renforcée activée');
+            })();
+        </script>
     </head>
     <body>
         <noscript>You need to enable JavaScript to run this app.</noscript>
