@@ -2577,7 +2577,7 @@ const AppContent = () => {
 
   const renderUsersContent = () => (
     <div className="space-y-6">
-      <h3 className="text-lg font-medium text-gray-900 dark:text-white">Gestion des utilisateurs</h3>
+      <h3 className="text-lg font-medium text-gray-900 dark:text-white">{t('users.title')}</h3>
       <div className="bg-white dark:bg-gray-800 rounded-lg p-6">
         <UserManagement />
       </div>
