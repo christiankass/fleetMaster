@@ -1,18 +1,29 @@
-// Configuration CRACO simplifiée et stable
+// Configuration CRACO pour désactiver complètement l'overlay ResizeObserver
 const path = require('path');
 
 module.exports = {
+  devServer: {
+    client: {
+      overlay: false,
+    },
+  },
   webpack: {
     configure: (webpackConfig, { env, paths }) => {
-      // Configuration minimale pour éviter les erreurs
+      // Configuration renforcée pour empêcher l'overlay
       if (env === 'development') {
-        // Désactiver uniquement l'overlay sans casser webpack
+        // Désactiver complètement l'overlay dans toutes les configurations
         if (webpackConfig.devServer) {
           webpackConfig.devServer.client = {
             ...webpackConfig.devServer.client,
-            overlay: false
+            overlay: false,
           };
         }
+        
+        // Ajouter une configuration supplémentaire pour webpack-dev-server
+        webpackConfig.infrastructureLogging = {
+          ...webpackConfig.infrastructureLogging,
+          level: 'error',
+        };
       }
       
       return webpackConfig;
