@@ -109,7 +109,7 @@ const translations = {
     'products.viewAllCategories': 'Voir toutes les catégories',
     'products.newService': 'Nouveau Service',
     'products.editService': 'Modifier le Service',
-    'products.addService': 'Ajouter un nouveau service automobile'
+    'products.addService': 'Ajouter un nouveau service automobile',
     
     // Invoices Section
     'invoices.title': 'Gestion des factures',
