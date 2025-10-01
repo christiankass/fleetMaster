@@ -456,7 +456,7 @@ const AppContent = () => {
       setShowServiceModal(false);
       setServiceForm({ nom: '', description: '', prix_usd: '', prix_fc: '', categorie: '', duree_estimee: '' });
       setEditingService(null);
-      showNotification(editingService ? 'Service modifié avec succès' : 'Service créé avec succès');
+      showNotification(editingService ? t('msg.serviceModified') : t('msg.serviceCreated'));
     } catch (error) {
       console.error('Erreur sauvegarde service:', error);
       showNotification('Erreur lors de la sauvegarde du service', 'error');
