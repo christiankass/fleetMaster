@@ -620,7 +620,7 @@ const translations = {
     'btn.export': 'Export',
     'btn.modify': 'Modify',
     'btn.manage': 'Manage',
-    'btn.new': 'New'
+    'btn.new': 'New',
     
     // Forms
     'form.name': 'Name',
