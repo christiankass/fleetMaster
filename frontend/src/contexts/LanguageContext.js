@@ -478,6 +478,14 @@ const translations = {
     'products.stockManagement': 'Stock Management',
     'products.actions': 'Actions',
     'products.empty': 'No services found',
+    'products.category': 'Category',
+    'products.duration': 'Duration',
+    'products.service': 'Service',
+    'products.categories': 'Categories',
+    'products.viewAllCategories': 'View All Categories',
+    'products.newService': 'New Service',
+    'products.editService': 'Edit Service',
+    'products.addService': 'Add a new automotive service'
     
     // Invoices Section
     'invoices.title': 'Invoice Management',
