@@ -102,6 +102,14 @@ const translations = {
     'products.stockManagement': 'Gestion stock',
     'products.actions': 'Actions',
     'products.empty': 'Aucun service trouvé',
+    'products.category': 'Catégorie',
+    'products.duration': 'Durée',
+    'products.service': 'Service',
+    'products.categories': 'Catégories',
+    'products.viewAllCategories': 'Voir toutes les catégories',
+    'products.newService': 'Nouveau Service',
+    'products.editService': 'Modifier le Service',
+    'products.addService': 'Ajouter un nouveau service automobile'
     
     // Invoices Section
     'invoices.title': 'Gestion des factures',
