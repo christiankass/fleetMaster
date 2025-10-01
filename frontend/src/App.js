@@ -1643,7 +1643,7 @@ const AppContent = () => {
                     </button>
                     <button
                       onClick={async () => {
-                        if (window.confirm('Êtes-vous sûr de vouloir supprimer ce client ?')) {
+                        if (window.confirm(t('msg.confirm.deleteClient'))) {
                           try {
                             // Appeler l'API de suppression
                             await apiCall('DELETE', `/api/clients/${client.id}`);
