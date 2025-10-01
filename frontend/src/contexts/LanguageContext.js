@@ -26,6 +26,7 @@ const translations = {
     // Navigation
     'nav.dashboard': 'Tableau de bord',
     'nav.clients': 'Clients',
+    'nav.services': 'Services',
     'nav.products': 'Services',
     'nav.invoices': 'Factures',
     'nav.payments': 'Paiements',
