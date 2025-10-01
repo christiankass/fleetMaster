@@ -3931,7 +3931,7 @@ const AppContent = () => {
                         
                         <div className="space-y-1">
                           <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">
-                            Plaque d'immatriculation
+                            {t('clients.form.licensePlate')}
                           </label>
                           <input
                             type="text"
