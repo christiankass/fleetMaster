@@ -1652,10 +1652,10 @@ const AppContent = () => {
                             const response = await apiCall('GET', '/api/clients');
                             setClients(response.data || []);
                             
-                            showNotification('Client supprimé avec succès', 'success');
+                            showNotification(t('msg.clientDeleted'), 'success');
                           } catch (error) {
                             console.error('Erreur lors de la suppression du client:', error);
-                            showNotification('Erreur lors de la suppression du client', 'error');
+                            showNotification(t('msg.clientDeleteError'), 'error');
                           }
                         }
                       }}
