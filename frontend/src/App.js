@@ -1661,7 +1661,7 @@ const AppContent = () => {
                       }}
                       className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
                     >
-                      🗑️ Supprimer
+                      🗑️ {t('btn.delete')}
                     </button>
                   </td>
                 </tr>
@@ -1824,7 +1824,7 @@ const AppContent = () => {
                       }}
                       className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
                     >
-                      🗑️ Supprimer
+                      🗑️ {t('btn.delete')}
                     </button>
                   </td>
                 </tr>
@@ -1965,7 +1965,7 @@ const AppContent = () => {
                       }}
                       className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
                     >
-                      🗑️ Supprimer
+                      🗑️ {t('btn.delete')}
                     </button>
                   </td>
                 </tr>
@@ -2096,7 +2096,7 @@ const AppContent = () => {
                       }}
                       className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
                     >
-                      🗑️ Supprimer
+                      🗑️ {t('btn.delete')}
                     </button>
                   </td>
                 </tr>
@@ -2437,7 +2437,7 @@ const AppContent = () => {
                           }}
                           className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
                         >
-                          🗑️ Supprimer
+                          🗑️ {t('btn.delete')}
                         </button>
                       </td>
                     </tr>
@@ -2557,7 +2557,7 @@ const AppContent = () => {
                         }}
                         className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
                       >
-                        🗑️ Supprimer
+                        🗑️ {t('btn.delete')}
                       </button>
                     </td>
                   </tr>
@@ -6243,7 +6243,7 @@ const AppContent = () => {
                             }}
                             className="text-xs text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 font-medium"
                           >
-                            🗑️ Supprimer
+                            🗑️ {t('btn.delete')}
                           </button>
                         </div>
                       </div>
