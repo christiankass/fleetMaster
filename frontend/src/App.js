@@ -3998,7 +3998,7 @@ const AppContent = () => {
                   }}
                   className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 dark:bg-red-600 dark:hover:bg-red-700"
                 >
-                  Annuler
+                  {t('btn.cancel')}
                 </button>
                 <button
                   type="submit"
@@ -4147,7 +4147,7 @@ const AppContent = () => {
                   }}
                   className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 dark:bg-red-600 dark:hover:bg-red-700"
                 >
-                  Annuler
+                  {t('btn.cancel')}
                 </button>
                 <button
                   type="submit"
@@ -4422,7 +4422,7 @@ const AppContent = () => {
                   }}
                   className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 dark:bg-red-600 dark:hover:bg-red-700"
                 >
-                  Annuler
+                  {t('btn.cancel')}
                 </button>
                 <button
                   type="submit"
@@ -4587,7 +4587,7 @@ const AppContent = () => {
                   }}
                   className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 dark:bg-red-600 dark:hover:bg-red-700"
                 >
-                  Annuler
+                  {t('btn.cancel')}
                 </button>
                 <button
                   type="submit"
