@@ -1639,7 +1639,7 @@ const AppContent = () => {
                       className="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
                       title="Voir les détails complets"
                     >
-                      👁️ Détails
+                      👁️ {t('btn.details')}
                     </button>
                     <button
                       onClick={async () => {
