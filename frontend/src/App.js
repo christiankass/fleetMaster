@@ -1690,7 +1690,7 @@ const AppContent = () => {
   const renderServicesContent = () => (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h3 className="text-lg font-medium text-gray-900 dark:text-white">Gestion des services</h3>
+        <h3 className="text-lg font-medium text-gray-900 dark:text-white">{t('products.title')}</h3>
         <div className="flex space-x-3">
           <button
             onClick={async () => {
