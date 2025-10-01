@@ -4008,9 +4008,9 @@ const AppContent = () => {
                       ? 'bg-gray-300 dark:bg-gray-600 text-gray-500 dark:text-gray-400 cursor-not-allowed'
                       : 'bg-purple-500 hover:bg-purple-600 text-white'
                   }`}
-                  title={!clientForm.nom || !clientForm.email ? 'Veuillez remplir les champs obligatoires (Nom et Email)' : ''}
+                  title={!clientForm.nom || !clientForm.email ? t('clients.form.requiredFieldsTooltip') : ''}
                 >
-                  {!clientForm.nom || !clientForm.email ? '⚠️ Champs requis' : (editingClient ? '💾 Modifier' : '💾 Enregistrer')}
+                  {!clientForm.nom || !clientForm.email ? `⚠️ ${t('clients.form.requiredFields')}` : (editingClient ? `💾 ${t('clients.form.update')}` : `💾 ${t('clients.form.save')}`)}
                 </button>
               </div>
             </form>
