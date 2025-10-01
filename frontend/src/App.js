@@ -3915,7 +3915,7 @@ const AppContent = () => {
                         
                         <div className="space-y-1">
                           <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">
-                            Numéro de châssis
+                            {t('clients.form.chassisNumber')}
                           </label>
                           <input
                             type="text"
