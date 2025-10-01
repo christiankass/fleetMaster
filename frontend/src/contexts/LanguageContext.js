@@ -652,7 +652,7 @@ const translations = {
     'msg.categoryCreated': 'Category created successfully',
     'msg.clientCreated': 'Client {{name}} has been created successfully',
     'msg.clientModified': 'Client {{name}} has been modified successfully',
-    'msg.dataLoadingError': 'Error loading data'
+    'msg.dataLoadingError': 'Error loading data',
     
     // Login
     'login.title': 'Login',
