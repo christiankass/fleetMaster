@@ -1676,7 +1676,7 @@ const AppContent = () => {
               {!Array.isArray(clients) && (
                 <tr>
                   <td colSpan="5" className="px-6 py-4 text-center text-gray-500 dark:text-gray-400">
-                    Chargement des clients...
+                    {t('msg.loadingClients')}
                   </td>
                 </tr>
               )}
