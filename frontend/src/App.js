@@ -3895,7 +3895,7 @@ const AppContent = () => {
                         
                         <div className="space-y-1">
                           <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">
-                            Modèle
+                            {t('clients.form.model')}
                           </label>
                           <select
                             value={vehicule.modele}
