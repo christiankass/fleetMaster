@@ -250,6 +250,20 @@ const translations = {
     'msg.warning': 'Attention',
     'msg.info': 'Information',
     'msg.confirm.delete': 'Êtes-vous sûr de vouloir supprimer cet élément ?',
+    'msg.confirm.deleteClient': 'Êtes-vous sûr de vouloir supprimer ce client ?',
+    'msg.loadingData': 'Chargement des données',
+    'msg.loadingClients': 'Chargement des clients...',
+    'msg.noClients': 'Aucun client enregistré',
+    'msg.noVehicles': 'Aucun véhicule',
+    'msg.loadingCategories': 'Erreur lors du chargement des catégories',
+    'msg.clientDeleted': 'Client supprimé avec succès',
+    'msg.clientDeleteError': 'Erreur lors de la suppression du client',
+    'msg.serviceCreated': 'Service créé avec succès',
+    'msg.serviceModified': 'Service modifié avec succès',
+    'msg.categoryCreated': 'Catégorie créée avec succès',
+    'msg.clientCreated': 'Le client {{name}} a été créé avec succès',
+    'msg.clientModified': 'Le client {{name}} a été modifié avec succès',
+    'msg.dataLoadingError': 'Erreur lors du chargement des données'
     
     // Login
     'login.title': 'Connexion',
