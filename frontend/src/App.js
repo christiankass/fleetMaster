@@ -3837,7 +3837,7 @@ const AppContent = () => {
                 <div className="flex justify-between items-center mb-4">
                   <h3 className="text-lg font-medium text-gray-900 dark:text-white flex items-center">
                     <span className="mr-2">🚗</span>
-                    Véhicules du client
+                    {t('clients.form.vehicles')}
                   </h3>
                   <button
                     type="button"
