@@ -639,6 +639,20 @@ const translations = {
     'msg.warning': 'Warning',
     'msg.info': 'Information',
     'msg.confirm.delete': 'Are you sure you want to delete this item?',
+    'msg.confirm.deleteClient': 'Are you sure you want to delete this client?',
+    'msg.loadingData': 'Loading data',
+    'msg.loadingClients': 'Loading clients...',
+    'msg.noClients': 'No clients registered',
+    'msg.noVehicles': 'No vehicles',
+    'msg.loadingCategories': 'Error loading categories',
+    'msg.clientDeleted': 'Client deleted successfully',
+    'msg.clientDeleteError': 'Error deleting client',
+    'msg.serviceCreated': 'Service created successfully',
+    'msg.serviceModified': 'Service modified successfully',
+    'msg.categoryCreated': 'Category created successfully',
+    'msg.clientCreated': 'Client {{name}} has been created successfully',
+    'msg.clientModified': 'Client {{name}} has been modified successfully',
+    'msg.dataLoadingError': 'Error loading data'
     
     // Login
     'login.title': 'Login',
