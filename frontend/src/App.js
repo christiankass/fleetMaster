@@ -2330,7 +2330,7 @@ const AppContent = () => {
   const renderToolsContent = () => (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h3 className="text-lg font-medium text-gray-900 dark:text-white">Gestion des outils</h3>
+        <h3 className="text-lg font-medium text-gray-900 dark:text-white">{t('tools.title')}</h3>
         <div className="flex space-x-3">
           <button 
             onClick={() => {
