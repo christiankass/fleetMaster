@@ -400,7 +400,7 @@ const translations = {
     'config.new_rate': 'Nouveau taux (USD → FC)',
     'config.current_rate': 'Taux actuel',
     'config.update': 'Mettre à jour',
-    'config.save': 'Sauvegarder'
+    'config.save': 'Sauvegarder',
   },
   en: {
     // Header
