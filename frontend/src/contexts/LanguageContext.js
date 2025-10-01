@@ -499,7 +499,7 @@ const translations = {
     'products.viewAllCategories': 'View All Categories',
     'products.newService': 'New Service',
     'products.editService': 'Edit Service',
-    'products.addService': 'Add a new automotive service'
+    'products.addService': 'Add a new automotive service',
     
     // Invoices Section
     'invoices.title': 'Invoice Management',
