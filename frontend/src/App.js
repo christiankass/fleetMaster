@@ -1992,7 +1992,7 @@ const AppContent = () => {
   const renderPaymentsContent = () => (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h3 className="text-lg font-medium text-gray-900 dark:text-white">Gestion des paiements</h3>
+        <h3 className="text-lg font-medium text-gray-900 dark:text-white">{t('payments.title2')}</h3>
         <button 
           onClick={() => {
             closeAllModals();
