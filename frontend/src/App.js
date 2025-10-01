@@ -3886,7 +3886,7 @@ const AppContent = () => {
                             }}
                             className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-600 dark:text-white"
                           >
-                            <option value="">Sélectionner une marque</option>
+                            <option value="">{t('clients.form.selectBrand')}</option>
                             {MARQUES_AUTOMOBILES.map(marque => (
                               <option key={marque} value={marque}>{marque}</option>
                             ))}
