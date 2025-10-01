@@ -3959,7 +3959,7 @@ const AppContent = () => {
                               }}
                               className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-600 dark:text-white"
                             >
-                              <option value="">Choisir une formule</option>
+                              <option value="">{t('clients.form.choosePlan')}</option>
                               {subscriptionPlans.map(plan => (
                                 <option key={plan.id} value={plan.id}>
                                   {plan.name} - ${plan.price}/an ({plan.vehicleLimit ? `max ${plan.vehicleLimit}` : 'illimité'} véhicules)
