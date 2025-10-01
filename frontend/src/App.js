@@ -1721,7 +1721,7 @@ const AppContent = () => {
             }}
             className="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition flex items-center gap-2"
           >
-            <span>⚙️</span> Nouveau Service
+            <span>⚙️</span> {t('products.newService')}
           </button>
         </div>
       </div>
