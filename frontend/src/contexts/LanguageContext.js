@@ -231,7 +231,7 @@ const translations = {
     'btn.export': 'Exporter',
     'btn.modify': 'Modifier',
     'btn.manage': 'Gérer',
-    'btn.new': 'Nouveau'
+    'btn.new': 'Nouveau',
     
     // Forms
     'form.name': 'Nom',
