@@ -3962,7 +3962,7 @@ const AppContent = () => {
                               <option value="">{t('clients.form.choosePlan')}</option>
                               {subscriptionPlans.map(plan => (
                                 <option key={plan.id} value={plan.id}>
-                                  {plan.name} - ${plan.price}/an ({plan.vehicleLimit ? `max ${plan.vehicleLimit}` : 'illimité'} véhicules)
+                                  {plan.name} - ${plan.price}{t('clients.form.perYear')} ({plan.vehicleLimit ? t('clients.form.maxVehicles', { count: plan.vehicleLimit }) : t('clients.form.unlimited')} {t('clients.form.vehicles').toLowerCase()})
                                 </option>
                               ))}
                             </select>
