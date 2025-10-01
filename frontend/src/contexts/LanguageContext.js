@@ -263,7 +263,7 @@ const translations = {
     'msg.categoryCreated': 'Catégorie créée avec succès',
     'msg.clientCreated': 'Le client {{name}} a été créé avec succès',
     'msg.clientModified': 'Le client {{name}} a été modifié avec succès',
-    'msg.dataLoadingError': 'Erreur lors du chargement des données'
+    'msg.dataLoadingError': 'Erreur lors du chargement des données',
     
     // Login
     'login.title': 'Connexion',
