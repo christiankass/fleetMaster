@@ -1552,7 +1552,7 @@ const AppContent = () => {
                   Véhicules / Formules
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                  Actions
+                  {t('products.actions')}
                 </th>
               </tr>
             </thead>
@@ -1747,7 +1747,7 @@ const AppContent = () => {
                   {t('products.duration')}
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                  Actions
+                  {t('products.actions')}
                 </th>
               </tr>
             </thead>
@@ -1886,7 +1886,7 @@ const AppContent = () => {
                   Date
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                  Actions
+                  {t('products.actions')}
                 </th>
               </tr>
             </thead>
@@ -2027,7 +2027,7 @@ const AppContent = () => {
                   Date
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                  Actions
+                  {t('products.actions')}
                 </th>
               </tr>
             </thead>
