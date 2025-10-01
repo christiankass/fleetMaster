@@ -1626,7 +1626,7 @@ const AppContent = () => {
                           })()}
                         </div>
                       ) : (
-                        <span className="text-gray-500 dark:text-gray-400 italic">Aucun véhicule</span>
+                        <span className="text-gray-500 dark:text-gray-400 italic">{t('msg.noVehicles')}</span>
                       )}
                     </div>
                   </td>
