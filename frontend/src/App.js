@@ -3847,7 +3847,7 @@ const AppContent = () => {
                     })}
                     className="text-purple-600 hover:text-purple-800 dark:text-purple-400 dark:hover:text-purple-300 text-sm font-medium"
                   >
-                    + Ajouter un véhicule
+                    {t('clients.form.addVehicle')}
                   </button>
                 </div>
 
