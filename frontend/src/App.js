@@ -3856,7 +3856,7 @@ const AppContent = () => {
                     <div key={index} className="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
                       <div className="flex justify-between items-center mb-3">
                         <h4 className="font-medium text-gray-900 dark:text-white">
-                          Véhicule {index + 1}
+                          {t('clients.form.vehicle')} {index + 1}
                         </h4>
                         {clientForm.vehicules.length > 1 && (
                           <button
