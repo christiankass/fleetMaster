@@ -582,6 +582,15 @@ const translations = {
     'btn.markPaid': 'Mark Paid',
     'btn.validate': 'Validate',
     'btn.refresh': 'Refresh',
+    'btn.details': 'Details',
+    'btn.viewAll': 'View All',
+    'btn.create': 'Create',
+    'btn.generate': 'Generate',
+    'btn.print': 'Print',
+    'btn.export': 'Export',
+    'btn.modify': 'Modify',
+    'btn.manage': 'Manage',
+    'btn.new': 'New'
     
     // Forms
     'form.name': 'Name',
