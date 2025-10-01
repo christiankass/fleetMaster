@@ -654,7 +654,7 @@ const AppContent = () => {
         showNotification('Catégorie modifiée avec succès', 'success');
       } else {
         await apiCall('POST', '/api/categories', categoryForm);
-        showNotification('Catégorie créée avec succès', 'success');
+        showNotification(t('msg.categoryCreated'), 'success');
       }
 
       // Recharger les catégories
