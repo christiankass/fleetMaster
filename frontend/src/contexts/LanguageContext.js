@@ -417,6 +417,7 @@ const translations = {
     // Navigation
     'nav.dashboard': 'Dashboard',
     'nav.clients': 'Clients',
+    'nav.services': 'Services',
     'nav.products': 'Services',
     'nav.invoices': 'Invoices',
     'nav.payments': 'Payments',
