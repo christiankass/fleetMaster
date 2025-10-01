@@ -2356,7 +2356,7 @@ const AppContent = () => {
       {/* Section Entrepôts */}
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
         <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-          <h4 className="text-lg font-medium text-gray-900 dark:text-white">Entrepôts</h4>
+          <h4 className="text-lg font-medium text-gray-900 dark:text-white">{t('tools.warehouses')}</h4>
         </div>
         <div className="p-6">
           <div className="overflow-x-auto">
