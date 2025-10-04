@@ -5,10 +5,9 @@ WORKDIR /app
 
 # Copier les fichiers package.json
 COPY package*.json ./
-COPY yarn.lock ./
 
 # Installer les dépendances
-RUN yarn install
+RUN npm ci --only=production
 
 # Copier le code source
 COPY . .
@@ -17,4 +16,4 @@ COPY . .
 EXPOSE 3000
 
 # Commande par défaut
-CMD ["yarn", "start"]
+CMD ["npm", "start"]
