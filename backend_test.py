@@ -1,0 +1,397 @@
+#!/usr/bin/env python3
+"""
+Tests complets du système de facturation FacturApp
+Test spécifique pour diagnostiquer le problème de facturation signalé par l'utilisateur
+"""
+
+import requests
+import json
+import sys
+from datetime import datetime
+
+# Configuration
+BACKEND_URL = "https://garage-manager-12.preview.emergentagent.com/api"
+LOGIN_EMAIL = "admin@facturapp.rdc"
+LOGIN_PASSWORD = "admin123"
+
+class FacturAppTester:
+    def __init__(self):
+        self.session = requests.Session()
+        self.token = None
+        self.headers = {}
+        
+    def login(self):
+        """Authentification avec les identifiants fournis"""
+        print("🔐 Authentification...")
+        try:
+            response = self.session.post(f"{BACKEND_URL}/auth/login", json={
+                "email": LOGIN_EMAIL,
+                "password": LOGIN_PASSWORD
+            })
+            
+            if response.status_code == 200:
+                data = response.json()
+                self.token = data.get("access_token")
+                self.headers = {"Authorization": f"Bearer {self.token}"}
+                print(f"✅ Authentification réussie pour {LOGIN_EMAIL}")
+                return True
+            else:
+                print(f"❌ Échec authentification: {response.status_code} - {response.text}")
+                return False
+        except Exception as e:
+            print(f"❌ Erreur authentification: {e}")
+            return False
+    
+    def test_factures_api(self):
+        """Test 1: API Factures - vérifier les factures existantes"""
+        print("\n📋 TEST 1: API Factures")
+        try:
+            response = self.session.get(f"{BACKEND_URL}/factures", headers=self.headers)
+            
+            if response.status_code == 200:
+                factures = response.json()
+                print(f"✅ GET /api/factures: {len(factures)} factures trouvées")
+                
+                if len(factures) == 0:
+                    print("⚠️  PROBLÈME IDENTIFIÉ: 0 factures dans le système (explique pourquoi dashboard montre 0)")
+                else:
+                    print("📊 Factures existantes:")
+                    for facture in factures[:3]:  # Afficher les 3 premières
+                        print(f"   - {facture.get('numero', 'N/A')} | Client: {facture.get('client_nom', 'N/A')} | Total: {facture.get('total_ttc_usd', 0)}$ | Statut: {facture.get('statut', 'N/A')}")
+                
+                return True, len(factures)
+            else:
+                print(f"❌ GET /api/factures échoué: {response.status_code} - {response.text}")
+                return False, 0
+        except Exception as e:
+            print(f"❌ Erreur test factures: {e}")
+            return False, 0
+    
+    def test_services_for_billing(self):
+        """Test 2: API Services pour facturation"""
+        print("\n⚙️ TEST 2: API Services pour facturation")
+        try:
+            response = self.session.get(f"{BACKEND_URL}/services", headers=self.headers)
+            
+            if response.status_code == 200:
+                services = response.json()
+                print(f"✅ GET /api/services: {len(services)} services trouvés")
+                
+                # Vérifier les services spécifiques mentionnés
+                services_attendus = {
+                    "Vidange": 45,
+                    "Diagnostic": 80, 
+                    "Révision": 120,
+                    "Réparation freins": 200
+                }
+                
+                services_trouves = {}
+                for service in services:
+                    nom = service.get('nom', '')
+                    prix_usd = service.get('prix_usd', 0)
+                    prix_fc = service.get('prix_fc', 0)
+                    
+                    # Chercher les services attendus
+                    for nom_attendu, prix_attendu in services_attendus.items():
+                        if nom_attendu.lower() in nom.lower():
+                            services_trouves[nom_attendu] = {
+                                'nom_complet': nom,
+                                'prix_usd': prix_usd,
+                                'prix_fc': prix_fc,
+                                'id': service.get('id'),
+                                'actif': service.get('actif', True)
+                            }
+                
+                print("📊 Services pour facturation:")
+                for nom, details in services_trouves.items():
+                    print(f"   - {details['nom_complet']}: ${details['prix_usd']} USD / {details['prix_fc']} FC (ID: {details['id']}, Actif: {details['actif']})")
+                
+                if len(services_trouves) < 4:
+                    print(f"⚠️  ATTENTION: Seulement {len(services_trouves)}/4 services attendus trouvés")
+                
+                # Vérifier le format des données pour dropdown
+                print("\n🔍 Vérification format données pour dropdown:")
+                if services:
+                    service_exemple = services[0]
+                    champs_requis = ['id', 'nom', 'prix_usd', 'prix_fc']
+                    for champ in champs_requis:
+                        if champ in service_exemple:
+                            print(f"   ✅ {champ}: {service_exemple[champ]}")
+                        else:
+                            print(f"   ❌ {champ}: MANQUANT")
+                
+                return True, services
+            else:
+                print(f"❌ GET /api/services échoué: {response.status_code} - {response.text}")
+                return False, []
+        except Exception as e:
+            print(f"❌ Erreur test services: {e}")
+            return False, []
+    
+    def test_clients_for_billing(self):
+        """Test 3: API Clients pour facturation"""
+        print("\n👥 TEST 3: API Clients pour facturation")
+        try:
+            response = self.session.get(f"{BACKEND_URL}/clients", headers=self.headers)
+            
+            if response.status_code == 200:
+                clients = response.json()
+                print(f"✅ GET /api/clients: {len(clients)} clients trouvés")
+                
+                if len(clients) >= 10:
+                    print("✅ Nombre de clients suffisant pour tests (≥10)")
+                else:
+                    print(f"⚠️  Seulement {len(clients)} clients disponibles")
+                
+                # Vérifier format des données clients pour dropdown
+                print("\n🔍 Format données clients pour dropdown:")
+                if clients:
+                    client_exemple = clients[0]
+                    champs_requis = ['id', 'nom', 'email']
+                    for champ in champs_requis:
+                        if champ in client_exemple:
+                            print(f"   ✅ {champ}: {client_exemple[champ]}")
+                        else:
+                            print(f"   ❌ {champ}: MANQUANT")
+                    
+                    # Afficher quelques clients pour référence
+                    print("\n📊 Clients disponibles (premiers 5):")
+                    for client in clients[:5]:
+                        nom_complet = f"{client.get('nom', '')} {client.get('postnom', '')} {client.get('prenom', '')}".strip()
+                        print(f"   - {nom_complet} ({client.get('email', 'N/A')}) - ID: {client.get('id')}")
+                
+                return True, clients
+            else:
+                print(f"❌ GET /api/clients échoué: {response.status_code} - {response.text}")
+                return False, []
+        except Exception as e:
+            print(f"❌ Erreur test clients: {e}")
+            return False, []
+    
+    def test_taux_change(self):
+        """Test du taux de change USD/FC"""
+        print("\n💱 TEST: Taux de change")
+        try:
+            response = self.session.get(f"{BACKEND_URL}/taux-change", headers=self.headers)
+            
+            if response.status_code == 200:
+                taux_data = response.json()
+                taux = taux_data.get('taux', 0)
+                print(f"✅ Taux de change actuel: 1 USD = {taux} FC")
+                
+                if taux == 2800:
+                    print("✅ Taux de change correct (2,800 FC/USD)")
+                else:
+                    print(f"⚠️  Taux différent de l'attendu (2,800): {taux}")
+                
+                return True, taux
+            else:
+                print(f"❌ GET /api/taux-change échoué: {response.status_code} - {response.text}")
+                return False, 0
+        except Exception as e:
+            print(f"❌ Erreur test taux de change: {e}")
+            return False, 0
+    
+    def test_create_facture(self, clients, services):
+        """Test 4: Création de facture avec service Vidange"""
+        print("\n🧾 TEST 4: Création de facture")
+        
+        if not clients or not services:
+            print("❌ Impossible de tester création facture: clients ou services manquants")
+            return False
+        
+        # Trouver un client et le service Vidange
+        client_test = clients[0]
+        service_vidange = None
+        
+        for service in services:
+            if "vidange" in service.get('nom', '').lower():
+                service_vidange = service
+                break
+        
+        if not service_vidange:
+            print("❌ Service 'Vidange' non trouvé pour test")
+            return False
+        
+        print(f"🎯 Test avec client: {client_test.get('nom')} et service: {service_vidange.get('nom')}")
+        
+        # Préparer les données de facture
+        facture_data = {
+            "client_id": client_test.get('id'),
+            "client_nom": f"{client_test.get('nom', '')} {client_test.get('postnom', '')} {client_test.get('prenom', '')}".strip(),
+            "client_email": client_test.get('email'),
+            "client_adresse": client_test.get('adresse', ''),
+            "devise": "USD",
+            "lignes": [
+                {
+                    "service_id": service_vidange.get('id'),
+                    "nom_service": service_vidange.get('nom'),
+                    "quantite": 1,
+                    "prix_unitaire_usd": service_vidange.get('prix_usd', 45),
+                    "prix_unitaire_fc": service_vidange.get('prix_fc', 126000),
+                    "devise": "USD",
+                    "tva": 16.0,
+                    "total_ht_usd": service_vidange.get('prix_usd', 45),
+                    "total_ht_fc": service_vidange.get('prix_fc', 126000),
+                    "total_ttc_usd": service_vidange.get('prix_usd', 45) * 1.16,
+                    "total_ttc_fc": service_vidange.get('prix_fc', 126000) * 1.16
+                }
+            ],
+            "total_ht_usd": service_vidange.get('prix_usd', 45),
+            "total_ht_fc": service_vidange.get('prix_fc', 126000),
+            "total_tva_usd": service_vidange.get('prix_usd', 45) * 0.16,
+            "total_tva_fc": service_vidange.get('prix_fc', 126000) * 0.16,
+            "total_ttc_usd": service_vidange.get('prix_usd', 45) * 1.16,
+            "total_ttc_fc": service_vidange.get('prix_fc', 126000) * 1.16,
+            "statut": "brouillon",
+            "notes": "Facture de test - Vidange moteur"
+        }
+        
+        try:
+            response = self.session.post(f"{BACKEND_URL}/factures", 
+                                       headers=self.headers, 
+                                       json=facture_data)
+            
+            if response.status_code == 200 or response.status_code == 201:
+                facture_creee = response.json()
+                print(f"✅ Facture créée avec succès!")
+                print(f"   - Numéro: {facture_creee.get('numero', 'N/A')}")
+                print(f"   - Client: {facture_creee.get('client_nom', 'N/A')}")
+                print(f"   - Total USD: ${facture_creee.get('total_ttc_usd', 0)}")
+                print(f"   - Total FC: {facture_creee.get('total_ttc_fc', 0)} FC")
+                print(f"   - Statut: {facture_creee.get('statut', 'N/A')}")
+                return True
+            else:
+                print(f"❌ Création facture échouée: {response.status_code}")
+                print(f"   Réponse: {response.text}")
+                return False
+        except Exception as e:
+            print(f"❌ Erreur création facture: {e}")
+            return False
+    
+    def test_calculs_conversion(self):
+        """Test 5: Vérification des calculs USD/FC"""
+        print("\n🧮 TEST 5: Calculs et conversions")
+        
+        # Test des calculs avec les services connus
+        services_test = [
+            {"nom": "Vidange", "prix_usd": 45},
+            {"nom": "Diagnostic", "prix_usd": 80},
+            {"nom": "Révision", "prix_usd": 120},
+            {"nom": "Réparation freins", "prix_usd": 200}
+        ]
+        
+        taux = 2800
+        tva = 16.0
+        
+        print(f"💱 Taux utilisé: 1 USD = {taux} FC")
+        print(f"📊 TVA: {tva}%")
+        print("\n🔢 Calculs pour chaque service:")
+        
+        for service in services_test:
+            prix_usd = service["prix_usd"]
+            prix_fc = prix_usd * taux
+            
+            # Calculs HT
+            total_ht_usd = prix_usd
+            total_ht_fc = prix_fc
+            
+            # Calculs TVA
+            tva_usd = total_ht_usd * (tva / 100)
+            tva_fc = total_ht_fc * (tva / 100)
+            
+            # Calculs TTC
+            total_ttc_usd = total_ht_usd + tva_usd
+            total_ttc_fc = total_ht_fc + tva_fc
+            
+            print(f"\n   {service['nom']}:")
+            print(f"     HT: ${total_ht_usd} USD / {total_ht_fc:,.0f} FC")
+            print(f"     TVA: ${tva_usd:.2f} USD / {tva_fc:,.0f} FC")
+            print(f"     TTC: ${total_ttc_usd:.2f} USD / {total_ttc_fc:,.0f} FC")
+        
+        return True
+    
+    def run_all_tests(self):
+        """Exécuter tous les tests de diagnostic"""
+        print("🚀 DÉBUT DES TESTS COMPLETS DU SYSTÈME DE FACTURATION")
+        print("=" * 60)
+        
+        # Authentification
+        if not self.login():
+            print("❌ Impossible de continuer sans authentification")
+            return
+        
+        # Tests
+        results = {}
+        
+        # Test 1: Factures
+        results['factures'], nb_factures = self.test_factures_api()
+        
+        # Test 2: Services
+        results['services'], services_data = self.test_services_for_billing()
+        
+        # Test 3: Clients  
+        results['clients'], clients_data = self.test_clients_for_billing()
+        
+        # Test 4: Taux de change
+        results['taux_change'], taux = self.test_taux_change()
+        
+        # Test 5: Création facture
+        if results['clients'] and results['services']:
+            results['creation_facture'] = self.test_create_facture(clients_data, services_data)
+        else:
+            results['creation_facture'] = False
+            print("\n❌ Test création facture ignoré: données manquantes")
+        
+        # Test 6: Calculs
+        results['calculs'] = self.test_calculs_conversion()
+        
+        # Résumé final
+        print("\n" + "=" * 60)
+        print("📊 RÉSUMÉ DES TESTS")
+        print("=" * 60)
+        
+        tests_reussis = sum(1 for result in results.values() if result)
+        total_tests = len(results)
+        
+        for test_name, result in results.items():
+            status = "✅ RÉUSSI" if result else "❌ ÉCHOUÉ"
+            print(f"{test_name.upper()}: {status}")
+        
+        print(f"\n🎯 TAUX DE RÉUSSITE: {tests_reussis}/{total_tests} ({tests_reussis/total_tests*100:.1f}%)")
+        
+        # Diagnostic du problème principal
+        print("\n" + "=" * 60)
+        print("🔍 DIAGNOSTIC DU PROBLÈME DE FACTURATION")
+        print("=" * 60)
+        
+        if nb_factures == 0:
+            print("🚨 PROBLÈME PRINCIPAL IDENTIFIÉ:")
+            print("   - 0 factures dans le système explique pourquoi le dashboard affiche 0")
+            print("   - Cela peut indiquer un problème avec la création de factures")
+        
+        if not results['services']:
+            print("🚨 PROBLÈME CRITIQUE: Services inaccessibles pour facturation")
+        elif not results['clients']:
+            print("🚨 PROBLÈME CRITIQUE: Clients inaccessibles pour facturation")
+        elif not results['creation_facture']:
+            print("🚨 PROBLÈME CRITIQUE: Impossible de créer des factures")
+            print("   - Vérifier l'API POST /api/factures")
+            print("   - Vérifier la structure des données requises")
+        else:
+            print("✅ Système de facturation fonctionnel au niveau API")
+            print("   - Le problème peut être côté frontend (dropdown services)")
+        
+        print("\n🎯 RECOMMANDATIONS:")
+        if not results['creation_facture']:
+            print("   1. Vérifier les logs backend pour erreurs API")
+            print("   2. Tester manuellement POST /api/factures avec curl")
+            print("   3. Vérifier la validation des données de facture")
+        else:
+            print("   1. Vérifier le code frontend du formulaire de création de facture")
+            print("   2. Vérifier que les services sont bien chargés dans le dropdown")
+            print("   3. Vérifier les appels API frontend vers /api/services")
+
+if __name__ == "__main__":
+    tester = FacturAppTester()
+    tester.run_all_tests()
