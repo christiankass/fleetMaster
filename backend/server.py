@@ -1098,6 +1098,7 @@ async def init_demo_data():
     # QUI NÉCESSITENT DES PERMISSIONS SPÉCIALES NON DISPONIBLES SUR MONGODB ATLAS
     print("⚠️ init_demo_data() est désactivée en production pour éviter les erreurs d'autorisation")
     return
+
 async def init_admin_user():
     """Crée un utilisateur administrateur par défaut s'il n'existe pas"""
     # Utilisateurs migrés de Laravel + utilisateurs de démonstration
