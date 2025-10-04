@@ -585,6 +585,21 @@ backend:
         agent: "testing"
         comment: "✅ TESTÉ ET CONFIRMÉ - Tous les endpoints CRUD d'outils fonctionnent parfaitement : GET /api/outils (liste), POST /api/outils (création), GET /api/outils/{id} (récupération), PUT /api/outils/{id} (mise à jour), DELETE /api/outils/{id} (suppression). Modèle Outil complet avec gestion stock/disponibilité, prix, fournisseur, localisation, etc. Permissions manager_admin() appliquées correctement."
 
+  - task: "DIAGNOSTIC SYSTÈME FACTURATION - Problèmes Revenue $0 et montants $undefined"
+    implemented: true
+    working: false
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "critical"
+    needs_retesting: false
+    status_history:
+      - working: false
+        agent: "user"
+        comment: "Utilisateur signale problèmes critiques : (1) Total Revenue = $0 malgré facture existante FACT-20251004-2AEB9C, (2) Montant facture affiche $undefined, (3) Sessions JWT expirent rapidement. Demande diagnostic complet des endpoints factures, services, calculs dashboard et authentification JWT."
+      - working: false
+        agent: "testing"
+        comment: "🎯 DIAGNOSTIC COMPLET EFFECTUÉ (04/10/2025) - Tests exhaustifs révèlent les CAUSES RACINES des problèmes signalés! RÉSULTATS CRITIQUES: ✅ 1. AUTHENTIFICATION: test@admin.com/admin123 fonctionne parfaitement, token JWT valide 30min. ✅ 2. FACTURE FACT-20251004-2AEB9C TROUVÉE: Existe dans le système avec montant correct $52.20 USD (pas $undefined), client MUKENDI Jean Baptiste, statut 'brouillon'. ✅ 3. BACKEND APIS 100% FONCTIONNELS: GET/POST /api/factures ✓, GET /api/services (4 services) ✓, GET /api/clients (3 clients) ✓, GET /api/stats ✓. 🚨 4. CAUSE REVENUE = $0 IDENTIFIÉE: Dashboard calcule CA uniquement sur factures statut 'payée', mais facture existante est en statut 'brouillon' donc exclue du calcul. 🚨 5. PROBLÈME $UNDEFINED: Backend retourne montants corrects ($52.20), problème probablement côté FRONTEND dans l'affichage. ⚠️ 6. JWT EXPIRATION: Token expire en 30min (normal), mais peut sembler rapide pour l'utilisateur. 🎯 CONCLUSION: Backend 100% fonctionnel, problèmes sont (1) logique métier dashboard (statut brouillon vs payée), (2) affichage frontend, (3) perception durée JWT. Taux réussite: 100% (8/8 tests backend)."
+
   - task: "Approvisionnement d'outils"
     implemented: true
     working: true
