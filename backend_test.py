@@ -332,9 +332,142 @@ class FacturAppTester:
             print(f"❌ Erreur création facture: {e}")
             return False
     
+    def test_dashboard_stats(self):
+        """Test 5: Statistiques du dashboard - Diagnostiquer pourquoi Total Revenue = $0"""
+        print("\n📊 TEST 5: Statistiques Dashboard - Diagnostic Revenue = $0")
+        
+        # Tester différents endpoints possibles pour les stats
+        endpoints_stats = [
+            "/stats",
+            "/dashboard/stats", 
+            "/rapports/financier",
+            "/factures/stats"
+        ]
+        
+        stats_found = False
+        
+        for endpoint in endpoints_stats:
+            try:
+                print(f"\n🔍 Test endpoint: {endpoint}")
+                response = self.session.get(f"{BACKEND_URL}{endpoint}", headers=self.headers)
+                
+                if response.status_code == 200:
+                    stats = response.json()
+                    print(f"✅ GET {endpoint}: Réponse reçue")
+                    
+                    # Analyser les statistiques
+                    print("📈 Statistiques trouvées:")
+                    for key, value in stats.items():
+                        if 'revenue' in key.lower() or 'ca_' in key.lower() or 'total' in key.lower():
+                            print(f"   {key}: {value}")
+                            if value == 0 and 'revenue' in key.lower():
+                                print(f"      🚨 PROBLÈME IDENTIFIÉ: {key} = 0")
+                    
+                    stats_found = True
+                    
+                    # Vérifier les calculs de revenue
+                    if 'ca_mensuel_usd' in stats or 'ca_annuel_usd' in stats:
+                        print("\n🧮 Analyse des calculs de revenue:")
+                        ca_mensuel = stats.get('ca_mensuel_usd', 0)
+                        ca_annuel = stats.get('ca_annuel_usd', 0)
+                        total_factures = stats.get('total_factures', 0)
+                        
+                        print(f"   CA Mensuel USD: ${ca_mensuel}")
+                        print(f"   CA Annuel USD: ${ca_annuel}")
+                        print(f"   Total Factures: {total_factures}")
+                        
+                        if ca_mensuel == 0 and ca_annuel == 0:
+                            print("   🚨 PROBLÈME: Tous les CA sont à 0")
+                            print("   💡 Causes possibles:")
+                            print("      - Aucune facture avec statut 'payée'")
+                            print("      - Problème dans le calcul des totaux")
+                            print("      - Factures avec montants undefined/null")
+                    
+                    return True, stats
+                    
+                elif response.status_code == 404:
+                    print(f"   ❌ Endpoint {endpoint} non trouvé (404)")
+                else:
+                    print(f"   ❌ Erreur {response.status_code}: {response.text}")
+                    
+            except Exception as e:
+                print(f"   ❌ Erreur: {e}")
+        
+        if not stats_found:
+            print("❌ Aucun endpoint de statistiques trouvé")
+            return False, {}
+        
+        return True, {}
+    
+    def test_jwt_token_validity(self):
+        """Test 6: Validité et durée du token JWT"""
+        print("\n🔐 TEST 6: Validité du token JWT")
+        
+        if not self.token:
+            print("❌ Aucun token disponible pour test")
+            return False
+        
+        print(f"🎫 Token JWT: {self.token[:50]}...")
+        
+        # Décoder le token pour vérifier l'expiration
+        try:
+            import base64
+            import json
+            
+            # Décoder le payload du JWT (partie centrale)
+            parts = self.token.split('.')
+            if len(parts) != 3:
+                print("❌ Format de token JWT invalide")
+                return False
+            
+            # Ajouter padding si nécessaire
+            payload = parts[1]
+            payload += '=' * (4 - len(payload) % 4)
+            
+            decoded_payload = base64.b64decode(payload)
+            token_data = json.loads(decoded_payload)
+            
+            print("📋 Informations du token:")
+            for key, value in token_data.items():
+                if key == 'exp':
+                    exp_time = datetime.fromtimestamp(value)
+                    current_time = datetime.now()
+                    time_left = exp_time - current_time
+                    
+                    print(f"   {key}: {value} ({exp_time})")
+                    print(f"   Temps restant: {time_left}")
+                    
+                    if time_left.total_seconds() < 300:  # Moins de 5 minutes
+                        print("   🚨 PROBLÈME: Token expire dans moins de 5 minutes")
+                    elif time_left.total_seconds() < 1800:  # Moins de 30 minutes
+                        print("   ⚠️  Token expire dans moins de 30 minutes")
+                    else:
+                        print("   ✅ Token valide pour un bon moment")
+                else:
+                    print(f"   {key}: {value}")
+            
+            # Tester la validité du token avec un appel API
+            print("\n🧪 Test de validité avec appel API:")
+            response = self.session.get(f"{BACKEND_URL}/auth/me", headers=self.headers)
+            
+            if response.status_code == 200:
+                user_info = response.json()
+                print("✅ Token valide - Informations utilisateur récupérées:")
+                print(f"   Email: {user_info.get('email')}")
+                print(f"   Rôle: {user_info.get('role')}")
+                print(f"   Actif: {user_info.get('is_active')}")
+                return True
+            else:
+                print(f"❌ Token invalide ou expiré: {response.status_code}")
+                return False
+                
+        except Exception as e:
+            print(f"❌ Erreur lors de l'analyse du token: {e}")
+            return False
+    
     def test_calculs_conversion(self):
-        """Test 5: Vérification des calculs USD/FC"""
-        print("\n🧮 TEST 5: Calculs et conversions")
+        """Test 7: Vérification des calculs USD/FC"""
+        print("\n🧮 TEST 7: Calculs et conversions")
         
         # Test des calculs avec les services connus
         services_test = [
