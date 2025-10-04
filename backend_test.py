@@ -11,7 +11,7 @@ from datetime import datetime
 
 # Configuration
 BACKEND_URL = "https://facturapp-4.preview.emergentagent.com/api"
-LOGIN_EMAIL = "admin@facturapp.rdc"
+LOGIN_EMAIL = "test@admin.com"
 LOGIN_PASSWORD = "admin123"
 
 class FacturAppTester:
