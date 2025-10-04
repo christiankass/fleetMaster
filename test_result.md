@@ -1565,6 +1565,18 @@ agent_communication:
   - agent: "testing"
     message: "🎉 SUPPRESSION COLONNE DEVISE COMPLÈTEMENT VALIDÉE (31/01/2025) - Tests exhaustifs effectués selon le review request avec résultats parfaits! MISSION ACCOMPLIE: ✅ 1. VÉRIFICATION PRINCIPALE: Colonne 'Devise' totalement supprimée du tableau clients - headers confirmés [CLIENT | CONTACT | VÉHICULES/FORMULES | ACTIONS]. ✅ 2. FORMULAIRES NETTOYÉS: Champ 'Devise préférée' absent des formulaires création/édition client. ✅ 3. MODAL DÉTAILS ÉPURÉ: Aucune information de devise dans les détails client. ✅ 4. RÉGRESSION ZÉRO: Toutes les autres fonctionnalités préservées (navigation, boutons, affichage véhicules/forfaits). ✅ 5. INTERFACE COHÉRENTE: Affichage plus épuré et professionnel sans références devise. 🎯 RÉSULTAT: 6/6 tests passés (100%) - La demande utilisateur de supprimer la colonne 'Devise' est parfaitement implémentée. L'interface client est maintenant plus simple et focalisée sur les informations essentielles. RECOMMANDATION: Tâche terminée avec succès, aucune correction requise."
 
+  - task: "Tests complets système de facturation FacturApp"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "🎉 SYSTÈME DE FACTURATION BACKEND 100% FONCTIONNEL (04/10/2025) - Tests exhaustifs effectués selon review request utilisateur pour diagnostiquer le problème de facturation. RÉSULTATS DÉTAILLÉS: ✅ 1. API FACTURES: GET /api/factures opérationnel (0 factures initialement, explique dashboard à 0), POST /api/factures fonctionnel (création facture test réussie FACT-20251004-2AEB9C). ✅ 2. API SERVICES POUR FACTURATION: GET /api/services retourne 4 services attendus (Vidange moteur $45, Diagnostic électronique $80, Révision 10 000 km $120, Réparation freins $200), format données correct pour dropdown (id, nom, prix_usd, prix_fc), tous services actifs. ✅ 3. API CLIENTS POUR FACTURATION: GET /api/clients retourne 3 clients (MUKENDI Jean Baptiste, KALALA Marie Grace, KABONGO Paul Emmanuel), format données correct pour dropdown (id, nom, email). ✅ 4. TAUX DE CHANGE: 1 USD = 2,800 FC correct, conversion automatique USD→FC fonctionnelle. ✅ 5. CRÉATION FACTURE COMPLÈTE: Test création facture Vidange pour client MUKENDI réussi, calculs automatiques corrects (HT: $45/126,000 FC, TVA 16%: $7.20/20,160 FC, TTC: $52.20/146,160 FC), numérotation FACT-YYYYMMDD-XXXXXX. ✅ 6. ENDPOINTS SUPPLÉMENTAIRES: GET /api/categories (16 catégories), GET /api/stats (mise à jour après création facture). 🎯 DIAGNOSTIC FINAL: Le backend de facturation est PARFAITEMENT OPÉRATIONNEL. Le problème signalé par l'utilisateur (services ne s'affichent pas dans dropdown création facture) est un problème FRONTEND, pas backend. Taux de réussite: 100% (6/6 tests critiques). RECOMMANDATION: Concentrer les efforts de debugging sur l'interface utilisateur frontend - vérifier chargement des services dans le formulaire de création de facture."
+
   - task: "Correction problème 'Tout marquer comme lu' - State React"
     implemented: false
     working: false
