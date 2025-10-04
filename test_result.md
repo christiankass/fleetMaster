@@ -150,7 +150,7 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "Refactorisation complète du frontend FacturApp pour implémenter un menu latéral fixe moderne, en remplacement du système d'onglets existant. L'objectif est d'améliorer l'UX avec une navigation sidebar professionnelle."
+user_problem_statement: "Diagnostic complet du système de facturation FacturApp suite aux problèmes identifiés : (1) Authentification OK avec test@admin.com/admin123, (2) Total Revenue = $0 malgré l'existence d'une facture FACT-20251004-2AEB9C, (3) Montant facture = $undefined au lieu d'un montant valide, (4) Sessions JWT qui expirent rapidement. Tests requis : Backend Factures (GET, POST, PUT, DELETE), Services disponibles, Calculs de totaux dashboard, Structure des factures, Authentification JWT."
 
 backend:
   - task: "Migration Laravel - Configuration PHP/MariaDB/Composer"
