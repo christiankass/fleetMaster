@@ -1242,14 +1242,15 @@ async def startup_event():
     try:
         print("🚀 Démarrage de l'application FacturApp...")
         
-        # Ne pas initialiser les données de démonstration en production
-        # Seulement en développement local
-        if os.environ.get("ENVIRONMENT", "production") == "development":
-            try:
-                print("🔧 Initialisation des données de démonstration (développement)...")
-                await init_demo_data()
-            except Exception as e:
-                print(f"⚠️ Erreur lors de l'initialisation des données de demo (ignorée): {e}")
+        # DÉSACTIVÉ EN PRODUCTION : Ne jamais initialiser les données de démonstration
+        # Cette fonction contient des delete_many() qui ne sont pas autorisées en production
+        # if os.environ.get("ENVIRONMENT") == "development":
+        #     try:
+        #         print("🔧 Initialisation des données de démonstration (développement)...")
+        #         await init_demo_data()
+        #     except Exception as e:
+        #         print(f"⚠️ Erreur lors de l'initialisation des données de demo (ignorée): {e}")
+        print("ℹ️ Initialisation des données de démonstration désactivée pour la production")
         
         # Initialisation sécurisée des composants essentiels
         try:
