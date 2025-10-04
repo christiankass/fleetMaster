@@ -519,9 +519,10 @@ class FacturAppTester:
         
         # Tests
         results = {}
+        factures_data = []
         
-        # Test 1: Factures
-        results['factures'], nb_factures = self.test_factures_api()
+        # Test 1: Factures (diagnostic $undefined)
+        results['factures'], nb_factures, factures_data = self.test_factures_api()
         
         # Test 2: Services
         results['services'], services_data = self.test_services_for_billing()
@@ -532,14 +533,20 @@ class FacturAppTester:
         # Test 4: Taux de change
         results['taux_change'], taux = self.test_taux_change()
         
-        # Test 5: Création facture
+        # Test 5: Dashboard Stats (diagnostic Revenue = $0)
+        results['dashboard_stats'], stats_data = self.test_dashboard_stats()
+        
+        # Test 6: JWT Token validity
+        results['jwt_validity'] = self.test_jwt_token_validity()
+        
+        # Test 7: Création facture
         if results['clients'] and results['services']:
             results['creation_facture'] = self.test_create_facture(clients_data, services_data)
         else:
             results['creation_facture'] = False
             print("\n❌ Test création facture ignoré: données manquantes")
         
-        # Test 6: Calculs
+        # Test 8: Calculs
         results['calculs'] = self.test_calculs_conversion()
         
         # Résumé final
