@@ -23,7 +23,7 @@ app.get('/readiness', (req, res) => {
 });
 
 // Route par défaut pour servir l'application React
-app.get('*', (req, res) => {
+app.get('/*', (req, res) => {
   res.sendFile(path.join(__dirname, 'build/index.html'));
 });
 
