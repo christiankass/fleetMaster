@@ -59,7 +59,7 @@ app.add_middleware(
 
 # MongoDB client
 client = AsyncIOMotorClient(MONGO_URL)
-db = client.billing_app
+db = client[os.environ.get("DB_NAME", "billing_app")]
 
 # Taux de change par défaut
 TAUX_CHANGE = {
