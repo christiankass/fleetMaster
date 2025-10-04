@@ -43,8 +43,8 @@ class FacturAppTester:
             return False
     
     def test_factures_api(self):
-        """Test 1: API Factures - vérifier les factures existantes"""
-        print("\n📋 TEST 1: API Factures")
+        """Test 1: API Factures - vérifier les factures existantes et diagnostiquer le problème $undefined"""
+        print("\n📋 TEST 1: API Factures - Diagnostic problème $undefined")
         try:
             response = self.session.get(f"{BACKEND_URL}/factures", headers=self.headers)
             
@@ -53,19 +53,82 @@ class FacturAppTester:
                 print(f"✅ GET /api/factures: {len(factures)} factures trouvées")
                 
                 if len(factures) == 0:
-                    print("⚠️  PROBLÈME IDENTIFIÉ: 0 factures dans le système (explique pourquoi dashboard montre 0)")
+                    print("🚨 PROBLÈME CRITIQUE: 0 factures dans le système")
+                    print("   - Cela explique pourquoi le dashboard affiche Total Revenue = $0")
+                    print("   - Aucune facture FACT-20251004-2AEB9C trouvée comme mentionné par l'utilisateur")
                 else:
-                    print("📊 Factures existantes:")
-                    for facture in factures[:3]:  # Afficher les 3 premières
-                        print(f"   - {facture.get('numero', 'N/A')} | Client: {facture.get('client_nom', 'N/A')} | Total: {facture.get('total_ttc_usd', 0)}$ | Statut: {facture.get('statut', 'N/A')}")
+                    print("📊 Analyse détaillée des factures existantes:")
+                    facture_problematique = None
+                    
+                    for i, facture in enumerate(factures):
+                        numero = facture.get('numero', 'N/A')
+                        client_nom = facture.get('client_nom', 'N/A')
+                        total_usd = facture.get('total_ttc_usd', 'UNDEFINED')
+                        total_fc = facture.get('total_ttc_fc', 'UNDEFINED')
+                        statut = facture.get('statut', 'N/A')
+                        
+                        print(f"   {i+1}. {numero}")
+                        print(f"      Client: {client_nom}")
+                        print(f"      Total USD: {total_usd}")
+                        print(f"      Total FC: {total_fc}")
+                        print(f"      Statut: {statut}")
+                        
+                        # Vérifier si c'est la facture mentionnée par l'utilisateur
+                        if "FACT-20251004-2AEB9C" in numero:
+                            facture_problematique = facture
+                            print(f"      🎯 FACTURE MENTIONNÉE PAR L'UTILISATEUR TROUVÉE!")
+                        
+                        # Diagnostiquer les problèmes de montant
+                        if total_usd is None or total_usd == 'undefined' or str(total_usd) == 'undefined':
+                            print(f"      🚨 PROBLÈME: total_ttc_usd = {total_usd} (undefined)")
+                        if total_fc is None or total_fc == 'undefined' or str(total_fc) == 'undefined':
+                            print(f"      🚨 PROBLÈME: total_ttc_fc = {total_fc} (undefined)")
+                        
+                        print()
+                    
+                    # Analyse spécifique de la facture problématique
+                    if facture_problematique:
+                        print("🔍 ANALYSE DÉTAILLÉE DE LA FACTURE FACT-20251004-2AEB9C:")
+                        self.analyze_facture_structure(facture_problematique)
+                    else:
+                        print("⚠️  Facture FACT-20251004-2AEB9C non trouvée dans la liste")
                 
-                return True, len(factures)
+                return True, len(factures), factures
             else:
                 print(f"❌ GET /api/factures échoué: {response.status_code} - {response.text}")
-                return False, 0
+                return False, 0, []
         except Exception as e:
             print(f"❌ Erreur test factures: {e}")
-            return False, 0
+            return False, 0, []
+    
+    def analyze_facture_structure(self, facture):
+        """Analyse détaillée de la structure d'une facture pour identifier les problèmes"""
+        print("   📋 Structure complète de la facture:")
+        for key, value in facture.items():
+            if value is None:
+                print(f"      {key}: NULL ❌")
+            elif str(value) == 'undefined':
+                print(f"      {key}: undefined ❌")
+            elif key in ['total_ht_usd', 'total_ttc_usd', 'total_tva_usd', 'total_ht_fc', 'total_ttc_fc', 'total_tva_fc']:
+                print(f"      {key}: {value} {'❌' if value is None or str(value) == 'undefined' else '✅'}")
+            else:
+                print(f"      {key}: {value}")
+        
+        # Vérifier les lignes de facture
+        lignes = facture.get('lignes', [])
+        print(f"\n   📝 Lignes de facture ({len(lignes)} lignes):")
+        for i, ligne in enumerate(lignes):
+            print(f"      Ligne {i+1}:")
+            print(f"         Service: {ligne.get('nom_service', 'N/A')}")
+            print(f"         Quantité: {ligne.get('quantite', 'N/A')}")
+            print(f"         Prix unitaire USD: {ligne.get('prix_unitaire_usd', 'N/A')}")
+            print(f"         Total TTC USD: {ligne.get('total_ttc_usd', 'N/A')}")
+            
+            # Identifier les problèmes dans les lignes
+            if ligne.get('prix_unitaire_usd') is None:
+                print(f"         🚨 PROBLÈME: prix_unitaire_usd manquant")
+            if ligne.get('total_ttc_usd') is None:
+                print(f"         🚨 PROBLÈME: total_ttc_usd manquant")
     
     def test_services_for_billing(self):
         """Test 2: API Services pour facturation"""
