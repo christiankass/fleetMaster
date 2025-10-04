@@ -128,6 +128,44 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Health check endpoints pour le déploiement
+@app.get("/")
+async def root():
+    """Endpoint racine avec health check pour Emergent"""
+    return {
+        "status": "healthy",
+        "message": "FacturApp API is running",
+        "version": "1.0.0",
+        "service": "FacturApp Backend"
+    }
+
+@app.get("/health")
+async def health_check_root():
+    """Health check endpoint pour les orchestrateurs Kubernetes"""
+    return {
+        "status": "healthy", 
+        "message": "Service is operational",
+        "timestamp": datetime.now().isoformat()
+    }
+
+@app.get("/readiness")
+async def readiness_check():
+    """Readiness check pour Kubernetes"""
+    try:
+        # Test rapide de connectivité MongoDB
+        await db.command("ping")
+        return {
+            "status": "ready",
+            "database": "connected",
+            "message": "Service ready to accept traffic"
+        }
+    except Exception as e:
+        raise HTTPException(status_code=503, detail={
+            "status": "not_ready",
+            "database": "disconnected",
+            "error": str(e)
+        })
+
 # MongoDB client
 client = AsyncIOMotorClient(MONGO_URL)
 db = client[os.environ.get("DB_NAME", "billing_app")]
