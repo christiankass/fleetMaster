@@ -1,0 +1,126 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage directory used by tools like istanbul
+coverage
+*.lcov
+
+# nyc test coverage
+.nyc_output
+
+# Dependency directories
+node_modules/
+
+# Optional npm cache directory
+.npm
+
+# Optional eslint cache
+.eslintcache
+
+# Output of 'npm pack'
+*.tgz
+
+# Yarn Integrity file
+.yarn-integrity
+
+# dotenv environment variables file
+.env
+.env.test
+
+# parcel-related files
+.cache
+.parcel-cache
+
+# next.js build output
+.next
+
+# nuxt.js build output
+.nuxt
+
+# rollup.js default build output
+dist/
+
+# Uncomment the public line in if you're building a Gatsby project
+# https://nextjs.org/blog/next-9-1#public-directory-support
+# public
+
+# Storybook build outputs
+.out
+.storybook-out
+
+# Temporary folders
+tmp/
+temp/
+
+# Editor directories and files
+.vscode/
+.idea
+*.swp
+*.swo
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Test files and reports
+*test*.py
+*test*.js
+test_result.md
+test_report.md
+*.test.js
+*.test.py
+**/__tests__/
+**/tests/
+
+# Development files
+docker-compose.yml
+Dockerfile
+*.md
+README*
+INSTALLATION*
+WINDOWS_INSTALLATION*
+deployment_guide.md
+
+# Backup and temporary files
+backup.sh
+deploy.sh
+switch-to-production.sh
+*.backup
+*.old
+
+# Images and screenshots
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.svg
+*.ico
+
+# Database exports and migrations
+migration_data/
+database_export/
+temp_export/
+
+# Legacy backends
+backend_laravel/
+factureRDC_source/
+
+# Configuration overrides
+nginx.conf
+ssl/
