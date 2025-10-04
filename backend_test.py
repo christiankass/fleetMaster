@@ -563,37 +563,80 @@ class FacturAppTester:
         
         print(f"\n🎯 TAUX DE RÉUSSITE: {tests_reussis}/{total_tests} ({tests_reussis/total_tests*100:.1f}%)")
         
-        # Diagnostic du problème principal
+        # Diagnostic des problèmes spécifiques mentionnés par l'utilisateur
         print("\n" + "=" * 60)
-        print("🔍 DIAGNOSTIC DU PROBLÈME DE FACTURATION")
+        print("🔍 DIAGNOSTIC DES PROBLÈMES FACTURAPP SIGNALÉS")
         print("=" * 60)
         
+        print("📋 PROBLÈMES SIGNALÉS PAR L'UTILISATEUR:")
+        print("   1. ✅ Authentification OK: test@admin.com/admin123 fonctionne")
+        print("   2. 🚨 Total Revenue = $0: Dashboard affiche $0 de revenue")
+        print("   3. 🚨 Montant facture = $undefined: Facture FACT-20251004-2AEB9C affiche $undefined")
+        print("   4. 🚨 Sessions JWT expirent rapidement")
+        
+        print("\n🔍 RÉSULTATS DU DIAGNOSTIC:")
+        
+        # Problème 1: Revenue = $0
         if nb_factures == 0:
-            print("🚨 PROBLÈME PRINCIPAL IDENTIFIÉ:")
-            print("   - 0 factures dans le système explique pourquoi le dashboard affiche 0")
-            print("   - Cela peut indiquer un problème avec la création de factures")
-        
-        if not results['services']:
-            print("🚨 PROBLÈME CRITIQUE: Services inaccessibles pour facturation")
-        elif not results['clients']:
-            print("🚨 PROBLÈME CRITIQUE: Clients inaccessibles pour facturation")
-        elif not results['creation_facture']:
-            print("🚨 PROBLÈME CRITIQUE: Impossible de créer des factures")
-            print("   - Vérifier l'API POST /api/factures")
-            print("   - Vérifier la structure des données requises")
+            print("🚨 CAUSE REVENUE = $0:")
+            print("   - Aucune facture trouvée dans le système")
+            print("   - La facture FACT-20251004-2AEB9C mentionnée par l'utilisateur n'existe pas")
+            print("   - Dashboard calcule correctement: 0 factures = $0 revenue")
         else:
-            print("✅ Système de facturation fonctionnel au niveau API")
-            print("   - Le problème peut être côté frontend (dropdown services)")
+            print("✅ FACTURES TROUVÉES:")
+            print(f"   - {nb_factures} factures dans le système")
+            if not results['dashboard_stats']:
+                print("   🚨 MAIS: Impossible d'accéder aux statistiques dashboard")
+                print("   💡 Le problème peut être dans le calcul des stats")
         
-        print("\n🎯 RECOMMANDATIONS:")
-        if not results['creation_facture']:
-            print("   1. Vérifier les logs backend pour erreurs API")
-            print("   2. Tester manuellement POST /api/factures avec curl")
-            print("   3. Vérifier la validation des données de facture")
+        # Problème 2: Montant $undefined
+        facture_undefined_found = False
+        if factures_data:
+            for facture in factures_data:
+                total_usd = facture.get('total_ttc_usd')
+                if total_usd is None or str(total_usd) == 'undefined':
+                    facture_undefined_found = True
+                    print(f"🚨 FACTURE AVEC MONTANT UNDEFINED TROUVÉE:")
+                    print(f"   - Numéro: {facture.get('numero', 'N/A')}")
+                    print(f"   - total_ttc_usd: {total_usd}")
+                    break
+        
+        if not facture_undefined_found and factures_data:
+            print("✅ AUCUNE FACTURE AVEC MONTANT UNDEFINED TROUVÉE")
+            print("   💡 Le problème peut être côté frontend dans l'affichage")
+        
+        # Problème 3: JWT expiration
+        if results['jwt_validity']:
+            print("✅ TOKEN JWT VALIDE")
         else:
-            print("   1. Vérifier le code frontend du formulaire de création de facture")
-            print("   2. Vérifier que les services sont bien chargés dans le dropdown")
-            print("   3. Vérifier les appels API frontend vers /api/services")
+            print("🚨 PROBLÈME JWT CONFIRMÉ:")
+            print("   - Token invalide ou expiré rapidement")
+        
+        print("\n🎯 RECOMMANDATIONS SPÉCIFIQUES:")
+        
+        if nb_factures == 0:
+            print("📋 POUR RÉSOUDRE REVENUE = $0:")
+            print("   1. Vérifier pourquoi aucune facture n'existe dans la base")
+            print("   2. Créer des factures de test pour valider le calcul")
+            print("   3. Vérifier si les factures sont supprimées automatiquement")
+        
+        if facture_undefined_found:
+            print("💰 POUR RÉSOUDRE MONTANT $UNDEFINED:")
+            print("   1. Vérifier la structure des lignes de facture")
+            print("   2. S'assurer que prix_unitaire_usd est défini")
+            print("   3. Vérifier les calculs de totaux lors de la création")
+        
+        if not results['jwt_validity']:
+            print("🔐 POUR RÉSOUDRE EXPIRATION JWT:")
+            print("   1. Augmenter ACCESS_TOKEN_EXPIRE_MINUTES dans backend")
+            print("   2. Implémenter refresh token côté frontend")
+            print("   3. Vérifier la synchronisation d'horloge serveur")
+        
+        if not results['dashboard_stats']:
+            print("📊 POUR RÉSOUDRE STATS DASHBOARD:")
+            print("   1. Vérifier l'endpoint /api/stats existe")
+            print("   2. Tester manuellement le calcul des revenus")
+            print("   3. Vérifier les filtres de statut des factures (payées vs brouillon)")
 
 if __name__ == "__main__":
     tester = FacturAppTester()
