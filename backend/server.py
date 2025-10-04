@@ -1238,7 +1238,15 @@ async def init_demo_data():
 
 @app.on_event("startup")
 async def startup_event():
-    await init_demo_data()
+    # Ne pas initialiser les données de démonstration en production
+    # Seulement en développement local
+    if os.environ.get("ENVIRONMENT", "production") == "development":
+        try:
+            await init_demo_data()
+        except Exception as e:
+            print(f"⚠️ Erreur lors de l'initialisation des données de demo (ignorée): {e}")
+    
+    # Ces fonctions sont sûres pour la production
     await init_admin_user()
     await init_entrepots_outils()
     await init_subscription_plans()
