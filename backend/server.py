@@ -1063,13 +1063,49 @@ async def mettre_a_jour_stock(service_id: str, quantite_vendue: float, motif: st
     
     await db.mouvements_services.insert_one(mouvement)
 
+async def init_demo_data_safe():
+    """Version sécurisée d'initialisation des données de démonstration - sans delete"""
+    try:
+        print("🔧 Initialisation sécurisée des données de démonstration...")
+        
+        # Vérifier s'il y a déjà des données avant d'en ajouter
+        existing_clients = await db.clients.count_documents({})
+        if existing_clients > 0:
+            print(f"ℹ️ {existing_clients} clients déjà présents, pas d'initialisation de demo")
+            return
+            
+        # Ajouter seulement des données de base sans delete
+        # Taux de change par défaut
+        existing_taux = await db.taux_change.count_documents({})
+        if existing_taux == 0:
+            taux_change = {
+                "id": str(uuid.uuid4()),
+                "taux": 2800.0,
+                "date_creation": datetime.now(),
+                "date_modification": datetime.now()
+            }
+            await db.taux_change.insert_one(taux_change)
+            print("✅ Taux de change initialisé")
+        
+        print("✅ Initialisation sécurisée terminée")
+        
+    except Exception as e:
+        print(f"⚠️ Erreur lors de l'initialisation sécurisée des données de demo: {e}")
+
 async def init_demo_data():
-    """Initialise des données de démonstration"""
-    # Nettoyer et réinitialiser les données pour corriger les erreurs
-    await db.clients.delete_many({})
-    await db.services.delete_many({})
-    await db.factures.delete_many({})
-    await db.taux_change.delete_many({})
+    """Initialise des données de démonstration - DÉSACTIVÉ EN PRODUCTION"""
+    # CETTE FONCTION EST DÉSACTIVÉE EN PRODUCTION CAR ELLE CONTIENT DES delete_many()
+    # QUI NÉCESSITENT DES PERMISSIONS SPÉCIALES NON DISPONIBLES SUR MONGODB ATLAS
+    print("⚠️ init_demo_data() est désactivée en production pour éviter les erreurs d'autorisation")
+    return
+    
+    # Code original commenté pour éviter les erreurs de déploiement:
+    # """Initialise des données de démonstration"""
+    # # Nettoyer et réinitialiser les données pour corriger les erreurs
+    # await db.clients.delete_many({})
+    # await db.services.delete_many({})
+    # await db.factures.delete_many({})
+    # await db.taux_change.delete_many({})
     
     # Taux de change par défaut
     taux_change = {
