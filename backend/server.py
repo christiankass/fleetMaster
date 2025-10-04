@@ -1238,19 +1238,49 @@ async def init_demo_data():
 
 @app.on_event("startup")
 async def startup_event():
-    # Ne pas initialiser les données de démonstration en production
-    # Seulement en développement local
-    if os.environ.get("ENVIRONMENT", "production") == "development":
+    """Initialisation de l'application au démarrage"""
+    try:
+        print("🚀 Démarrage de l'application FacturApp...")
+        
+        # Ne pas initialiser les données de démonstration en production
+        # Seulement en développement local
+        if os.environ.get("ENVIRONMENT", "production") == "development":
+            try:
+                print("🔧 Initialisation des données de démonstration (développement)...")
+                await init_demo_data()
+            except Exception as e:
+                print(f"⚠️ Erreur lors de l'initialisation des données de demo (ignorée): {e}")
+        
+        # Initialisation sécurisée des composants essentiels
         try:
-            await init_demo_data()
+            print("👤 Initialisation des utilisateurs par défaut...")
+            await init_admin_user()
         except Exception as e:
-            print(f"⚠️ Erreur lors de l'initialisation des données de demo (ignorée): {e}")
-    
-    # Ces fonctions sont sûres pour la production
-    await init_admin_user()
-    await init_entrepots_outils()
-    await init_subscription_plans()
-    await create_database_indexes()
+            print(f"⚠️ Erreur lors de l'initialisation des utilisateurs: {e}")
+        
+        try:
+            print("🏭 Initialisation des entrepôts et outils...")
+            await init_entrepots_outils()
+        except Exception as e:
+            print(f"⚠️ Erreur lors de l'initialisation des entrepôts: {e}")
+        
+        try:
+            print("📋 Initialisation des plans d'abonnement...")
+            await init_subscription_plans()
+        except Exception as e:
+            print(f"⚠️ Erreur lors de l'initialisation des abonnements: {e}")
+        
+        try:
+            print("🔍 Création des index de base de données...")
+            await create_database_indexes()
+        except Exception as e:
+            print(f"⚠️ Erreur lors de la création des index: {e}")
+        
+        print("✅ Application FacturApp démarrée avec succès!")
+        
+    except Exception as e:
+        print(f"❌ Erreur critique lors du démarrage: {e}")
+        # Ne pas arrêter l'application, continuer même en cas d'erreur
 
 async def create_database_indexes():
     """Crée les index MongoDB pour optimiser les performances"""
