@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """
-Tests complets du système de facturation FacturApp
-Test spécifique pour diagnostiquer le problème de facturation signalé par l'utilisateur
+Tests de validation des corrections du système de facturation FacturApp
+Test spécifique pour valider les corrections appliquées:
+1. Backend: Ajout du champ totalRevenue dans StatsResponse
+2. Frontend: Correction de la faute de frappe stats.totalRevenu → stats.totalRevenue
+3. Frontend: Amélioration de l'affichage des montants de factures
 """
 
 import requests
