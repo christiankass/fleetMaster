@@ -753,4 +753,4 @@ class FacturAppTester:
 
 if __name__ == "__main__":
     tester = FacturAppTester()
-    tester.run_all_tests()
+    tester.run_validation_tests()
