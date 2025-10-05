@@ -1282,10 +1282,12 @@ metadata:
   run_ui: false
 
 test_plan:
-  current_focus: []
+  current_focus:
+    - "Correction système de facturation - Ajout champ totalRevenue"
+    - "Validation structure données factures - Champs montants"
   stuck_tasks: []
-  test_all: true
-  test_priority: "comprehensive_full_app_test"
+  test_all: false
+  test_priority: "corrections_validation_complete"
 
 agent_communication:
     -agent: "testing"
