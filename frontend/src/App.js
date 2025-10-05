@@ -1903,7 +1903,9 @@ const AppContent = () => {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm font-medium text-gray-900 dark:text-white">
-                      {facture.devise === 'USD' ? `$${facture.total}` : `${facture.total?.toLocaleString()} FC`}
+                      {facture.devise === 'USD' ? 
+                        `$${facture.total || facture.montant_total || facture.total_usd || 0}` : 
+                        `${(facture.total || facture.montant_total || facture.total_fc || 0).toLocaleString()} FC`}
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
