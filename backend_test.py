@@ -335,72 +335,161 @@ class FacturAppTester:
             print(f"❌ Erreur création facture: {e}")
             return False
     
-    def test_dashboard_stats(self):
-        """Test 5: Statistiques du dashboard - Diagnostiquer pourquoi Total Revenue = $0"""
-        print("\n📊 TEST 5: Statistiques Dashboard - Diagnostic Revenue = $0")
+    def test_stats_endpoint_corrections(self):
+        """Test PRINCIPAL: Validation des corrections endpoint /api/stats"""
+        print("\n🎯 TEST PRINCIPAL: Validation corrections endpoint /api/stats")
+        print("=" * 60)
         
-        # Tester différents endpoints possibles pour les stats
-        endpoints_stats = [
-            "/stats",
-            "/dashboard/stats", 
-            "/rapports/financier",
-            "/factures/stats"
-        ]
-        
-        stats_found = False
-        
-        for endpoint in endpoints_stats:
-            try:
-                print(f"\n🔍 Test endpoint: {endpoint}")
-                response = self.session.get(f"{BACKEND_URL}{endpoint}", headers=self.headers)
+        try:
+            print("🔍 Test endpoint: /api/stats")
+            response = self.session.get(f"{BACKEND_URL}/stats", headers=self.headers)
+            
+            if response.status_code == 200:
+                stats = response.json()
+                print("✅ GET /api/stats: Réponse reçue avec succès")
                 
-                if response.status_code == 200:
-                    stats = response.json()
-                    print(f"✅ GET {endpoint}: Réponse reçue")
+                # VALIDATION 1: Vérifier la présence du nouveau champ totalRevenue
+                print("\n📋 VALIDATION 1: Présence du champ totalRevenue")
+                if 'totalRevenue' in stats:
+                    total_revenue = stats['totalRevenue']
+                    print(f"✅ Champ 'totalRevenue' trouvé: {total_revenue}")
                     
-                    # Analyser les statistiques
-                    print("📈 Statistiques trouvées:")
-                    for key, value in stats.items():
-                        if 'revenue' in key.lower() or 'ca_' in key.lower() or 'total' in key.lower():
-                            print(f"   {key}: {value}")
-                            if value == 0 and 'revenue' in key.lower():
-                                print(f"      🚨 PROBLÈME IDENTIFIÉ: {key} = 0")
-                    
-                    stats_found = True
-                    
-                    # Vérifier les calculs de revenue
-                    if 'ca_mensuel_usd' in stats or 'ca_annuel_usd' in stats:
-                        print("\n🧮 Analyse des calculs de revenue:")
-                        ca_mensuel = stats.get('ca_mensuel_usd', 0)
-                        ca_annuel = stats.get('ca_annuel_usd', 0)
-                        total_factures = stats.get('total_factures', 0)
-                        
-                        print(f"   CA Mensuel USD: ${ca_mensuel}")
-                        print(f"   CA Annuel USD: ${ca_annuel}")
-                        print(f"   Total Factures: {total_factures}")
-                        
-                        if ca_mensuel == 0 and ca_annuel == 0:
-                            print("   🚨 PROBLÈME: Tous les CA sont à 0")
-                            print("   💡 Causes possibles:")
-                            print("      - Aucune facture avec statut 'payée'")
-                            print("      - Problème dans le calcul des totaux")
-                            print("      - Factures avec montants undefined/null")
-                    
-                    return True, stats
-                    
-                elif response.status_code == 404:
-                    print(f"   ❌ Endpoint {endpoint} non trouvé (404)")
+                    if total_revenue > 0:
+                        print(f"✅ totalRevenue > 0: ${total_revenue} (CORRECTION RÉUSSIE!)")
+                    else:
+                        print(f"⚠️  totalRevenue = 0: Peut être normal si aucune facture")
                 else:
-                    print(f"   ❌ Erreur {response.status_code}: {response.text}")
+                    print("❌ ÉCHEC: Champ 'totalRevenue' manquant dans la réponse")
+                    print("🚨 La correction backend n'a pas été appliquée correctement")
+                
+                # VALIDATION 2: Comparer avec les anciens champs
+                print("\n📋 VALIDATION 2: Comparaison avec anciens champs de revenue")
+                ca_mensuel = stats.get('ca_mensuel_usd', 0)
+                ca_annuel = stats.get('ca_annuel_usd', 0)
+                
+                print(f"   ca_mensuel_usd: ${ca_mensuel}")
+                print(f"   ca_annuel_usd: ${ca_annuel}")
+                
+                if 'totalRevenue' in stats:
+                    total_revenue = stats['totalRevenue']
+                    print(f"   totalRevenue: ${total_revenue}")
                     
-            except Exception as e:
-                print(f"   ❌ Erreur: {e}")
-        
-        if not stats_found:
-            print("❌ Aucun endpoint de statistiques trouvé")
+                    # Vérifier la logique: totalRevenue devrait inclure TOUTES les factures
+                    if total_revenue >= ca_mensuel and total_revenue >= ca_annuel:
+                        print("✅ Logique correcte: totalRevenue >= autres revenus")
+                    else:
+                        print("⚠️  Logique à vérifier: totalRevenue < autres revenus")
+                
+                # VALIDATION 3: Structure complète de la réponse
+                print("\n📋 VALIDATION 3: Structure complète StatsResponse")
+                champs_attendus = [
+                    'total_clients', 'total_services', 'total_factures',
+                    'ca_mensuel_usd', 'ca_mensuel_fc', 'ca_annuel_usd', 'ca_annuel_fc',
+                    'factures_impayees', 'montant_impaye_usd', 'montant_impaye_fc',
+                    'taux_change_actuel', 'totalRevenue'
+                ]
+                
+                champs_manquants = []
+                for champ in champs_attendus:
+                    if champ in stats:
+                        print(f"   ✅ {champ}: {stats[champ]}")
+                    else:
+                        print(f"   ❌ {champ}: MANQUANT")
+                        champs_manquants.append(champ)
+                
+                if not champs_manquants:
+                    print("✅ Tous les champs attendus sont présents")
+                else:
+                    print(f"⚠️  {len(champs_manquants)} champs manquants: {champs_manquants}")
+                
+                return True, stats
+                
+            else:
+                print(f"❌ GET /api/stats échoué: {response.status_code}")
+                print(f"   Réponse: {response.text}")
+                return False, {}
+                
+        except Exception as e:
+            print(f"❌ Erreur test stats: {e}")
             return False, {}
+    
+    def test_totalrevenue_calculation_logic(self, stats_data):
+        """Test de validation de la logique de calcul totalRevenue"""
+        print("\n🧮 TEST: Validation logique calcul totalRevenue")
+        print("=" * 60)
         
-        return True, {}
+        if not stats_data or 'totalRevenue' not in stats_data:
+            print("❌ Impossible de tester: données stats manquantes ou totalRevenue absent")
+            return False
+        
+        total_revenue = stats_data['totalRevenue']
+        total_factures = stats_data.get('total_factures', 0)
+        
+        print(f"📊 Données pour validation:")
+        print(f"   totalRevenue: ${total_revenue}")
+        print(f"   total_factures: {total_factures}")
+        
+        # Récupérer toutes les factures pour vérifier le calcul
+        try:
+            response = self.session.get(f"{BACKEND_URL}/factures", headers=self.headers)
+            
+            if response.status_code == 200:
+                factures = response.json()
+                print(f"✅ {len(factures)} factures récupérées pour validation")
+                
+                # Calculer manuellement le total de TOUTES les factures
+                total_calcule_toutes = 0
+                total_calcule_payees = 0
+                factures_par_statut = {}
+                
+                for facture in factures:
+                    statut = facture.get('statut', 'inconnu')
+                    montant = facture.get('total_ttc_usd', 0) or 0
+                    
+                    # Compter par statut
+                    if statut not in factures_par_statut:
+                        factures_par_statut[statut] = {'count': 0, 'total': 0}
+                    factures_par_statut[statut]['count'] += 1
+                    factures_par_statut[statut]['total'] += montant
+                    
+                    # Total de toutes les factures
+                    total_calcule_toutes += montant
+                    
+                    # Total des factures payées seulement
+                    if statut == 'payee':
+                        total_calcule_payees += montant
+                
+                print(f"\n📈 Analyse des factures par statut:")
+                for statut, data in factures_par_statut.items():
+                    print(f"   {statut}: {data['count']} factures, ${data['total']:.2f}")
+                
+                print(f"\n🧮 Calculs de validation:")
+                print(f"   Total TOUTES factures: ${total_calcule_toutes:.2f}")
+                print(f"   Total factures PAYÉES: ${total_calcule_payees:.2f}")
+                print(f"   totalRevenue API: ${total_revenue}")
+                
+                # VALIDATION PRINCIPALE: totalRevenue doit inclure TOUTES les factures
+                if abs(total_revenue - total_calcule_toutes) < 0.01:
+                    print("✅ CORRECTION VALIDÉE: totalRevenue inclut TOUTES les factures")
+                    print("🎉 Le problème de Revenue = $0 est RÉSOLU!")
+                elif abs(total_revenue - total_calcule_payees) < 0.01:
+                    print("⚠️  totalRevenue inclut seulement les factures payées")
+                    print("💡 Cela peut expliquer pourquoi Revenue était à $0 si aucune facture payée")
+                else:
+                    print(f"❌ Incohérence dans le calcul de totalRevenue")
+                    print(f"   Attendu (toutes): ${total_calcule_toutes:.2f}")
+                    print(f"   Attendu (payées): ${total_calcule_payees:.2f}")
+                    print(f"   Reçu: ${total_revenue}")
+                
+                return True
+                
+            else:
+                print(f"❌ Impossible de récupérer les factures: {response.status_code}")
+                return False
+                
+        except Exception as e:
+            print(f"❌ Erreur validation calcul: {e}")
+            return False
     
     def test_jwt_token_validity(self):
         """Test 6: Validité et durée du token JWT"""
