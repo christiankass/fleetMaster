@@ -3113,6 +3113,13 @@ async def get_stats(current_user: dict = Depends(all_authenticated())):
     taux = await db.taux_change.find_one({"actif": True}, sort=[("date_creation", -1)])
     taux_actuel = taux.get("taux", 2800.0) if taux else 2800.0
     
+    # Calculer le revenue total incluant toutes les factures (pas seulement les payées)
+    toutes_factures = []
+    async for facture in db.factures.find({}):  # Toutes les factures, tous statuts
+        toutes_factures.append(facture)
+    
+    total_revenue_usd = sum(f.get("total_ttc_usd", 0) for f in toutes_factures)
+    
     return StatsResponse(
         total_clients=total_clients,
         total_services=total_services,
