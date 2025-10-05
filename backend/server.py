@@ -3132,7 +3132,8 @@ async def get_stats(current_user: dict = Depends(all_authenticated())):
         montant_impaye_usd=montant_impaye_usd,
         montant_impaye_fc=montant_impaye_fc,
         services_stock_bas=services_stock_bas,
-        taux_change_actuel=taux_actuel
+        taux_change_actuel=taux_actuel,
+        totalRevenue=total_revenue_usd
     )
 
 @app.post("/api/services/{service_id}/test-mouvement")
