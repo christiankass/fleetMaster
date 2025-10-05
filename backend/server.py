@@ -287,6 +287,7 @@ class StatsResponse(BaseModel):
     montant_impaye_fc: float
     services_stock_bas: int  # Changé: services_stock_bas (sera retiré plus tard)
     taux_change_actuel: float
+    totalRevenue: float  # Total revenue including all invoices (not just paid ones)
 
 # Authentication Models
 class User(BaseModel):
