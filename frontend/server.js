@@ -1,7 +1,61 @@
 const express = require('express');
 const path = require('path');
+const fs = require('fs');
+const { execSync } = require('child_process');
 const app = express();
 const port = process.env.PORT || 3000;
+
+// Fonction pour vérifier et créer le build si nécessaire
+function ensureBuildExists() {
+  const buildPath = path.join(__dirname, 'build');
+  const indexPath = path.join(buildPath, 'index.html');
+  
+  console.log('🔍 Vérification du build...');
+  
+  if (!fs.existsSync(indexPath)) {
+    console.log('⚠️  Build manquant, reconstruction en cours...');
+    try {
+      // Exécuter le build
+      execSync('npm run build', { 
+        cwd: __dirname, 
+        stdio: 'inherit',
+        env: { ...process.env, REACT_APP_BACKEND_URL: 'https://facturapp-4.preview.emergentagent.com' }
+      });
+      console.log('✅ Build reconstruit avec succès');
+    } catch (error) {
+      console.error('❌ Erreur lors du build:', error.message);
+      // Créer un index.html basique en fallback
+      if (!fs.existsSync(buildPath)) {
+        fs.mkdirSync(buildPath, { recursive: true });
+      }
+      const fallbackHtml = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <title>FacturApp - Service Temporaire</title>
+          <meta charset="utf-8">
+        </head>
+        <body>
+          <div style="text-align: center; padding: 50px;">
+            <h1>🔄 Service en cours de reconstruction...</h1>
+            <p>Veuillez rafraîchir la page dans quelques instants.</p>
+            <script>
+              setTimeout(() => window.location.reload(), 10000);
+            </script>
+          </div>
+        </body>
+        </html>
+      `;
+      fs.writeFileSync(indexPath, fallbackHtml);
+      console.log('🆘 Fallback HTML créé');
+    }
+  } else {
+    console.log('✅ Build trouvé et prêt');
+  }
+}
+
+// Vérifier le build au démarrage
+ensureBuildExists();
 
 // Middleware pour servir les fichiers statiques
 app.use(express.static(path.join(__dirname, 'build')));
