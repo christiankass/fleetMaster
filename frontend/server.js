@@ -77,12 +77,42 @@ app.get('/readiness', (req, res) => {
 });
 
 app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'build/index.html'));
+  const indexPath = path.join(__dirname, 'build/index.html');
+  if (fs.existsSync(indexPath)) {
+    res.sendFile(indexPath);
+  } else {
+    console.log('⚠️  index.html manquant, tentative de reconstruction...');
+    ensureBuildExists();
+    res.status(503).send(`
+      <html>
+        <head><title>Service en reconstruction</title></head>
+        <body style="text-align: center; padding: 50px;">
+          <h1>🔄 Service en cours de reconstruction...</h1>
+          <p>Veuillez rafraîchir la page dans 15 secondes.</p>
+          <script>setTimeout(() => window.location.reload(), 15000);</script>
+        </body>
+      </html>
+    `);
+  }
 });
 
-// Route catch-all pour React Router - utilise un middleware
+// Route catch-all pour React Router
 app.use((req, res) => {
-  res.sendFile(path.join(__dirname, 'build/index.html'));
+  const indexPath = path.join(__dirname, 'build/index.html');
+  if (fs.existsSync(indexPath)) {
+    res.sendFile(indexPath);
+  } else {
+    res.status(503).send(`
+      <html>
+        <head><title>Service temporairement indisponible</title></head>
+        <body style="text-align: center; padding: 50px;">
+          <h1>🔄 Service en cours de reconstruction...</h1>
+          <p>Veuillez rafraîchir la page dans quelques instants.</p>
+          <script>setTimeout(() => window.location.reload(), 10000);</script>
+        </body>
+      </html>
+    `);
+  }
 });
 
 app.listen(port, '0.0.0.0', () => {
