@@ -30,7 +30,7 @@ const translations = {
     'nav.products': 'Services',
     'nav.invoices': 'Factures',
     'nav.payments': 'Paiements',
-    'nav.sales': 'Ventes',
+    'nav.sales': 'Gestion des offres',
     'nav.tools': 'Outils',
     'nav.stock': 'Stock',
     'nav.settings': 'Paramètres',
