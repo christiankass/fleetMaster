@@ -348,8 +348,8 @@ const translations = {
     'reports.services.desc': 'Performance des services',
     'reports.financial': 'Rapport Financier',
     'reports.financial.desc': 'Analyse financière et revenus',
-    'reports.sales': 'Rapport Ventes',
-    'reports.sales.desc': 'Suivi des ventes et devis',
+    'reports.sales': 'Rapport Offres',
+    'reports.sales.desc': 'Suivi des offres et devis',
     'reports.tools': 'Rapport Outils',
     'reports.tools.desc': 'État des stocks et outils',
     
