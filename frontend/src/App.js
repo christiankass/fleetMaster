@@ -2771,7 +2771,7 @@ const AppContent = () => {
                 {t('subscriptions.currentPlan')}
               </h4>
               
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
                 <div className="flex items-center">
                   <div className={`w-12 h-12 bg-${currentPlan?.color}-500 rounded-lg flex items-center justify-center mr-4`}>
                     <span className="text-white text-xl font-bold">
