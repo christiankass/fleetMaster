@@ -3395,8 +3395,22 @@ const AppContent = () => {
 
   return (
     <div className="min-h-screen bg-gray-100 dark:bg-gray-900 flex">
-      {/* Sidebar fixe à gauche */}
-      <div className={`${sidebarCollapsed ? 'w-20' : 'w-64'} bg-white dark:bg-gray-800 shadow-lg border-r border-gray-200 dark:border-gray-700 transition-all duration-300 flex flex-col fixed h-full z-30`}>
+      {/* Overlay pour mobile quand menu ouvert */}
+      {mobileMenuOpen && (
+        <div 
+          className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+      
+      {/* Sidebar - Responsive */}
+      <div className={`
+        ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'} 
+        lg:translate-x-0 lg:static lg:inset-0
+        ${sidebarCollapsed && !mobileMenuOpen ? 'lg:w-20' : 'w-64'} 
+        bg-white dark:bg-gray-800 shadow-lg border-r border-gray-200 dark:border-gray-700 
+        transition-all duration-300 flex flex-col fixed h-full z-50 lg:z-30
+      `}>
         {/* Header du sidebar */}
         <div className="p-4 border-b border-gray-200 dark:border-gray-700">
           <div className="flex items-center space-x-3">
