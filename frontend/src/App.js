@@ -1505,7 +1505,7 @@ const AppContent = () => {
       </div>
 
       {/* Taux de change */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4 lg:p-6">
         <div className="flex justify-between items-center">
           <div>
             <h3 className="text-lg font-medium text-gray-900 dark:text-white">
