@@ -466,7 +466,7 @@ const translations = {
     'nav.products': 'Services',
     'nav.invoices': 'Invoices',
     'nav.payments': 'Payments',
-    'nav.sales': 'Sales',
+    'nav.sales': 'Offer Management',
     'nav.tools': 'Tools',
     'nav.stock': 'Stock',
     'nav.settings': 'Settings',
