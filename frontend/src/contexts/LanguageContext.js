@@ -608,7 +608,7 @@ const translations = {
     'tools.actions': 'Actions',
     
     // Sales Section
-    'sales.title': 'Sales Management',
+    'sales.title': 'Offer Management',
     'sales.newQuote': 'New Quote',
     'sales.newOpportunity': 'New Opportunity',
     'sales.quotes': 'Quotes',
@@ -636,7 +636,7 @@ const translations = {
     'payments.actions': 'Actions',
     
     // Sales Section
-    'sales.title': 'Sales Management',
+    'sales.title': 'Offer Management',
     'sales.dashboard': 'Sales Dashboard',
     'sales.quotes': 'Quotes',
     'sales.opportunities': 'Opportunities',
