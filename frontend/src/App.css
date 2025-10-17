@@ -339,6 +339,51 @@
   .stats-card-mobile p {
     @apply text-lg;
   }
+
+  /* Formulaires responsive */
+  .form-responsive {
+    @apply space-y-3;
+  }
+
+  .form-responsive input,
+  .form-responsive select,
+  .form-responsive textarea {
+    @apply text-base; /* Évite le zoom sur iOS */
+  }
+
+  /* Modals responsive */
+  .modal-responsive {
+    @apply mx-2 my-4 max-h-screen overflow-y-auto;
+  }
+
+  /* Tables responsive */
+  .table-responsive {
+    @apply text-xs;
+  }
+
+  .table-responsive th,
+  .table-responsive td {
+    @apply px-2 py-1;
+  }
+}
+
+/* Tablet responsive styles */
+@media (min-width: 481px) and (max-width: 1024px) {
+  .sidebar-tablet {
+    @apply w-20;
+  }
+
+  .content-tablet {
+    @apply ml-20;
+  }
+
+  .stats-grid-tablet {
+    @apply grid-cols-2 gap-4;
+  }
+
+  .modal-tablet {
+    @apply mx-4 my-8;
+  }
 }
 
 /* Print styles */
