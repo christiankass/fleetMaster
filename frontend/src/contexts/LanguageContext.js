@@ -173,7 +173,7 @@ const translations = {
     'tools.actions': 'Actions',
     
     // Sales Section
-    'sales.title': 'Gestion des ventes',
+    'sales.title': 'Gestion des offres',
     'sales.newQuote': 'Nouveau Devis',
     'sales.newOpportunity': 'Nouvelle Opportunité',
     'sales.quotes': 'Devis',
@@ -201,7 +201,7 @@ const translations = {
     'payments.actions': 'Actions',
     
     // Sales Section
-    'sales.title': 'Gestion des ventes',
+    'sales.title': 'Gestion des offres',
     'sales.dashboard': 'Tableau de bord ventes',
     'sales.quotes': 'Devis',
     'sales.opportunities': 'Opportunités',
