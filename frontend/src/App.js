@@ -36,9 +36,10 @@ const AppContent = () => {
   const { t, language, changeLanguage } = useLanguage();
   const { theme, toggleTheme } = useTheme();
   
-  // États pour le menu latéral fixe
+  // États pour le menu latéral fixe et mobile
   const [activeSection, setActiveSection] = useState('dashboard');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   
   // États de données
   const [clients, setClients] = useState([]);
