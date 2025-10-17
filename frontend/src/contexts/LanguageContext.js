@@ -783,8 +783,8 @@ const translations = {
     'reports.services.desc': 'Service performance',
     'reports.financial': 'Financial Report',
     'reports.financial.desc': 'Financial analysis and revenue',
-    'reports.sales': 'Sales Report',
-    'reports.sales.desc': 'Sales and quotes tracking',
+    'reports.sales': 'Offer Report',
+    'reports.sales.desc': 'Offers and quotes tracking',
     'reports.tools': 'Tools Report',
     'reports.tools.desc': 'Stock status and tools',
     
