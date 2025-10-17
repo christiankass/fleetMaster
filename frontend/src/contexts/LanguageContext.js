@@ -202,7 +202,7 @@ const translations = {
     
     // Sales Section
     'sales.title': 'Gestion des offres',
-    'sales.dashboard': 'Tableau de bord ventes',
+    'sales.dashboard': 'Tableau de bord offres',
     'sales.quotes': 'Devis',
     'sales.opportunities': 'Opportunités',
     'sales.orders': 'Commandes',
