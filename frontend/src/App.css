@@ -391,6 +391,24 @@
   .mobile-table-header {
     @apply bg-gray-200 dark:bg-gray-600 font-bold border-b-2;
   }
+
+  /* Navigation bottom spécifique TÉLÉPHONE SEULEMENT */
+  .mobile-nav-phone-only {
+    border-top: 3px solid #3B82F6; /* Bordure bleue distinctive */
+  }
+
+  .mobile-nav-phone-only button {
+    min-height: 56px; /* Taille de tap confortable sur téléphone */
+  }
+
+  /* Headers compacts pour téléphone */
+  .mobile-header-compact {
+    padding: 0.75rem !important;
+  }
+
+  .mobile-header-compact h2 {
+    font-size: 1.125rem !important; /* text-lg forcé */
+  }
 }
 
 /* Tablet responsive styles */
