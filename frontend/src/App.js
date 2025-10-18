@@ -1753,13 +1753,13 @@ const AppContent = () => {
             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
               {Array.isArray(services) && services.map((service) => (
                 <tr key={service.id || service.nom || Math.random()} className="hover:bg-gray-50 dark:hover:bg-gray-700">
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td className="px-3 lg:px-6 py-4">
                     <div>
                       <div className="text-sm font-medium text-gray-900 dark:text-white">
                         {service.nom}
                       </div>
-                      <div className="text-sm text-gray-500 dark:text-gray-400">
-                        {service.description}
+                      <div className="text-xs lg:text-sm text-gray-500 dark:text-gray-400 leading-relaxed max-w-xs lg:max-w-sm break-words">
+                        {service.description || 'Aucune description disponible'}
                       </div>
                     </div>
                   </td>
