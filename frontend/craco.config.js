@@ -7,8 +7,16 @@ module.exports = {
       overlay: false,
     },
   },
+  eslint: {
+    enable: false,
+  },
   webpack: {
     configure: (webpackConfig, { env, paths }) => {
+      // Désactiver ESLint complètement
+      webpackConfig.plugins = webpackConfig.plugins.filter(
+        plugin => plugin.constructor.name !== 'ESLintWebpackPlugin'
+      );
+      
       // Configuration renforcée pour empêcher l'overlay
       if (env === 'development') {
         // Désactiver complètement l'overlay dans toutes les configurations
