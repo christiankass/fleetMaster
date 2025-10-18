@@ -6433,9 +6433,9 @@ const AppContent = () => {
         </div>
       )}
 
-      {/* Navigation mobile bottom - visible uniquement sur mobile */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 z-40">
-        <div className="grid grid-cols-5 h-16">
+      {/* Navigation mobile bottom - ICÔNES SEULEMENT SUR TÉLÉPHONE */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-800 border-t-2 border-blue-200 dark:border-blue-700 z-40 shadow-lg">
+        <div className="grid grid-cols-5 h-14 sm:h-16">
           {navigationItems.slice(0, 5).map((item) => {
             if (!canAccessSection(item)) return null;
             
@@ -6446,14 +6446,19 @@ const AppContent = () => {
                   setActiveSection(item.id);
                   setMobileMenuOpen(false);
                 }}
-                className={`flex flex-col items-center justify-center space-y-1 transition-colors ${
+                className={`flex flex-col items-center justify-center transition-all duration-200 ${
                   activeSection === item.id
-                    ? 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20'
-                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+                    ? 'text-blue-600 dark:text-blue-400 bg-blue-100 dark:bg-blue-900/30 border-t-2 border-blue-500'
+                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/50'
                 }`}
               >
-                <span className="text-lg">{item.icon}</span>
-                <span className="text-xs font-medium truncate px-1">{item.label}</span>
+                {/* ICÔNE PLUS GROSSE SUR TÉLÉPHONE */}
+                <span className="text-xl sm:text-lg">{item.icon}</span>
+                
+                {/* TEXTE VISIBLE SEULEMENT SUR TABLETTE+ */}
+                <span className="hidden sm:block text-xs font-medium truncate px-1 mt-1">
+                  {item.label}
+                </span>
               </button>
             );
           })}
