@@ -3490,14 +3490,31 @@ const AppContent = () => {
                 </svg>
               </button>
               
-              <div>
-                <h2 className="text-xl lg:text-2xl font-bold text-gray-900 dark:text-white">
-                  {navigationItems.find(item => item.id === activeSection)?.label || 'Tableau de bord'}
-                </h2>
-                <p className="text-xs lg:text-sm text-gray-500 dark:text-gray-400 mt-1 hidden sm:block">
-                  {new Date().toLocaleDateString('fr-FR', { 
-                    weekday: 'long', 
-                    year: 'numeric', 
+              <div className="flex items-center">
+                {/* AFFICHAGE MOBILE : Icône + titre court */}
+                <div className="sm:hidden flex items-center space-x-2">
+                  <span className="text-2xl">
+                    {navigationItems.find(item => item.id === activeSection)?.icon || '📊'}
+                  </span>
+                  <h2 className="text-lg font-bold text-gray-900 dark:text-white">
+                    {activeSection === 'dashboard' ? 'Dashboard' : 
+                     activeSection === 'clients' ? 'Clients' :
+                     activeSection === 'services' ? 'Services' :
+                     activeSection === 'factures' ? 'Factures' :
+                     activeSection === 'payments' ? 'Paiements' :
+                     navigationItems.find(item => item.id === activeSection)?.label || 'FacturApp'}
+                  </h2>
+                </div>
+                
+                {/* AFFICHAGE TABLETTE/PC : Titre complet */}
+                <div className="hidden sm:block">
+                  <h2 className="text-xl lg:text-2xl font-bold text-gray-900 dark:text-white">
+                    {navigationItems.find(item => item.id === activeSection)?.label || 'Tableau de bord'}
+                  </h2>
+                  <p className="text-xs lg:text-sm text-gray-500 dark:text-gray-400 mt-1">
+                    {new Date().toLocaleDateString('fr-FR', { 
+                      weekday: 'long', 
+                      year: 'numeric', 
                     month: 'long', 
                     day: 'numeric' 
                   })}
