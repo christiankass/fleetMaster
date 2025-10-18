@@ -1572,7 +1572,7 @@ const AppContent = () => {
                           {`${client.prenom || ''} ${client.nom} ${client.postnom || ''}`.trim()}
                         </div>
                         <div className="text-sm text-gray-500 dark:text-gray-400">
-                          ID: {client.id}
+                          Client depuis {client.date_creation ? new Date(client.date_creation).toLocaleDateString('fr-FR') : 'Date inconnue'}
                         </div>
                       </div>
                     </div>
