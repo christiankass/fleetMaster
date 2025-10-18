@@ -409,6 +409,50 @@
   .mobile-header-compact h2 {
     font-size: 1.125rem !important; /* text-lg forcé */
   }
+
+  /* Layout fixe avec scroll */
+  .fixed-layout {
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .scrollable-content {
+    height: calc(100vh - 120px); /* Ajuster selon la hauteur du header */
+    overflow-y: auto;
+    scroll-behavior: smooth;
+  }
+
+  /* Scrollbar personnalisée */
+  .scrollable-content::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .scrollable-content::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 4px;
+  }
+
+  .scrollable-content::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 4px;
+  }
+
+  .scrollable-content::-webkit-scrollbar-thumb:hover {
+    background: #a1a1a1;
+  }
+
+  /* Mode sombre pour scrollbar */
+  .dark .scrollable-content::-webkit-scrollbar-track {
+    background: #374151;
+  }
+
+  .dark .scrollable-content::-webkit-scrollbar-thumb {
+    background: #6B7280;
+  }
+
+  .dark .scrollable-content::-webkit-scrollbar-thumb:hover {
+    background: #9CA3AF;
+  }
 }
 
 /* Tablet responsive styles */
