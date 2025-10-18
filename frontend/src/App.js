@@ -1496,7 +1496,7 @@ const AppContent = () => {
                   {t('dashboard.stats.totalRevenue')}
                 </dt>
                 <dd className="text-lg lg:text-xl font-bold text-gray-900 dark:text-white">
-                  ${stats.totalRevenue || 0}
+                  ${(stats.totalRevenue || 0).toFixed(2)}
                 </dd>
               </dl>
             </div>
