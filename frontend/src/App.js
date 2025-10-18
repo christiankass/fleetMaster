@@ -1537,7 +1537,7 @@ const AppContent = () => {
       </div>
 
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto max-h-96 lg:max-h-full overflow-y-auto border rounded-lg">
           <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
@@ -1726,7 +1726,7 @@ const AppContent = () => {
       </div>
 
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto max-h-96 lg:max-h-full overflow-y-auto border rounded-lg">
           <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
@@ -1865,7 +1865,7 @@ const AppContent = () => {
       </div>
 
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto max-h-96 lg:max-h-full overflow-y-auto border rounded-lg">
           <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
             <thead className="bg-gray-100 dark:bg-gray-600 border-b-2 border-gray-200 dark:border-gray-500">
               <tr>
@@ -2008,7 +2008,7 @@ const AppContent = () => {
       </div>
 
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto max-h-96 lg:max-h-full overflow-y-auto border rounded-lg">
           <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
@@ -2148,7 +2148,7 @@ const AppContent = () => {
           <h4 className="text-lg font-medium text-gray-900 dark:text-white">{t('sales.quotes')}</h4>
         </div>
         <div className="p-6">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto max-h-96 lg:max-h-full overflow-y-auto border rounded-lg">
             <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
@@ -2232,7 +2232,7 @@ const AppContent = () => {
           <h4 className="text-lg font-medium text-gray-900 dark:text-white">{t('sales.opportunities')}</h4>
         </div>
         <div className="p-6">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto max-h-96 lg:max-h-full overflow-y-auto border rounded-lg">
             <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
@@ -2362,7 +2362,7 @@ const AppContent = () => {
           <h4 className="text-lg font-medium text-gray-900 dark:text-white">{t('tools.warehouses')}</h4>
         </div>
         <div className="p-6">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto max-h-96 lg:max-h-full overflow-y-auto border rounded-lg">
             <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
@@ -2463,7 +2463,7 @@ const AppContent = () => {
           <h4 className="text-lg font-medium text-gray-900 dark:text-white">{t('tools.toolList')}</h4>
         </div>
         <div className="p-6">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto max-h-96 lg:max-h-full overflow-y-auto border rounded-lg">
             <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
@@ -3283,7 +3283,7 @@ const AppContent = () => {
                 {t('reports.topClients')}
               </h5>
             </div>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto max-h-96 lg:max-h-full overflow-y-auto border rounded-lg">
               <table className="w-full divide-y divide-gray-200 dark:divide-gray-700">
                 <thead className="bg-gray-50 dark:bg-gray-700">
                   <tr>
@@ -3323,7 +3323,7 @@ const AppContent = () => {
                 {t('reports.popularServices')}
               </h5>
             </div>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto max-h-96 lg:max-h-full overflow-y-auto border rounded-lg">
               <table className="w-full divide-y divide-gray-200 dark:divide-gray-700">
                 <thead className="bg-gray-50 dark:bg-gray-700">
                   <tr>
@@ -5273,7 +5273,7 @@ const AppContent = () => {
                   <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
                     <span className="mr-2">📦</span> Articles/Services ({selectedFactureDetails.articles.length})
                   </h3>
-                  <div className="overflow-x-auto">
+                  <div className="overflow-x-auto max-h-96 lg:max-h-full overflow-y-auto border rounded-lg">
                     <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-600">
                       <thead>
                         <tr>
