@@ -6451,7 +6451,7 @@ const AppContent = () => {
       )}
 
       {/* Navigation mobile bottom - ICÔNES SEULEMENT SUR TÉLÉPHONE */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-800 border-t-2 border-blue-200 dark:border-blue-700 z-40 shadow-lg">
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-800 border-t-2 border-blue-200 dark:border-blue-700 z-40 shadow-lg mobile-nav-phone-only">
         <div className="grid grid-cols-5 h-14 sm:h-16">
           {navigationItems.slice(0, 5).map((item) => {
             if (!canAccessSection(item)) return null;
