@@ -3394,7 +3394,7 @@ const AppContent = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 dark:bg-gray-900 flex">
+    <div className="h-screen bg-gray-100 dark:bg-gray-900 flex overflow-hidden">
       {/* Overlay pour mobile quand menu ouvert */}
       {mobileMenuOpen && (
         <div 
