@@ -3521,6 +3521,7 @@ const AppContent = () => {
                   </p>
                 </div>
               </div>
+            </div>
             
             <div className="flex items-center space-x-4">
               {/* User info et contrôles */}
