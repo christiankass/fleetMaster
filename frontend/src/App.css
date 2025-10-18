@@ -365,6 +365,32 @@
   .table-responsive td {
     @apply px-2 py-1;
   }
+
+  /* Amélioration des inputs sur mobile pour éviter le zoom iOS */
+  input[type="text"], 
+  input[type="email"], 
+  input[type="password"], 
+  input[type="tel"], 
+  input[type="number"],
+  select, 
+  textarea {
+    font-size: 16px !important; /* Évite le zoom automatique sur iOS */
+  }
+
+  /* Amélioration de l'affichage des longs textes sur mobile */
+  .mobile-truncate {
+    @apply truncate max-w-xs;
+  }
+  
+  /* Amélioration des cartes sur mobile */
+  .mobile-card-spacing {
+    @apply p-3 mb-3;
+  }
+
+  /* Headers de tableaux plus visibles sur mobile */
+  .mobile-table-header {
+    @apply bg-gray-200 dark:bg-gray-600 font-bold border-b-2;
+  }
 }
 
 /* Tablet responsive styles */
