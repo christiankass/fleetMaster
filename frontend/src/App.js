@@ -3726,8 +3726,8 @@ const AppContent = () => {
           </div>
         </header>
 
-        {/* Zone de contenu principal */}
-        <main className="flex-1 overflow-auto p-4 lg:p-6 pb-20 lg:pb-6">
+        {/* Zone de contenu principal - SCROLLABLE */}
+        <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 lg:p-6 pb-20 lg:pb-6 bg-gray-50 dark:bg-gray-900">
           {loading ? (
             <div className="flex items-center justify-center h-64">
               <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-purple-500"></div>
