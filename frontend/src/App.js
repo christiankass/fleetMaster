@@ -3442,7 +3442,10 @@ const AppContent = () => {
               return (
                 <button
                   key={item.id}
-                  onClick={() => setActiveSection(item.id)}
+                  onClick={() => {
+                    setActiveSection(item.id);
+                    setMobileMenuOpen(false); // Fermer le menu mobile après navigation
+                  }}
                   className={`w-full flex items-center px-3 py-3 text-sm font-medium rounded-lg transition-all duration-200 ${
                     activeSection === item.id
                       ? 'bg-gradient-to-r from-blue-500 to-purple-600 text-white shadow-md'
