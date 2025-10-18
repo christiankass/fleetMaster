@@ -3433,8 +3433,8 @@ const AppContent = () => {
           </div>
         </div>
 
-        {/* Navigation */}
-        <div className="flex-1 py-4">
+        {/* Navigation - SCROLLABLE */}
+        <div className="flex-1 py-4 overflow-y-auto">
           <nav className="space-y-1 px-3">
             {navigationItems.map((item) => {
               if (!canAccessSection(item)) return null;
