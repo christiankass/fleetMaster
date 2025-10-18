@@ -3403,13 +3403,13 @@ const AppContent = () => {
         />
       )}
       
-      {/* Sidebar - Responsive */}
+      {/* Sidebar - FIXE */}
       <div className={`
         ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'} 
         lg:translate-x-0 lg:static lg:inset-0
         ${sidebarCollapsed && !mobileMenuOpen ? 'lg:w-20' : 'w-64'} 
         bg-white dark:bg-gray-800 shadow-lg border-r border-gray-200 dark:border-gray-700 
-        transition-all duration-300 flex flex-col fixed h-full z-50 lg:z-30
+        transition-all duration-300 flex flex-col fixed h-screen z-50 lg:z-30 lg:flex
       `}>
         {/* Header du sidebar */}
         <div className="p-4 border-b border-gray-200 dark:border-gray-700">
