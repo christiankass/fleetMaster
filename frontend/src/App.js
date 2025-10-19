@@ -1850,8 +1850,8 @@ const AppContent = () => {
               </div>
 
               {/* Informations tarifaires - FORCÉ VERTICAL SUR MOBILE */}
-              <div className="flex flex-col space-y-3 mb-4">
-                <div className="bg-green-50 dark:bg-green-900/20 rounded-lg p-3">
+              <div className="flex flex-col space-y-3 mb-4 force-vertical mobile-force-stack">
+                <div className="bg-green-50 dark:bg-green-900/20 rounded-lg p-3 price-block w-full">
                   <div className="flex items-center space-x-2">
                     <span className="text-green-600 dark:text-green-400">💰</span>
                     <div>
@@ -1863,7 +1863,7 @@ const AppContent = () => {
                   </div>
                 </div>
                 
-                <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3">
+                <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3 price-block w-full">
                   <div className="flex items-center space-x-2">
                     <span className="text-blue-600 dark:text-blue-400">🪙</span>
                     <div>
