@@ -2125,14 +2125,14 @@ const AppContent = () => {
                 </span>
               </div>
 
-              {/* Informations montant et date - FORCÉ VERTICAL SUR MOBILE */}
-              <div className="flex flex-col space-y-3 mb-4">
-                <div className="bg-green-50 dark:bg-green-900/20 rounded-lg p-3">
-                  <div className="flex items-center space-x-2">
-                    <span className="text-green-600 dark:text-green-400">💰</span>
+              {/* MONTANT ET DATE FORCÉ VERTICAL AVEC STYLES INLINE */}
+              <div style={{display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '16px', width: '100%'}}>
+                <div style={{backgroundColor: '#dcfce7', borderRadius: '8px', padding: '12px', width: '100%'}}>
+                  <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
+                    <span style={{fontSize: '20px'}}>💰</span>
                     <div>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Montant</p>
-                      <p className="text-lg font-bold text-green-600 dark:text-green-400 break-words">
+                      <p style={{fontSize: '12px', color: '#6b7280', margin: '0'}}>Montant</p>
+                      <p style={{fontSize: '18px', fontWeight: 'bold', color: '#059669', margin: '0', wordBreak: 'break-all'}}>
                         {facture.devise === 'USD' ? 
                           `$${facture.total || facture.montant_total || facture.total_usd || 0}` : 
                           `${(facture.total || facture.montant_total || facture.total_fc || 0).toLocaleString()} FC`}
@@ -2141,12 +2141,12 @@ const AppContent = () => {
                   </div>
                 </div>
                 
-                <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3">
-                  <div className="flex items-center space-x-2">
-                    <span className="text-blue-600 dark:text-blue-400">📅</span>
+                <div style={{backgroundColor: '#dbeafe', borderRadius: '8px', padding: '12px', width: '100%'}}>
+                  <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
+                    <span style={{fontSize: '20px'}}>📅</span>
                     <div>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Date</p>
-                      <p className="text-sm font-medium text-blue-600 dark:text-blue-400">
+                      <p style={{fontSize: '12px', color: '#6b7280', margin: '0'}}>Date</p>
+                      <p style={{fontSize: '14px', fontWeight: '500', color: '#2563eb', margin: '0'}}>
                         {facture.date_creation ? new Date(facture.date_creation).toLocaleDateString('fr-FR') : 'N/A'}
                       </p>
                     </div>
