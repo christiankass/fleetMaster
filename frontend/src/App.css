@@ -459,6 +459,37 @@
     @apply bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4 mb-4;
   }
 
+  /* FORCER LAYOUT VERTICAL SUR TRÈS PETITS ÉCRANS */
+  @media (max-width: 480px) {
+    .force-vertical {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 0.75rem !important;
+    }
+
+    .force-vertical > * {
+      width: 100% !important;
+      max-width: none !important;
+    }
+
+    /* Prix forcé full width */
+    .price-block {
+      min-width: 100% !important;
+      flex: none !important;
+    }
+
+    /* Breakpoint spécifique iPhone */
+    .mobile-force-stack {
+      display: block !important;
+    }
+
+    .mobile-force-stack > * {
+      display: block !important;
+      width: 100% !important;
+      margin-bottom: 0.5rem !important;
+    }
+  }
+
   .mobile-card-header {
     @apply flex items-center justify-between mb-3;
   }
