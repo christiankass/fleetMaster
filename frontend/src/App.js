@@ -1618,12 +1618,12 @@ const AppContent = () => {
           ))}
           {Array.isArray(clients) && clients.length === 0 && (
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-8 text-center">
-              <p className="text-gray-500 dark:text-gray-400">{t('msg.noClients')}</p>
+              <p className="text-gray-500 dark:text-gray-400">Aucun client enregistré</p>
             </div>
           )}
           {!Array.isArray(clients) && (
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-8 text-center">
-              <p className="text-gray-500 dark:text-gray-400">{t('msg.loadingClients')}</p>
+              <p className="text-gray-500 dark:text-gray-400">Chargement des clients...</p>
             </div>
           )}
         </div>
