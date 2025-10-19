@@ -1602,21 +1602,9 @@ const AppContent = () => {
                   <span>Détails</span>
                 </button>
                 <button
-                  onClick={async () => {
-                    if (window.confirm(t('msg.confirm.deleteClient'))) {
-                      try {
-                        // Appeler l'API de suppression
-                        await apiCall('DELETE', `/api/clients/${client.id}`);
-                        
-                        // Recharger la liste des clients
-                        const response = await apiCall('GET', '/api/clients');
-                        setClients(response.data || []);
-                        
-                        showNotification(t('msg.clientDeleted'), 'success');
-                      } catch (error) {
-                        console.error('Erreur lors de la suppression du client:', error);
-                        showNotification(t('msg.clientDeleteError'), 'error');
-                      }
+                  onClick={() => {
+                    if (window.confirm(t('clients.deleteConfirm'))) {
+                      deleteClient(client.id);
                     }
                   }}
                   className="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 px-4 py-2 rounded-lg font-medium flex items-center justify-center hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors"
