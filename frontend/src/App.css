@@ -453,6 +453,40 @@
   .dark .scrollable-content::-webkit-scrollbar-thumb:hover {
     background: #9CA3AF;
   }
+
+  /* Cards mobiles responsive */
+  .mobile-card {
+    @apply bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4 mb-4;
+  }
+
+  .mobile-card-header {
+    @apply flex items-center justify-between mb-3;
+  }
+
+  .mobile-card-content {
+    @apply space-y-3;
+  }
+
+  .mobile-card-actions {
+    @apply flex space-x-3 mt-4;
+  }
+
+  .mobile-card-actions button {
+    @apply flex-1 px-4 py-2 rounded-lg font-medium text-center transition-colors;
+  }
+
+  /* Emojis et icônes plus grandes sur mobile */
+  @media (max-width: 640px) {
+    .mobile-icon {
+      font-size: 1.25rem;
+    }
+
+    .mobile-avatar {
+      width: 3rem;
+      height: 3rem;
+      font-size: 1.125rem;
+    }
+  }
 }
 
 /* Tablet responsive styles */
