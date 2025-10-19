@@ -1849,8 +1849,8 @@ const AppContent = () => {
                 </div>
               </div>
 
-              {/* Informations tarifaires */}
-              <div className="grid grid-cols-2 gap-3 mb-4">
+              {/* Informations tarifaires - FORCÉ VERTICAL SUR MOBILE */}
+              <div className="flex flex-col space-y-3 mb-4">
                 <div className="bg-green-50 dark:bg-green-900/20 rounded-lg p-3">
                   <div className="flex items-center space-x-2">
                     <span className="text-green-600 dark:text-green-400">💰</span>
