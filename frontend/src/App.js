@@ -1824,7 +1824,8 @@ const AppContent = () => {
         <div className="space-y-4">
           {Array.isArray(services) && services.map((service) => (
             <div key={service.id || service.nom || Math.random()} 
-                 className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4">
+                 className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4"
+                 style={{display: 'block !important', width: '100% !important', maxWidth: 'none !important', minWidth: 'unset !important'}}>
               {/* Header de la card service */}
               <div className="flex items-start justify-between mb-3">
                 <div className="flex-1">
