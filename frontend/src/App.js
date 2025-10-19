@@ -1819,7 +1819,141 @@ const AppContent = () => {
         </div>
       </div>
 
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+      {/* AFFICHAGE MOBILE : Cards empilées pour Services */}
+      <div className="lg:hidden">
+        <div className="space-y-4">
+          {Array.isArray(services) && services.map((service) => (
+            <div key={service.id || service.nom || Math.random()} 
+                 className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4">
+              {/* Header de la card service */}
+              <div className="flex items-start justify-between mb-3">
+                <div className="flex-1">
+                  <div className="flex items-center space-x-3 mb-2">
+                    <div className="h-12 w-12 rounded-lg bg-blue-500 flex items-center justify-center flex-shrink-0">
+                      <span className="text-white font-bold text-xl">⚙️</span>
+                    </div>
+                    <div className="flex-1">
+                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                        {service.nom}
+                      </h3>
+                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200">
+                        {service.categorie}
+                      </span>
+                    </div>
+                  </div>
+                  
+                  {/* Description */}
+                  <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed mb-3 break-words">
+                    {service.description || 'Aucune description disponible'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Informations tarifaires */}
+              <div className="grid grid-cols-2 gap-3 mb-4">
+                <div className="bg-green-50 dark:bg-green-900/20 rounded-lg p-3">
+                  <div className="flex items-center space-x-2">
+                    <span className="text-green-600 dark:text-green-400">💰</span>
+                    <div>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">Prix USD</p>
+                      <p className="text-lg font-bold text-green-600 dark:text-green-400">
+                        ${service.prix_usd || 0}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3">
+                  <div className="flex items-center space-x-2">
+                    <span className="text-blue-600 dark:text-blue-400">🪙</span>
+                    <div>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">Prix FC</p>
+                      <p className="text-lg font-bold text-blue-600 dark:text-blue-400">
+                        {service.prix_fc?.toLocaleString() || 0} FC
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Durée estimée */}
+              <div className="flex items-center space-x-2 mb-4">
+                <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span className="text-sm text-gray-600 dark:text-gray-300">
+                  Durée: {service.duree_estimee ? `${service.duree_estimee}h` : 'Non définie'}
+                </span>
+              </div>
+
+              {/* Boutons d'action */}
+              <div className="flex space-x-3">
+                <button
+                  onClick={async () => {
+                    try {
+                      const categoriesRes = await apiCall('GET', '/api/categories');
+                      setCategories(categoriesRes.data || categoriesRes || []);
+                    } catch (error) {
+                      console.error('Erreur lors du chargement des catégories:', error);
+                    }
+                    
+                    setEditingService(service);
+                    setServiceForm({
+                      nom: service.nom || '',
+                      description: service.description || '',
+                      prix_usd: service.prix_usd || '',
+                      prix_fc: service.prix_fc || '',
+                      categorie: service.categorie || '',
+                      duree_estimee: service.duree_estimee || ''
+                    });
+                    setShowServiceModal(true);
+                  }}
+                  className="flex-1 bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400 px-4 py-2 rounded-lg font-medium flex items-center justify-center space-x-2 hover:bg-indigo-100 dark:hover:bg-indigo-900/30 transition-colors"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                  </svg>
+                  <span>Modifier</span>
+                </button>
+                <button
+                  onClick={async () => {
+                    if (window.confirm('Êtes-vous sûr de vouloir supprimer ce service ?')) {
+                      try {
+                        await apiCall('DELETE', `/api/services/${service.id}`);
+                        const response = await apiCall('GET', '/api/services');
+                        setServices(response.data || []);
+                        showNotification('Service supprimé avec succès', 'success');
+                      } catch (error) {
+                        console.error('Erreur lors de la suppression du service:', error);
+                        showNotification('Erreur lors de la suppression du service', 'error');
+                      }
+                    }
+                  }}
+                  className="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 px-4 py-2 rounded-lg font-medium flex items-center justify-center hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          ))}
+          
+          {Array.isArray(services) && services.length === 0 && (
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-8 text-center">
+              <p className="text-gray-500 dark:text-gray-400">Aucun service enregistré</p>
+            </div>
+          )}
+          {!Array.isArray(services) && (
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-8 text-center">
+              <p className="text-gray-500 dark:text-gray-400">Chargement des services...</p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* AFFICHAGE DESKTOP : Tableau classique Services */}
+      <div className="hidden lg:block bg-white dark:bg-gray-800 rounded-lg shadow p-6">
         <div className="overflow-x-auto max-h-96 lg:max-h-full overflow-y-auto border rounded-lg">
           <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
             <thead className="bg-gray-50 dark:bg-gray-700">
@@ -1874,7 +2008,6 @@ const AppContent = () => {
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
                     <button
                       onClick={async () => {
-                        // Recharger les catégories avant d'ouvrir le modal
                         try {
                           const categoriesRes = await apiCall('GET', '/api/categories');
                           setCategories(categoriesRes.data || categoriesRes || []);
@@ -1901,13 +2034,9 @@ const AppContent = () => {
                       onClick={async () => {
                         if (window.confirm('Êtes-vous sûr de vouloir supprimer ce service ?')) {
                           try {
-                            // Appeler l'API de suppression
                             await apiCall('DELETE', `/api/services/${service.id}`);
-                            
-                            // Recharger la liste des services
                             const response = await apiCall('GET', '/api/services');
                             setServices(response.data || []);
-                            
                             showNotification('Service supprimé avec succès', 'success');
                           } catch (error) {
                             console.error('Erreur lors de la suppression du service:', error);
