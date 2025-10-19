@@ -1849,26 +1849,26 @@ const AppContent = () => {
                 </div>
               </div>
 
-              {/* Informations tarifaires - FORCÉ VERTICAL SUR MOBILE */}
-              <div className="flex flex-col space-y-3 mb-4 force-vertical mobile-force-stack">
-                <div className="bg-green-50 dark:bg-green-900/20 rounded-lg p-3 price-block w-full">
-                  <div className="flex items-center space-x-2">
-                    <span className="text-green-600 dark:text-green-400">💰</span>
+              {/* PRIX FORCÉ VERTICAL AVEC STYLES INLINE */}
+              <div style={{display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '16px', width: '100%'}}>
+                <div style={{backgroundColor: '#dcfce7', borderRadius: '8px', padding: '12px', width: '100%', display: 'block'}}>
+                  <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
+                    <span style={{fontSize: '20px'}}>💰</span>
                     <div>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Prix USD</p>
-                      <p className="text-lg font-bold text-green-600 dark:text-green-400">
+                      <p style={{fontSize: '12px', color: '#6b7280', margin: '0'}}>Prix USD</p>
+                      <p style={{fontSize: '18px', fontWeight: 'bold', color: '#059669', margin: '0'}}>
                         ${service.prix_usd || 0}
                       </p>
                     </div>
                   </div>
                 </div>
                 
-                <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3 price-block w-full">
-                  <div className="flex items-center space-x-2">
-                    <span className="text-blue-600 dark:text-blue-400">🪙</span>
+                <div style={{backgroundColor: '#dbeafe', borderRadius: '8px', padding: '12px', width: '100%', display: 'block'}}>
+                  <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
+                    <span style={{fontSize: '20px'}}>🪙</span>
                     <div>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Prix FC</p>
-                      <p className="text-lg font-bold text-blue-600 dark:text-blue-400">
+                      <p style={{fontSize: '12px', color: '#6b7280', margin: '0'}}>Prix FC</p>
+                      <p style={{fontSize: '18px', fontWeight: 'bold', color: '#2563eb', margin: '0'}}>
                         {service.prix_fc?.toLocaleString() || 0} FC
                       </p>
                     </div>
