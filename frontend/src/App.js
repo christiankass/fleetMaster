@@ -1819,8 +1819,8 @@ const AppContent = () => {
         </div>
       </div>
 
-      {/* AFFICHAGE MOBILE : Cards empilées pour Services */}
-      <div className="lg:hidden">
+      {/* AFFICHAGE MOBILE : Cards empilées pour Services - VERSION 2.0 */}
+      <div className="lg:hidden" data-version="2.0" style={{display: 'block', width: '100%'}}>
         <div className="space-y-4">
           {Array.isArray(services) && services.map((service) => (
             <div key={service.id || service.nom || Math.random()} 
