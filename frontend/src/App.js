@@ -2089,17 +2089,56 @@ const AppContent = () => {
   const renderFacturesContent = () => (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h3 className="text-lg font-medium text-gray-900 dark:text-white">Gestion des factures</h3>
-        <button 
-          onClick={() => {
-            closeAllModals();
-            setShowFactureModal(true);
-          }}
-          className="bg-purple-500 text-white px-4 py-2 rounded-lg hover:bg-purple-600 transition"
+        <h3 className="text-lg font-medium text-gray-900 dark:text-white">Gestion des factures et devis</h3>
+        <div className="flex space-x-3">
+          <button 
+            onClick={() => {
+              closeAllModals();
+              setShowFactureModal(true);
+            }}
+            className="bg-purple-500 text-white px-4 py-2 rounded-lg hover:bg-purple-600 transition flex items-center gap-2"
+          >
+            <span>📄</span> + Nouvelle facture
+          </button>
+          <button 
+            onClick={() => {
+              closeAllModals();
+              setShowDevisModal(true);
+            }}
+            className="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition flex items-center gap-2"
+          >
+            <span>📋</span> + Nouveau devis
+          </button>
+        </div>
+      </div>
+
+      {/* Onglets Factures / Devis */}
+      <div className="flex space-x-4 border-b border-gray-200 dark:border-gray-700">
+        <button
+          onClick={() => setSelectedFactureTab('factures')}
+          className={`pb-4 px-2 font-medium text-sm transition-colors ${
+            selectedFactureTab === 'factures'
+              ? 'border-b-2 border-purple-500 text-purple-600 dark:text-purple-400'
+              : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+          }`}
         >
-          + Nouvelle facture
+          📄 Factures
+        </button>
+        <button
+          onClick={() => setSelectedFactureTab('devis')}
+          className={`pb-4 px-2 font-medium text-sm transition-colors ${
+            selectedFactureTab === 'devis'
+              ? 'border-b-2 border-blue-500 text-blue-600 dark:text-blue-400'
+              : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+          }`}
+        >
+          📋 Devis
         </button>
       </div>
+
+      {/* Contenu selon l'onglet sélectionné */}
+      {selectedFactureTab === 'factures' && (
+        <>
 
       {/* AFFICHAGE MOBILE : Cards empilées pour Factures - VERSION 2.0 */}
       <div className="lg:hidden" data-version="2.0" style={{display: 'block', width: '100%'}}>
