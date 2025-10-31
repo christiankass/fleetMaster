@@ -1295,11 +1295,10 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Correction système de facturation - Ajout champ totalRevenue"
-    - "Validation structure données factures - Champs montants"
+    - "Correction boutons clients mobile/tablette - Détails et Supprimer"
   stuck_tasks: []
   test_all: false
-  test_priority: "corrections_validation_complete"
+  test_priority: "critical_first"
 
 agent_communication:
     -agent: "testing"
