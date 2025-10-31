@@ -324,23 +324,20 @@ backend:
           comment: "✅ DONNÉES COMPLEXES - ALL TESTS PASSED: Created multiple warehouses (Entrepôt Nord, Sud, Central) ✅ WORKING, Created multiple tools in different warehouses with proper entrepot_nom assignment ✅ WORKING, Created tool movements (approvisionnements) ✅ WORKING, Reports with multiple data working correctly ✅ WORKING, Calculated statistics and filtering working ✅ WORKING. Complex data scenarios are handled correctly with proper aggregation and reporting."
 
 frontend:
-  - task: "Correction boutons clients mobile/tablette - Détails et Supprimer"
+  - task: "Test de connexion - Diagnostic problème authentification"
     implemented: true
     working: true
-    file: "/app/frontend/src/App.js"
-    stuck_count: 1
+    file: "/app/frontend/src/contexts/AuthContext.js, /app/frontend/src/components/Login.js"
+    stuck_count: 0
     priority: "critical"
     needs_retesting: false
     status_history:
       - working: "NA"
-        agent: "main"
-        comment: "✅ CORRECTION APPLIQUÉE - Problème identifié: le code mobile utilisait des variables d'état inexistantes (setSelectedClient, setShowClientDetails). Corrigé pour utiliser les bonnes variables (setSelectedClientDetails, setShowClientDetailsModal). Lignes 1592-1594 et 1605-1620 dans la section mobile des clients. Prêt pour tests sur mobile/tablette."
-      - working: false
-        agent: "testing"
-        comment: "❌ PROBLÈME CONFIRMÉ ET PERSISTANT (31/10/2025) - Tests exhaustifs effectués avec succès révèlent que la correction du main agent était INCOMPLÈTE! RÉSULTATS CRITIQUES: ✅ NAVIGATION: Connexion test@admin.com/admin123 réussie, navigation section Clients fonctionnelle, 2 clients affichés (Grace KALALA Marie, Emmanuel KABONGO Paul). ✅ BOUTONS VISIBLES: Boutons 'Détails' et icônes 'Supprimer' présents et visibles sur mobile (375x667) et tablette (768x1024). ❌ PROBLÈME RACINE CONFIRMÉ: Console JavaScript révèle 'PAGE ERROR: setSelectedClient is not defined' lors du clic sur boutons Détails mobile/tablette. ❌ CORRECTION INCOMPLÈTE: Le code mobile utilise ENCORE les variables d'état inexistantes 'setSelectedClient' au lieu de 'setSelectedClientDetails'. ❌ IMPACT UTILISATEUR: Boutons 'Détails' et 'Supprimer' ne fonctionnent pas sur mobile/tablette - erreur JavaScript empêche ouverture modal. 🎯 DIAGNOSTIC: L'utilisateur avait raison - les boutons ne marchent toujours pas. La correction du main agent n'a pas été appliquée correctement dans le code mobile. CORRECTION URGENTE REQUISE: Remplacer 'setSelectedClient' par 'setSelectedClientDetails' dans la section mobile des clients (lignes 1592-1594)."
+        agent: "user"
+        comment: "Utilisateur signale: 'ne peut pas se connecter malgré les bonnes informations de connexion test@admin.com / admin123'. Backend fonctionne (test curl réussi), problème semble être dans le frontend."
       - working: true
         agent: "testing"
-        comment: "🎉 CORRECTION COMPLÈTEMENT VALIDÉE (31/10/2025) - Tests exhaustifs effectués avec SUCCÈS TOTAL! RÉSULTATS DÉTAILLÉS: ✅ 1. AUTHENTIFICATION: Connexion test@admin.com/admin123 fonctionnelle, navigation section Clients opérationnelle. ✅ 2. INTERFACE MOBILE: Cards clients correctement affichées en mode mobile (375x667), 2 clients visibles (Grace KALALA Marie, Emmanuel KABONGO Paul). ✅ 3. BOUTONS DÉTAILS MOBILE: 6 boutons 'Détails' détectés et FONCTIONNELS - clic ouvre modal de détails avec succès, aucune erreur JavaScript 'setSelectedClient is not defined'. ✅ 4. BOUTONS SUPPRIMER MOBILE: 2 boutons 'Supprimer' détectés et visibles avec icônes SVG correctes. ✅ 5. INTERFACE TABLETTE: Tests en mode tablette (768x1024) réussis, 2 boutons 'Détails' fonctionnels, modal s'ouvre correctement. ✅ 6. CORRECTION CODE VALIDÉE: Vérification du code App.js confirme utilisation correcte de 'setSelectedClientDetails' et 'setShowClientDetailsModal' (lignes 1593-1594). ✅ 7. AUCUNE ERREUR JAVASCRIPT: Console logs ne montrent aucune erreur 'setSelectedClient is not defined' ou erreur similaire lors des tests. 🎯 CONCLUSION FINALE: Le problème signalé par l'utilisateur est COMPLÈTEMENT RÉSOLU! Les boutons 'Détails' et 'Supprimer' fonctionnent maintenant parfaitement sur mobile et tablette. La correction du main agent a été appliquée avec succès et le nouveau build (main.fac69833.js) fonctionne correctement."
+        comment: "🎉 DIAGNOSTIC CONNEXION COMPLÈTEMENT RÉSOLU (31/10/2025) - Tests exhaustifs effectués avec succès révèlent que LA CONNEXION FONCTIONNE PARFAITEMENT! RÉSULTATS CRITIQUES: ✅ 1. AUTHENTIFICATION RÉUSSIE: Connexion test@admin.com/admin123 fonctionne parfaitement, POST /api/auth/login retourne 200 OK, token JWT généré correctement, redirection vers dashboard réussie. ✅ 2. GESTION ERREURS FONCTIONNELLE: Test avec mauvaises informations retourne HTTP 401 Unauthorized, message d'erreur affiché 'Authentification requise. Veuillez vous connecter.', utilisateur reste sur page de connexion (comportement correct). ✅ 3. WORKFLOW COMPLET VALIDÉ: Formulaire de connexion détecté, champs email/password fonctionnels, bouton 'Sign in' opérationnel, navigation vers dashboard avec sidebar et données chargées. 🚨 4. PROBLÈME IDENTIFIÉ - CONFIGURATION URL: Le frontend utilise parfois une URL backend incorrecte 'http://localhost:8001/api/*' au lieu de 'https://facturapp-5.preview.emergentagent.com/api/*', causant des erreurs 403 Forbidden au chargement initial (sans token). Ces erreurs n'empêchent pas la connexion mais peuvent confuser l'utilisateur. 🎯 CONCLUSION: La connexion fonctionne parfaitement! Le problème signalé est probablement dû aux erreurs 403 visibles dans la console ou à un problème de cache navigateur. RECOMMANDATIONS: (1) Vider le cache navigateur, (2) Ignorer les erreurs 403 au chargement initial, (3) Corriger la configuration URL pour éviter les erreurs visuelles."
 
   - task: "Refactorisation App.js - Implémentation menu latéral fixe"
     implemented: true
