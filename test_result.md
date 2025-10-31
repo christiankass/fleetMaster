@@ -320,6 +320,18 @@ backend:
           comment: "✅ DONNÉES COMPLEXES - ALL TESTS PASSED: Created multiple warehouses (Entrepôt Nord, Sud, Central) ✅ WORKING, Created multiple tools in different warehouses with proper entrepot_nom assignment ✅ WORKING, Created tool movements (approvisionnements) ✅ WORKING, Reports with multiple data working correctly ✅ WORKING, Calculated statistics and filtering working ✅ WORKING. Complex data scenarios are handled correctly with proper aggregation and reporting."
 
 frontend:
+  - task: "Correction boutons clients mobile/tablette - Détails et Supprimer"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "critical"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "✅ CORRECTION APPLIQUÉE - Problème identifié: le code mobile utilisait des variables d'état inexistantes (setSelectedClient, setShowClientDetails). Corrigé pour utiliser les bonnes variables (setSelectedClientDetails, setShowClientDetailsModal). Lignes 1592-1594 et 1605-1620 dans la section mobile des clients. Prêt pour tests sur mobile/tablette."
+
   - task: "Refactorisation App.js - Implémentation menu latéral fixe"
     implemented: true
     working: true
