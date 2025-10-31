@@ -158,7 +158,7 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "Diagnostic complet du système de facturation FacturApp suite aux problèmes identifiés : (1) Authentification OK avec test@admin.com/admin123, (2) Total Revenue = $0 malgré l'existence d'une facture FACT-20251004-2AEB9C, (3) Montant facture = $undefined au lieu d'un montant valide, (4) Sessions JWT qui expirent rapidement. Tests requis : Backend Factures (GET, POST, PUT, DELETE), Services disponibles, Calculs de totaux dashboard, Structure des factures, Authentification JWT."
+user_problem_statement: "TEST DU PROBLÈME BOUTONS CLIENTS SUR MOBILE/TABLETTE - L'utilisateur signale que les boutons 'Détails' et 'Supprimer' dans la section Clients NE FONCTIONNENT PAS sur mobile/tablette, mais fonctionnent sur desktop. CORRECTION APPLIQUÉE: Le problème était que le code mobile utilisait des variables d'état inexistantes (setSelectedClient, setShowClientDetails). J'ai corrigé le code pour utiliser les bonnes variables (setSelectedClientDetails, setShowClientDetailsModal). TESTS À EFFECTUER: (1) Login test@admin.com/admin123, (2) Test Mobile/Tablet viewport, (3) Vérifier boutons 'Détails' et 'Supprimer' fonctionnels, (4) Comparaison Desktop vs Mobile/Tablet."
 
 backend:
   - task: "Migration Laravel - Configuration PHP/MariaDB/Composer"
