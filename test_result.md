@@ -162,7 +162,7 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "TEST DU PROBLÈME BOUTONS CLIENTS SUR MOBILE/TABLETTE - L'utilisateur signale que les boutons 'Détails' et 'Supprimer' dans la section Clients NE FONCTIONNENT PAS sur mobile/tablette, mais fonctionnent sur desktop. CORRECTION APPLIQUÉE: Le problème était que le code mobile utilisait des variables d'état inexistantes (setSelectedClient, setShowClientDetails). J'ai corrigé le code pour utiliser les bonnes variables (setSelectedClientDetails, setShowClientDetailsModal). TESTS À EFFECTUER: (1) Login test@admin.com/admin123, (2) Test Mobile/Tablet viewport, (3) Vérifier boutons 'Détails' et 'Supprimer' fonctionnels, (4) Comparaison Desktop vs Mobile/Tablet."
+user_problem_statement: "TEST DE CONNEXION - DIAGNOSTIC ERREUR - L'utilisateur signale qu'il ne peut pas se connecter malgré les bonnes informations de connexion (test@admin.com / admin123). Le backend fonctionne (test curl réussi), le problème semble être dans le frontend. TESTS À EFFECTUER: (1) Test Login avec test@admin.com / admin123, (2) Capturer tous les messages d'erreur affichés à l'écran, (3) Capturer toutes les erreurs dans la console JavaScript, (4) Capturer les requêtes réseau (Network) pour voir la réponse du serveur, (5) Identifier le problème exact."
 
 backend:
   - task: "Migration Laravel - Configuration PHP/MariaDB/Composer"
