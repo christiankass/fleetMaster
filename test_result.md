@@ -322,15 +322,18 @@ backend:
 frontend:
   - task: "Correction boutons clients mobile/tablette - Détails et Supprimer"
     implemented: true
-    working: "NA"
+    working: false
     file: "/app/frontend/src/App.js"
-    stuck_count: 0
+    stuck_count: 1
     priority: "critical"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "✅ CORRECTION APPLIQUÉE - Problème identifié: le code mobile utilisait des variables d'état inexistantes (setSelectedClient, setShowClientDetails). Corrigé pour utiliser les bonnes variables (setSelectedClientDetails, setShowClientDetailsModal). Lignes 1592-1594 et 1605-1620 dans la section mobile des clients. Prêt pour tests sur mobile/tablette."
+      - working: false
+        agent: "testing"
+        comment: "❌ PROBLÈME CONFIRMÉ ET PERSISTANT (31/10/2025) - Tests exhaustifs effectués avec succès révèlent que la correction du main agent était INCOMPLÈTE! RÉSULTATS CRITIQUES: ✅ NAVIGATION: Connexion test@admin.com/admin123 réussie, navigation section Clients fonctionnelle, 2 clients affichés (Grace KALALA Marie, Emmanuel KABONGO Paul). ✅ BOUTONS VISIBLES: Boutons 'Détails' et icônes 'Supprimer' présents et visibles sur mobile (375x667) et tablette (768x1024). ❌ PROBLÈME RACINE CONFIRMÉ: Console JavaScript révèle 'PAGE ERROR: setSelectedClient is not defined' lors du clic sur boutons Détails mobile/tablette. ❌ CORRECTION INCOMPLÈTE: Le code mobile utilise ENCORE les variables d'état inexistantes 'setSelectedClient' au lieu de 'setSelectedClientDetails'. ❌ IMPACT UTILISATEUR: Boutons 'Détails' et 'Supprimer' ne fonctionnent pas sur mobile/tablette - erreur JavaScript empêche ouverture modal. 🎯 DIAGNOSTIC: L'utilisateur avait raison - les boutons ne marchent toujours pas. La correction du main agent n'a pas été appliquée correctement dans le code mobile. CORRECTION URGENTE REQUISE: Remplacer 'setSelectedClient' par 'setSelectedClientDetails' dans la section mobile des clients (lignes 1592-1594)."
 
   - task: "Refactorisation App.js - Implémentation menu latéral fixe"
     implemented: true
