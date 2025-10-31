@@ -1590,8 +1590,8 @@ const AppContent = () => {
               <div className="flex space-x-3">
                 <button
                   onClick={() => {
-                    setSelectedClient(client);
-                    setShowClientDetails(true);
+                    setSelectedClientDetails(client);
+                    setShowClientDetailsModal(true);
                   }}
                   className="flex-1 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 px-4 py-2 rounded-lg font-medium flex items-center justify-center space-x-2 hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors"
                 >
@@ -1602,9 +1602,21 @@ const AppContent = () => {
                   <span>Détails</span>
                 </button>
                 <button
-                  onClick={() => {
+                  onClick={async () => {
                     if (window.confirm(t('clients.deleteConfirm'))) {
-                      deleteClient(client.id);
+                      try {
+                        // Appeler l'API de suppression
+                        await apiCall('DELETE', `/api/clients/${client.id}`);
+                        
+                        // Recharger la liste des clients
+                        const response = await apiCall('GET', '/api/clients');
+                        setClients(response.data || []);
+                        
+                        showNotification(t('msg.clientDeleted'), 'success');
+                      } catch (error) {
+                        console.error('Erreur lors de la suppression du client:', error);
+                        showNotification(t('msg.error'), 'error');
+                      }
                     }
                   }}
                   className="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 px-4 py-2 rounded-lg font-medium flex items-center justify-center hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors"
