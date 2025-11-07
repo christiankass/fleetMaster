@@ -126,7 +126,7 @@ const AppContent = () => {
   });
   const [selectedSubscriptionTab, setSelectedSubscriptionTab] = useState('overview');
   const [showPlanManagement, setShowPlanManagement] = useState(false);
-  const [selectedFactureTab, setSelectedFactureTab] = useState('factures'); // 'factures' ou 'devis'
+  const [selectedFactureTab, setSelectedFactureTab] = useState('factures'); // 'factures', 'devis' ou 'proformas'
   const [editingPlan, setEditingPlan] = useState(null);
 
   // Form states
