@@ -162,7 +162,20 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "TEST DE CONNEXION - DIAGNOSTIC ERREUR - L'utilisateur signale qu'il ne peut pas se connecter malgré les bonnes informations de connexion (test@admin.com / admin123). Le backend fonctionne (test curl réussi), le problème semble être dans le frontend. TESTS À EFFECTUER: (1) Test Login avec test@admin.com / admin123, (2) Capturer tous les messages d'erreur affichés à l'écran, (3) Capturer toutes les erreurs dans la console JavaScript, (4) Capturer les requêtes réseau (Network) pour voir la réponse du serveur, (5) Identifier le problème exact."
+user_problem_statement: "IMPLÉMENTATION PROFORMA - L'utilisateur demande l'ajout de documents Proforma dans FacturApp. FONCTIONNALITÉS DEMANDÉES: (1) Proforma avec structure identique aux Devis, (2) Workflow de conversion: Devis → Proforma → Facture, (3) Numérotation automatique PRO-XXX, (4) Statut 'Convertie' quand transformé en facture, (5) Affichage dans section Factures avec onglets. BACKEND: Modèles et API endpoints créés. FRONTEND: À implémenter."
+
+backend:
+  - task: "SYSTÈME PROFORMA - Modèles et endpoints CRUD"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "✅ IMPLÉMENTATION BACKEND TERMINÉE - Modèles Pydantic créés (LigneProforma, Proforma avec champs: devis_id, facture_id, statut 'convertie'), fonction generate_proforma_number() pour numérotation PRO-YYYYMMDD-XXXXXX, endpoints CRUD complets: GET /api/proformas (liste), GET /api/proformas/{id} (détails), POST /api/proformas (création), PUT /api/proformas/{id} (mise à jour statut), DELETE /api/proformas/{id} (suppression avec archivage). Endpoints de conversion: POST /api/devis/{id}/convert-to-proforma (marque devis comme 'converti'), POST /api/proformas/{id}/convert-to-facture (marque proforma comme 'convertie'). Backend redémarré avec succès. Prêt pour tests backend."
 
 backend:
   - task: "Migration Laravel - Configuration PHP/MariaDB/Composer"
