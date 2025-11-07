@@ -369,6 +369,44 @@ class Devis(BaseModel):
     conditions: Optional[str] = None
     facture_id: Optional[str] = None  # Si converti en facture
 
+# PROFORMA Models
+class LigneProforma(BaseModel):
+    service_id: str
+    nom_service: str
+    quantite: float
+    prix_unitaire_usd: float
+    prix_unitaire_fc: float
+    devise: str  # USD ou FC
+    tva: float
+    total_ht_usd: float
+    total_ht_fc: float
+    total_ttc_usd: float
+    total_ttc_fc: float
+
+class Proforma(BaseModel):
+    id: Optional[str] = None
+    numero: Optional[str] = None
+    devis_id: Optional[str] = None  # Si converti depuis un devis
+    client_id: str
+    client_nom: str
+    client_email: str
+    client_adresse: Optional[str] = None
+    devise: str = "USD"
+    lignes: List[LigneProforma]
+    total_ht_usd: float
+    total_ht_fc: float
+    total_tva_usd: float
+    total_tva_fc: float
+    total_ttc_usd: float
+    total_ttc_fc: float
+    statut: str = "brouillon"  # brouillon, envoye, convertie (quand transformé en facture)
+    validite_jours: int = 30
+    date_creation: Optional[datetime] = None
+    date_expiration: Optional[datetime] = None
+    notes: Optional[str] = None
+    conditions: Optional[str] = None
+    facture_id: Optional[str] = None  # Si converti en facture
+
 class Opportunite(BaseModel):
     id: Optional[str] = None
     titre: str
