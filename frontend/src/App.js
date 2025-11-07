@@ -171,6 +171,13 @@ const AppContent = () => {
     notes: '', 
     validite_jours: 30 
   });
+  const [proformaForm, setProformaForm] = useState({ 
+    client_id: '', 
+    items: [{ service_id: '', quantite: 1, prix_unitaire: '', description: '' }], 
+    devise: 'USD', 
+    notes: '', 
+    validite_jours: 30 
+  });
   const [opportuniteForm, setOpportuniteForm] = useState({ 
     titre: '', 
     description: '', 
