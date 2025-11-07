@@ -6816,10 +6816,6 @@ const AppContent = () => {
                 </h3>
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm">
-                    <span className="text-gray-600 dark:text-gray-400">Version</span>
-                    <span className="text-gray-900 dark:text-white">FacturApp v2.0</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
                     <span className="text-gray-600 dark:text-gray-400">Utilisateur</span>
                     <span className="text-gray-900 dark:text-white">{user?.nom || 'Utilisateur'}</span>
                   </div>
