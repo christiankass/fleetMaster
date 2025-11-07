@@ -2098,7 +2098,7 @@ const AppContent = () => {
   const renderFacturesContent = () => (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h3 className="text-lg font-medium text-gray-900 dark:text-white">Gestion des factures et devis</h3>
+        <h3 className="text-lg font-medium text-gray-900 dark:text-white">Gestion des factures, devis et proformas</h3>
         <div className="flex space-x-3">
           <button 
             onClick={() => {
@@ -2118,10 +2118,19 @@ const AppContent = () => {
           >
             <span>📋</span> + Nouveau devis
           </button>
+          <button 
+            onClick={() => {
+              closeAllModals();
+              setShowProformaModal(true);
+            }}
+            className="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition flex items-center gap-2"
+          >
+            <span>📑</span> + Nouveau proforma
+          </button>
         </div>
       </div>
 
-      {/* Onglets Factures / Devis */}
+      {/* Onglets Factures / Devis / Proforma */}
       <div className="flex space-x-4 border-b border-gray-200 dark:border-gray-700">
         <button
           onClick={() => setSelectedFactureTab('factures')}
@@ -2142,6 +2151,16 @@ const AppContent = () => {
           }`}
         >
           📋 Devis
+        </button>
+        <button
+          onClick={() => setSelectedFactureTab('proformas')}
+          className={`pb-4 px-2 font-medium text-sm transition-colors ${
+            selectedFactureTab === 'proformas'
+              ? 'border-b-2 border-green-500 text-green-600 dark:text-green-400'
+              : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+          }`}
+        >
+          📑 Proformas
         </button>
       </div>
 
