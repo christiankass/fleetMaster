@@ -4120,10 +4120,6 @@ const AppContent = () => {
 
         {/* Zone de contenu principal - SCROLLABLE */}
         <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 lg:p-6 pb-20 lg:pb-6 bg-gray-50 dark:bg-gray-900 scrollable-content">
-          {/* INDICATEUR DE VERSION POUR DEBUG */}
-          <div className="lg:hidden fixed top-20 right-2 bg-red-500 text-white px-3 py-1 rounded-full text-xs font-bold z-50 shadow-lg">
-            V2.0 RESPONSIVE
-          </div>
           {loading ? (
             <div className="flex items-center justify-center h-64">
               <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-purple-500"></div>
