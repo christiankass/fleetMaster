@@ -703,6 +703,9 @@ def generate_invoice_number():
 def generate_devis_number():
     return f"DEVIS-{datetime.now().strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
 
+def generate_proforma_number():
+    return f"PRO-{datetime.now().strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
+
 def generate_commande_number():
     return f"CMD-{datetime.now().strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
 
