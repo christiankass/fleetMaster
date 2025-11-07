@@ -355,6 +355,42 @@ frontend:
         agent: "testing"
         comment: "🎉 DIAGNOSTIC CONNEXION COMPLÈTEMENT RÉSOLU (31/10/2025) - Tests exhaustifs effectués avec succès révèlent que LA CONNEXION FONCTIONNE PARFAITEMENT! RÉSULTATS CRITIQUES: ✅ 1. AUTHENTIFICATION RÉUSSIE: Connexion test@admin.com/admin123 fonctionne parfaitement, POST /api/auth/login retourne 200 OK, token JWT généré correctement, redirection vers dashboard réussie. ✅ 2. GESTION ERREURS FONCTIONNELLE: Test avec mauvaises informations retourne HTTP 401 Unauthorized, message d'erreur affiché 'Authentification requise. Veuillez vous connecter.', utilisateur reste sur page de connexion (comportement correct). ✅ 3. WORKFLOW COMPLET VALIDÉ: Formulaire de connexion détecté, champs email/password fonctionnels, bouton 'Sign in' opérationnel, navigation vers dashboard avec sidebar et données chargées. 🚨 4. PROBLÈME IDENTIFIÉ - CONFIGURATION URL: Le frontend utilise parfois une URL backend incorrecte 'http://localhost:8001/api/*' au lieu de 'https://facturapp-7.preview.emergentagent.com/api/*', causant des erreurs 403 Forbidden au chargement initial (sans token). Ces erreurs n'empêchent pas la connexion mais peuvent confuser l'utilisateur. 🎯 CONCLUSION: La connexion fonctionne parfaitement! Le problème signalé est probablement dû aux erreurs 403 visibles dans la console ou à un problème de cache navigateur. RECOMMANDATIONS: (1) Vider le cache navigateur, (2) Ignorer les erreurs 403 au chargement initial, (3) Corriger la configuration URL pour éviter les erreurs visuelles."
 
+  - task: "Création complète de Devis - Interface frontend"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "user"
+        comment: "Demande de test complet de la création de Devis: Navigation vers section Invoices, clic '+ Nouveau devis' (bouton bleu), remplir formulaire (client, devise USD, service, notes 'Test devis automatique'), soumettre, vérifier apparition dans onglet 'Devis', vérifier numéro format DEVIS-YYYYMMDD-XXXXXX."
+
+  - task: "Création complète de Proforma - Interface frontend"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "user"
+        comment: "Demande de test complet de la création de Proforma: Clic onglet 'Proformas', clic '+ Nouveau proforma' (bouton vert), remplir formulaire (client, devise USD, service, notes 'Test proforma automatique'), soumettre, vérifier apparition dans onglet 'Proformas', vérifier numéro format PRO-YYYYMMDD-XXXXXX."
+
+  - task: "Vérification boutons de conversion Proforma vers Facture"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "user"
+        comment: "Vérifier que dans l'onglet 'Proformas', le bouton 'Convertir en facture' est présent et visible. NE PAS cliquer dessus, juste vérifier qu'il existe pour les proformas non convertis."
+
   - task: "Refactorisation App.js - Implémentation menu latéral fixe"
     implemented: true
     working: true
