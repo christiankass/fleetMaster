@@ -2140,8 +2140,8 @@ const AppContent = () => {
       {selectedFactureTab === 'factures' && (
         <>
 
-      {/* AFFICHAGE MOBILE : Cards empilées pour Factures - VERSION 2.0 */}
-      <div className="lg:hidden" data-version="2.0" style={{display: 'block', width: '100%'}}>
+      {/* AFFICHAGE MOBILE : Cards empilées pour Factures */}
+      <div className="lg:hidden" style={{display: 'block', width: '100%'}}>
         <div className="space-y-4">
           {Array.isArray(factures) && factures.map((facture) => (
             <div key={facture.id || facture.numero || Math.random()} 
