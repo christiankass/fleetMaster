@@ -2677,6 +2677,215 @@ async def supprimer_devis(devis_id: str, motif: str = Query(..., description="Mo
     
     return {"message": "Devis supprimé avec succès"}
 
+# PROFORMA Routes
+@app.get("/api/proformas", response_model=List[Proforma])
+async def get_proformas(current_user: dict = Depends(manager_and_admin())):
+    """Récupérer tous les proformas - Manager et Admin"""
+    try:
+        proformas = []
+        async for p in db.proformas.find().sort("date_creation", -1):
+            p["id"] = str(p["_id"]) if "_id" in p else p.get("id")
+            if "_id" in p:
+                del p["_id"]
+            try:
+                proformas.append(Proforma(**p))
+            except Exception as validation_error:
+                print(f"Erreur validation proforma {p.get('id', 'unknown')}: {validation_error}")
+                continue
+        return proformas
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération des proformas: {str(e)}")
+
+@app.get("/api/proformas/{proforma_id}", response_model=Proforma)
+async def get_proforma_by_id(proforma_id: str, current_user: dict = Depends(manager_and_admin())):
+    """Récupérer un proforma spécifique - Manager et Admin"""
+    proforma = await db.proformas.find_one({"$or": [{"id": proforma_id}, {"_id": proforma_id}]})
+    
+    if not proforma:
+        try:
+            from bson import ObjectId
+            proforma = await db.proformas.find_one({"_id": ObjectId(proforma_id)})
+        except:
+            pass
+    
+    if not proforma:
+        raise HTTPException(status_code=404, detail="Proforma non trouvé")
+    
+    proforma["id"] = str(proforma["_id"]) if "_id" in proforma else proforma.get("id")
+    if "_id" in proforma:
+        del proforma["_id"]
+    return Proforma(**proforma)
+
+@app.post("/api/proformas", response_model=Proforma)
+async def create_proforma(proforma: Proforma, current_user: dict = Depends(manager_and_admin())):
+    """Créer un nouveau proforma - Manager et Admin"""
+    proforma.id = str(uuid.uuid4())
+    proforma.numero = generate_proforma_number()
+    proforma.date_creation = datetime.now()
+    proforma.date_expiration = calculer_date_expiration(proforma.validite_jours)
+    
+    proforma_dict = proforma.dict()
+    result = await db.proformas.insert_one(proforma_dict)
+    
+    return proforma
+
+@app.put("/api/proformas/{proforma_id}")
+async def update_proforma_status(proforma_id: str, statut: str, current_user: dict = Depends(manager_and_admin())):
+    """Mettre à jour le statut d'un proforma - Manager et Admin"""
+    result = await db.proformas.update_one(
+        {"$or": [{"id": proforma_id}, {"_id": proforma_id}]},
+        {"$set": {"statut": statut}}
+    )
+    
+    if result.matched_count == 0:
+        try:
+            await db.proformas.update_one(
+                {"_id": ObjectId(proforma_id)},
+                {"$set": {"statut": statut}}
+            )
+        except:
+            pass
+    
+    return {"message": f"Proforma mis à jour avec le statut: {statut}"}
+
+@app.delete("/api/proformas/{proforma_id}")
+async def supprimer_proforma(proforma_id: str, motif: str = Query(..., description="Motif de la suppression"), current_user: dict = Depends(manager_and_admin())):
+    """Supprimer un proforma - Manager et Admin"""
+    print(f"🗑️ SUPPRESSION PROFORMA - Tentative de suppression pour ID: {proforma_id}, Motif: {motif}")
+    
+    # Vérifier si le proforma existe
+    proforma = await db.proformas.find_one({"$or": [{"id": proforma_id}, {"_id": proforma_id}]})
+    
+    if not proforma:
+        try:
+            from bson import ObjectId
+            proforma = await db.proformas.find_one({"_id": ObjectId(proforma_id)})
+        except:
+            pass
+    
+    if not proforma:
+        raise HTTPException(status_code=404, detail="Proforma non trouvé")
+    
+    # Vérifier que le proforma peut être supprimé
+    if proforma.get("statut") == "convertie" and proforma.get("facture_id"):
+        raise HTTPException(status_code=400, detail="Impossible de supprimer un proforma déjà converti en facture")
+    
+    # Sauvegarder le proforma dans un historique de suppression
+    proforma_archive = {
+        "id": str(uuid.uuid4()),
+        "proforma_original": proforma,
+        "motif_suppression": motif,
+        "utilisateur_suppression": current_user.get("email", ""),
+        "date_suppression": datetime.now()
+    }
+    await db.proformas_supprimes.insert_one(proforma_archive)
+    
+    # Supprimer le proforma
+    if "_id" in proforma and not proforma.get("id"):
+        result = await db.proformas.delete_one({"_id": proforma["_id"]})
+    else:
+        result = await db.proformas.delete_one({"id": proforma["id"]})
+    
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Erreur lors de la suppression du proforma")
+    
+    print(f"✅ SUPPRESSION PROFORMA - Proforma {proforma.get('numero', 'N/A')} supprimé avec succès")
+    
+    return {"message": "Proforma supprimé avec succès"}
+
+# CONVERSION Routes
+@app.post("/api/devis/{devis_id}/convert-to-proforma")
+async def convertir_devis_proforma(devis_id: str, current_user: dict = Depends(manager_and_admin())):
+    """Convertir un devis en proforma - Manager et Admin"""
+    devis = await db.devis.find_one({"$or": [{"id": devis_id}, {"_id": devis_id}]})
+    
+    if not devis:
+        try:
+            devis = await db.devis.find_one({"_id": ObjectId(devis_id)})
+        except:
+            pass
+    
+    if not devis:
+        raise HTTPException(status_code=404, detail="Devis non trouvé")
+    
+    # Créer un proforma à partir du devis
+    proforma = Proforma(
+        id=str(uuid.uuid4()),
+        numero=generate_proforma_number(),
+        devis_id=str(devis["_id"]) if "_id" in devis else devis.get("id"),
+        client_id=devis["client_id"],
+        client_nom=devis["client_nom"],
+        client_email=devis["client_email"],
+        client_adresse=devis.get("client_adresse"),
+        devise=devis["devise"],
+        lignes=[LigneProforma(**ligne) for ligne in devis["lignes"]],
+        total_ht_usd=devis["total_ht_usd"],
+        total_ht_fc=devis["total_ht_fc"],
+        total_tva_usd=devis["total_tva_usd"],
+        total_tva_fc=devis["total_tva_fc"],
+        total_ttc_usd=devis["total_ttc_usd"],
+        total_ttc_fc=devis["total_ttc_fc"],
+        date_creation=datetime.now(),
+        notes=devis.get("notes", "Proforma généré à partir du devis " + devis.get("numero", "")),
+        conditions=devis.get("conditions")
+    )
+    
+    proforma_dict = proforma.dict()
+    await db.proformas.insert_one(proforma_dict)
+    
+    # Marquer le devis comme "converti"
+    await db.devis.update_one(
+        {"$or": [{"id": devis_id}, {"_id": devis_id}]},
+        {"$set": {"statut": "converti"}}
+    )
+    
+    return {"message": "Devis converti en proforma", "proforma_id": proforma.id, "proforma_numero": proforma.numero}
+
+@app.post("/api/proformas/{proforma_id}/convert-to-facture")
+async def convertir_proforma_facture(proforma_id: str, current_user: dict = Depends(manager_and_admin())):
+    """Convertir un proforma en facture - Manager et Admin"""
+    proforma = await db.proformas.find_one({"$or": [{"id": proforma_id}, {"_id": proforma_id}]})
+    
+    if not proforma:
+        try:
+            proforma = await db.proformas.find_one({"_id": ObjectId(proforma_id)})
+        except:
+            pass
+    
+    if not proforma:
+        raise HTTPException(status_code=404, detail="Proforma non trouvé")
+    
+    # Créer une facture à partir du proforma
+    facture = Facture(
+        id=str(uuid.uuid4()),
+        numero=generate_invoice_number(),
+        client_id=proforma["client_id"],
+        client_nom=proforma["client_nom"],
+        client_email=proforma["client_email"],
+        client_adresse=proforma.get("client_adresse"),
+        devise=proforma["devise"],
+        lignes=[LigneFacture(**ligne) for ligne in proforma["lignes"]],
+        total_ht_usd=proforma["total_ht_usd"],
+        total_ht_fc=proforma["total_ht_fc"],
+        total_tva_usd=proforma["total_tva_usd"],
+        total_tva_fc=proforma["total_tva_fc"],
+        total_ttc_usd=proforma["total_ttc_usd"],
+        total_ttc_fc=proforma["total_ttc_fc"],
+        date_creation=datetime.now(),
+        notes=proforma.get("notes", "Facture générée à partir du proforma " + proforma.get("numero", ""))
+    )
+    
+    facture_dict = facture.dict()
+    await db.factures.insert_one(facture_dict)
+    
+    # Marquer le proforma comme "convertie" et lier la facture
+    await db.proformas.update_one(
+        {"$or": [{"id": proforma_id}, {"_id": proforma_id}]},
+        {"$set": {"statut": "convertie", "facture_id": facture.id}}
+    )
+    
+    return {"message": "Proforma converti en facture", "facture_id": facture.id, "facture_numero": facture.numero}
+
 # OPPORTUNITÉS Routes
 @app.get("/api/opportunites")
 async def get_opportunites(
