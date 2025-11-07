@@ -2504,6 +2504,110 @@ const AppContent = () => {
           </div>
         </div>
       )}
+
+      {/* Contenu de l'onglet Proforma */}
+      {selectedFactureTab === 'proformas' && (
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
+          <div className="p-6">
+            <div className="overflow-x-auto max-h-96 lg:max-h-full overflow-y-auto border rounded-lg">
+              <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                <thead className="bg-gray-50 dark:bg-gray-700">
+                  <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                      Numéro
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                      Client
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                      Montant
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                      Statut
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                  {Array.isArray(proformas) && proformas.map((proforma) => (
+                    <tr key={proforma.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="text-sm font-medium text-gray-900 dark:text-white">
+                          {proforma.numero}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="text-sm text-gray-900 dark:text-white">
+                          {proforma.client_nom || 'Client inconnu'}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="text-sm font-medium text-gray-900 dark:text-white">
+                          {proforma.devise === 'USD' ? `$${proforma.total_ttc_usd || proforma.total}` : `${proforma.total_ttc_fc?.toLocaleString()} FC`}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                          proforma.statut === 'convertie' ? 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200' :
+                          proforma.statut === 'envoye' ? 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200' :
+                          'bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200'
+                        }`}>
+                          {proforma.statut === 'convertie' ? '✅ Convertie' :
+                           proforma.statut === 'envoye' ? '📤 Envoyé' :
+                           '📝 Brouillon'}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                        <button
+                          onClick={() => {
+                            setSelectedProformaDetails(proforma);
+                            setShowProformaDetailsModal(true);
+                          }}
+                          className="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
+                        >
+                          👁️ Voir
+                        </button>
+                        {proforma.statut !== 'convertie' && (
+                          <button
+                            onClick={async () => {
+                              if (window.confirm('Convertir ce proforma en facture ?')) {
+                                try {
+                                  await apiCall('POST', `/api/proformas/${proforma.id}/convert-to-facture`);
+                                  showNotification('Proforma converti en facture avec succès', 'success');
+                                  // Recharger les données
+                                  const proformasRes = await apiCall('GET', '/api/proformas');
+                                  setProformas(proformasRes.data || proformasRes || []);
+                                  const facturesRes = await apiCall('GET', '/api/factures');
+                                  setFactures(facturesRes.data || facturesRes || []);
+                                } catch (error) {
+                                  console.error('Erreur lors de la conversion:', error);
+                                  showNotification('Erreur lors de la conversion', 'error');
+                                }
+                              }
+                            }}
+                            className="text-green-600 hover:text-green-900 dark:text-green-400 dark:hover:text-green-300"
+                          >
+                            ✅ Convertir en facture
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                  {Array.isArray(proformas) && proformas.length === 0 && (
+                    <tr>
+                      <td colSpan="5" className="px-6 py-4 text-center text-gray-500 dark:text-gray-400">
+                        Aucun proforma enregistré
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 
