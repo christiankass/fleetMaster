@@ -1759,8 +1759,9 @@ frontend:
 
 test_plan:
   current_focus:
-    - "Tests complets système de facturation FacturApp"
-    - "Correction des erreurs JavaScript dans FacturApp"
+    - "Création complète de Devis - Interface frontend"
+    - "Création complète de Proforma - Interface frontend"
+    - "Vérification boutons de conversion Proforma vers Facture"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
