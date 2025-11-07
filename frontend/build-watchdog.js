@@ -20,7 +20,7 @@ function ensureBuild() {
         stdio: 'inherit',
         env: { 
           ...process.env, 
-          REACT_APP_BACKEND_URL: 'https://facturapp-5.preview.emergentagent.com'
+          REACT_APP_BACKEND_URL: 'https://facturapp-7.preview.emergentagent.com'
         }
       });
       console.log('✅ Build reconstruit par le watchdog');

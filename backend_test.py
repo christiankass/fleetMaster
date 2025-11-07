@@ -13,7 +13,7 @@ import sys
 from datetime import datetime
 
 # Configuration
-BACKEND_URL = "https://facturapp-5.preview.emergentagent.com/api"
+BACKEND_URL = "https://facturapp-7.preview.emergentagent.com/api"
 LOGIN_EMAIL = "test@admin.com"
 LOGIN_PASSWORD = "admin123"
 

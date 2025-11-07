@@ -1,18 +1,16 @@
 <analysis>
-The trajectory details the development and debugging of FacturApp, a garage management system. Initially, the AI engineer resolved a  error and implemented extensive internationalization (i18n) by refactoring React components. Subsequent efforts focused on critical deployment issues, including database authorization errors, hardcoded configurations, and health check timeouts, addressed by environment variables, conditional seeding, and a new Express server for the frontend. Authentication failures led to creating a stable test user and fixing  configurations, though persistent connection errors from the user required extensive debugging of  in the frontend build process.
-
-Billing system flaws, specifically /bin/bash total revenue and undefined invoice amounts, were corrected by modifying backend statistics calculation to include all invoice statuses and frontend display logic. A robust build and watchdog system was implemented to prevent  disappearance. Significant work was dedicated to responsive design, iteratively addressing user feedback through multiple rounds of UI refactoring, including mobile-specific layouts, icon-only navigation, and a fixed scrollable layout. The final task involved changing vente to gestion des offres in both French and English translations. The current challenge is the user consistently reporting that applied responsive changes are not visible on their device, despite agent-side verification and numerous cache-busting attempts.
+The trajectory outlines the evolution of FacturApp from initial development to recent feature additions and debugging. The AI engineer first addressed a  error and implemented extensive i18n. Subsequent work focused on deployment stability, fixing database authorization, hardcoded configurations, and health check timeouts using environment variables and a new Express server. Authentication issues were tackled by creating a stable test user and fixing  configurations, though persistent connection errors led to deep dives into  embedding in the frontend build. Billing logic was corrected for . Responsive design was a major focus, with iterative UI refactoring. Recent tasks included fixing non-functional mobile buttons, restructuring Devis (quotes) into Factures with tabs, removing a v2.0 responsive badge, and initiating Proforma functionality. A recurring theme was debugging frontend build issues related to environment variables and caching.
 </analysis>
 
 <product_requirements>
-FacturApp is a garage management application for clients, vehicles, services, subscriptions, and invoicing. Initial development tackled a UI-blocking  error and a user request for full French-to-English internationalization. Deployment failures arose from hardcoded database names, unauthorized  operations in , and slow health checks. An authentication issue locked users out after deployment fixes. The core billing system had flaws: total revenue remained /bin/bash (even with invoices), and service selection in New Invoice forms didn't populate. User feedback then shifted to making the app responsive for mobile/tablet, refining mobile UI (e.g., icon-only navigation), implementing a fixed-scroll layout, and changing vente to gestion des offres. The most recent critical problem is the user not seeing applied responsive design changes on their device, despite agent-side confirmation and multiple attempts.
+FacturApp is a garage management application tracking clients, vehicles, services, subscriptions, and invoicing. Initial requirements included fixing a UI-blocking  error and implementing full French-to-English internationalization. Deployment stability required resolving hardcoded database names, unauthorized  deletions, and slow health checks. Post-deployment, authentication failures and billing system flaws (e.g., /bin/bash total revenue, non-populating service forms) needed resolution. User feedback heavily emphasized responsive design for mobile/tablet, including mobile UI refinements (icon-only navigation, fixed-scroll layout). Vente terms were to be updated to gestion des offres. Recently, users reported non-functional mobile details and delete buttons for clients. Further requests included moving Devis from Gestion des offres to the Factures section (using tabs), keeping only Opportunités in Gestion des offres, and then adding Proforma documents. Proformas should be convertible from Devis to Proforma then to Facture, have an identical structure to Devis, support automatic numbering (PRO-001), and display a Convertie status. The most persistent issues observed by the user were unresponsive UI changes and login failures, often linked to caching and frontend build processes.
 </product_requirements>
 
 <key_technical_concepts>
 - **Frontend**: React.js (Hooks, Context API, CRACO), , Tailwind CSS, Express.js (static server).
 - **Backend**: Python FastAPI, Pydantic, Motor (MongoDB driver).
 - **Database**: MongoDB.
-- **Deployment**: Supervisor, Kubernetes health checks, environment variables.
+- **Deployment**: Supervisor, Kubernetes, environment variables.
 - **Concepts**: REST API, i18n, Responsive Design, State Management, Build Process ().
 </key_technical_concepts>
 
@@ -22,66 +20,63 @@ The application is a monorepo with a React frontend and a FastAPI backend.
 
 
 -   ****
-    -   **Importance**: Core backend logic and API endpoints.
-    -   **Summary of Changes**: Modified for dynamic database connection (), made  inert in production, added health check endpoints, and wrapped startup logic in . Crucially,  model was updated with , and the  endpoint was modified to calculate  from all invoice statuses (not just 'payee').
+    -   **Importance**: Contains the core backend logic, API endpoints, and interacts with MongoDB.
+    -   **Summary of Changes**: Modified for dynamic database connection, made  inert in production, added health check endpoints, and wrapped startup logic in .  model was updated, and the  endpoint now calculates  from all invoice statuses. The AI engineer is currently in the process of adding a Proforma model and associated API endpoints to this file.
 
 -   ****
-    -   **Importance**: Main React component, UI rendering, and much of the client-side logic.
-    -   **Summary of Changes**:
-        -   Extensively refactored for i18n, wrapping most UI text in  translation function.
-        -   Fixed typo  to  and invoice amount display.
-        -   Massive refactoring for responsive design: added mobile hamburger menu, sidebar overlay, bottom navigation bar, responsive grids, adaptive text/spacing.
-        -   Optimized stat cards, exchange rate, and client/services/invoices list rendering (transformed tables to responsive cards for mobile).
-        -   Improved  decimal formatting.
-        -   Added auto-closing for mobile sidebar on navigation.
-        -   Replaced cryptic client IDs with user-friendly Client depuis [date].
-        -   Modified layout to be fixed-height with scrollable main content, fixed header, and fixed bottom navigation.
-        -   Implemented icon-only navigation for mobile, and text+icons for tablet/desktop.
-        -   Added aggressive inline styles for vertical price layout in cards.
+    -   **Importance**: The main React component responsible for UI rendering, routing, and much of the client-side logic.
+    -   **Summary of Changes**: Extensively refactored for i18n and responsive design (mobile hamburger menu, sidebar overlay, bottom navigation bar, responsive grids, adaptive text/spacing, tables transformed to responsive cards, icon-only navigation). Fixed typo  to  and  decimal formatting. Added auto-closing for mobile sidebar. Replaced cryptic client IDs with user-friendly Client depuis [date]. Modified layout for fixed-height with scrollable content. Corrected non-functional mobile details and delete client buttons by replacing / with / (desktop equivalents) at lines 1593-1594. Added  state. Refactored  to include tabs for Factures and Devis. Moved Devis content from  into . Refactored  to only contain Opportunités. Removed v2.0 RESPONSIVE badge (line 4125), FacturApp v2.0 from settings (line 6824), and  attributes.
 
 -   ****
-    -   **Importance**: Custom CSS for styling the application.
+    -   **Importance**: Defines custom styles for the application.
     -   **Summary of Changes**: Added responsive styles,  for iOS zoom issue, custom scrollbar styles, and aggressive  classes to force vertical stacking on mobile.
 
 -   ****
-    -   **Importance**: Manages i18n state and translations.
-    -   **Summary of Changes**: Expanded with many new English and French translations. Updated sales related terms (e.g., , , , ) to gestion des offres (French) and Offer Management (English).
+    -   **Importance**: Manages the application's internationalization state and translations.
+    -   **Summary of Changes**: Expanded with many new English and French translations. Specifically, sales related terms were updated to gestion des offres (French) and Offer Management (English).
 
 -   ****
-    -   **Importance**: Express server for serving the production build and health checks.
-    -   **Summary of Changes**: **New file** created to serve static build and provide ,  endpoints. Modified to automatically check for and create the  directory if missing and to handle file serving errors more robustly.
+    -   **Importance**: A new Express server created to serve the production build of the React application and provide health check endpoints.
+    -   **Summary of Changes**: This was a **new file** created to serve static build content and provide ,  endpoints. It was modified to automatically check for and create the  directory if missing and to handle file serving errors more robustly.
 
 -   ****
-    -   **Importance**: Frontend dependencies and scripts.
-    -   **Summary of Changes**:  script changed from  to . Build scripts were temporarily modified during debugging.
+    -   **Importance**: Manages frontend dependencies and scripts.
+    -   **Summary of Changes**: The  script was changed from  to  to utilize the newly created Express server. Build scripts were also temporarily modified during debugging phases.
 
 -   ****
-    -   **Importance**: Custom Create React App configuration.
-    -   **Summary of Changes**: Temporarily modified to disable ESLint plugin to resolve build issues.
+    -   **Importance**: Custom configuration for Create React App, allowing overrides without ejecting.
+    -   **Summary of Changes**: Temporarily modified to disable the ESLint plugin to resolve build issues.
 
 -   ****
-    -   **Importance**: **New file** to monitor and rebuild frontend if  disappears.
-    -   **Summary of Changes**: Script that checks for  and triggers  if it's missing.
+    -   **Importance**: A **new file** implemented to ensure the frontend build remains present and is rebuilt if  goes missing from the  directory.
+    -   **Summary of Changes**: This script monitors for  and triggers a  if it's not found, preventing deployment issues where the static build might disappear.
 
 -   ****
-    -   **Importance**: Manages running services.
-    -   **Summary of Changes**:  command updated to  (or yarn run v1.22.22
-info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.) to use . A new  was added to run .
+    -   **Importance**: Handles user authentication, including login requests and token management.
+    -   **Summary of Changes**: No direct code changes were explicitly listed in the trajectory. However, the  function was identified as the source of connection errors when  was not correctly embedded in the build, causing it to fall back to .
+
+-   ****
+    -   **Importance**: Configures and manages the backend and frontend services, ensuring they run continuously.
+    -   **Summary of Changes**: The  command was updated to  (or yarn run v1.22.22
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.) to use the  Express server. A new  was added to run the  script, improving frontend build stability.
 </code_architecture>
 
 <pending_tasks>
-- **Resolve User-Reported Responsive Issues**: The user is consistently reporting that responsive design changes are not visible on their mobile device, despite agent-side verification and multiple cache-busting attempts. This is the highest priority blocking issue.
-- **Fix Billing Functionality (Service Population)**: Diagnose and fix why the services dropdown in the New Invoice form is not populating with data from the backend.
-- **Complete Translations**: User was to provide screenshots of untranslated parts.
+- **Backend Implementation for Proforma**: Create the Proforma data model and its associated API endpoints.
+- **Frontend Implementation for Proforma**: Add a Proforma tab to the Factures section, displaying Proforma documents.
+- **Proforma Conversion Logic**: Implement functionality to convert a Devis to a Proforma, and a Proforma to a Facture.
+- **Proforma Numbering**: Implement automatic numbering for Proforma documents (e.g., PRO-001).
+- **Proforma Status**: Implement a Convertie status for Proforma documents that have been transformed into invoices.
 </pending_tasks>
 
 <current_work>
-The immediate focus is on a critical discrepancy: the user reports that the application is still not responsive on their phone, and previous responsive design changes are not visible, presenting an old layout. This is despite the AI engineer successfully testing the responsive features (mobile-specific layouts, icon-only navigation, fixed scrollable layout) and implementing numerous cache-busting strategies (new build names, forced reloads, restarting all services) and even aggressive inline CSS styles to ensure the changes are reflected.
+The immediate work being carried out is the implementation of the new Proforma functionality. The user requested to integrate Proforma documents into the application, specifically within the Factures section, alongside Devis. The workflow envisioned is , implying conversion capabilities. Proforma documents should conceptually mirror Devis in structure and include a Convertie status when transformed into an invoice, along with automatic numbering.
 
-The AI engineer has just re-verified that the latest code changes, including forced inline styles for vertical price stacking, are present in the frontend build (). The last user message explicitly states, jai supprimer lhistorique et les caches mais rien ne change, indicating that client-side caching is not the sole problem or is extremely persistent. The AI engineer is about to implement a very visible modification to definitively confirm whether the user is seeing the latest deployed version.
+Currently, the AI engineer has completed the frontend restructuring to accommodate Devis within the Factures section and ensure Gestion des offres only contains Opportunités. The previous task also involved resolving persistent login issues caused by the  not being correctly embedded during frontend builds, which was resolved by ensuring proper build configuration and environment variable loading. The v2.0 responsive badge and other version indicators have also been removed from the UI.
+
+The current precise step is focusing on the **backend implementation for Proforma**. The AI engineer has just re-read the  file and is about to define the new Pydantic model for Proforma documents and create the necessary API endpoints within this file. This foundational backend work is crucial before any frontend components for Proforma can be developed.
 </current_work>
 
 <optional_next_step>
-Add a very visible, obvious UI indicator to the application to confirm if the user is seeing the latest deployed version.
+Create the Proforma data model and initial API endpoints in .
 </optional_next_step>
-
