@@ -735,10 +735,6 @@ def convertir_devise(montant: float, devise_source: str, devise_cible: str, taux
     
     return round(montant * taux, 2)
 
-def generate_proforma_number():
-    """Génère un numéro de facture proforma"""
-    return f"PROF-{datetime.now().strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
-
 def calculate_subscription_end_date(start_date: datetime, billing_cycle: str = "annual") -> datetime:
     """Calcule la date de fin d'abonnement"""
     if billing_cycle == "annual":
