@@ -182,6 +182,22 @@ const AppContent = () => {
     notes: '', 
     validite_jours: 30 
   });
+  const [missionForm, setMissionForm] = useState({
+    titre: '',
+    province: '',
+    pays: '',
+    nombre_jours: 1,
+    installation: '',
+    equipement: '',
+    vehicule: '',
+    moto: '',
+    rapport_installation: '',
+    rapport_mission: '',
+    outil_installation: '',
+    autres: '',
+    client_id: '',
+    statut: 'planifiee'
+  });
   const [opportuniteForm, setOpportuniteForm] = useState({ 
     titre: '', 
     description: '', 
