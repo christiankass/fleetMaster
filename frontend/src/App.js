@@ -293,6 +293,7 @@ const AppContent = () => {
     { id: 'clients', label: t('nav.clients'), icon: '👥', roles: [] },
     { id: 'services', label: t('nav.products'), icon: '⚙️', roles: ['admin', 'manager', 'comptable'] },
     { id: 'factures', label: t('nav.invoices'), icon: '📄', roles: [] },
+    { id: 'missions', label: 'Missions', icon: '🎯', roles: [] },
     { id: 'payments', label: t('nav.payments'), icon: '💳', roles: [] },
     { id: 'sales', label: t('nav.sales'), icon: '💰', roles: [] },
     { id: 'subscriptions', label: t('nav.subscriptions'), icon: '📋', roles: [] },
