@@ -4063,6 +4063,8 @@ const AppContent = () => {
         return renderServicesContent();
       case 'factures':
         return renderFacturesContent();
+      case 'missions':
+        return renderMissionsContent();
       case 'payments':
         return renderPaymentsContent();
       case 'sales':
