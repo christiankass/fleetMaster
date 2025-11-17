@@ -46,6 +46,7 @@ const AppContent = () => {
   const [services, setServices] = useState([]);
   const [factures, setFactures] = useState([]);
   const [proformas, setProformas] = useState([]);
+  const [missions, setMissions] = useState([]);
   const [categories, setCategories] = useState([]);
   const [users, setUsers] = useState([]);
   const [stats, setStats] = useState({});
