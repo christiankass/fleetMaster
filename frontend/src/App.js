@@ -75,6 +75,7 @@ const AppContent = () => {
   const [showParametresModal, setShowParametresModal] = useState(false); // Modal pour les paramètres
   const [showDevisModal, setShowDevisModal] = useState(false);
   const [showProformaModal, setShowProformaModal] = useState(false);
+  const [showMissionModal, setShowMissionModal] = useState(false);
   const [showOpportuniteModal, setShowOpportuniteModal] = useState(false);
   const [showOutilModal, setShowOutilModal] = useState(false);
   const [showEntrepotModal, setShowEntrepotModal] = useState(false);
