@@ -240,6 +240,7 @@ const AppContent = () => {
   const [editingService, setEditingService] = useState(null);
   const [editingCategory, setEditingCategory] = useState(null);
   const [editingFacture, setEditingFacture] = useState(null);
+  const [editingMission, setEditingMission] = useState(null);
   const [editingOutil, setEditingOutil] = useState(null);
   const [editingEntrepot, setEditingEntrepot] = useState(null);
 
