@@ -6108,6 +6108,104 @@ async def create_client_with_proforma(
         "subscriptions_created": len(subscriptions_created)
     }
 
+
+# MISSIONS Routes
+@app.get("/api/missions", response_model=List[Mission])
+async def get_missions(current_user: dict = Depends(manager_and_admin())):
+    """Récupérer toutes les missions - Manager et Admin"""
+    try:
+        missions = []
+        async for m in db.missions.find().sort("date_creation", -1):
+            m["id"] = str(m["_id"]) if "_id" in m else m.get("id")
+            if "_id" in m:
+                del m["_id"]
+            try:
+                missions.append(Mission(**m))
+            except Exception as validation_error:
+                print(f"Erreur validation mission {m.get('id', 'unknown')}: {validation_error}")
+                continue
+        return missions
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération des missions: {str(e)}")
+
+@app.get("/api/missions/{mission_id}", response_model=Mission)
+async def get_mission_by_id(mission_id: str, current_user: dict = Depends(manager_and_admin())):
+    """Récupérer une mission spécifique - Manager et Admin"""
+    mission = await db.missions.find_one({"$or": [{"id": mission_id}, {"_id": mission_id}]})
+    
+    if not mission:
+        try:
+            from bson import ObjectId
+            mission = await db.missions.find_one({"_id": ObjectId(mission_id)})
+        except:
+            pass
+    
+    if not mission:
+        raise HTTPException(status_code=404, detail="Mission non trouvée")
+    
+    mission["id"] = str(mission["_id"]) if "_id" in mission else mission.get("id")
+    if "_id" in mission:
+        del mission["_id"]
+    return Mission(**mission)
+
+@app.post("/api/missions", response_model=Mission)
+async def create_mission(mission: Mission, current_user: dict = Depends(manager_and_admin())):
+    """Créer une nouvelle mission - Manager et Admin"""
+    mission.id = str(uuid.uuid4())
+    mission.date_creation = datetime.now()
+    
+    mission_dict = mission.dict()
+    result = await db.missions.insert_one(mission_dict)
+    
+    return mission
+
+@app.put("/api/missions/{mission_id}", response_model=Mission)
+async def update_mission(mission_id: str, mission_data: Mission, current_user: dict = Depends(manager_and_admin())):
+    """Mettre à jour une mission - Manager et Admin"""
+    mission_dict = mission_data.dict(exclude={'id'})
+    
+    result = await db.missions.update_one(
+        {"$or": [{"id": mission_id}, {"_id": mission_id}]},
+        {"$set": mission_dict}
+    )
+    
+    if result.matched_count == 0:
+        try:
+            await db.missions.update_one(
+                {"_id": ObjectId(mission_id)},
+                {"$set": mission_dict}
+            )
+        except:
+            pass
+    
+    return await get_mission_by_id(mission_id, current_user)
+
+@app.delete("/api/missions/{mission_id}")
+async def supprimer_mission(mission_id: str, current_user: dict = Depends(manager_and_admin())):
+    """Supprimer une mission - Manager et Admin"""
+    mission = await db.missions.find_one({"$or": [{"id": mission_id}, {"_id": mission_id}]})
+    
+    if not mission:
+        try:
+            from bson import ObjectId
+            mission = await db.missions.find_one({"_id": ObjectId(mission_id)})
+        except:
+            pass
+    
+    if not mission:
+        raise HTTPException(status_code=404, detail="Mission non trouvée")
+    
+    # Supprimer la mission
+    if "_id" in mission and not mission.get("id"):
+        result = await db.missions.delete_one({"_id": mission["_id"]})
+    else:
+        result = await db.missions.delete_one({"id": mission["id"]})
+    
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Erreur lors de la suppression de la mission")
+    
+    return {"message": "Mission supprimée avec succès"}
+
 # Route de test pour l'API
 @app.get("/api/test")
 async def test_api():
