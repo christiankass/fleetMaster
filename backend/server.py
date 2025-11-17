@@ -427,6 +427,27 @@ class Opportunite(BaseModel):
     devis_ids: List[str] = []
     activites: List[Dict[str, Any]] = []  # Historique des activités
 
+class Mission(BaseModel):
+    id: Optional[str] = None
+    titre: str
+    province: str
+    pays: str
+    nombre_jours: int
+    installation: Optional[str] = None
+    equipement: Optional[str] = None
+    vehicule: Optional[str] = None
+    moto: Optional[str] = None
+    rapport_installation: Optional[str] = None
+    rapport_mission: Optional[str] = None
+    outil_installation: Optional[str] = None
+    autres: Optional[str] = None
+    date_creation: Optional[datetime] = None
+    date_debut: Optional[datetime] = None
+    date_fin: Optional[datetime] = None
+    statut: str = "planifiee"  # planifiee, en_cours, terminee, annulee
+    client_id: Optional[str] = None
+    client_nom: Optional[str] = None
+
 class LigneCommande(BaseModel):
     service_id: str
     nom_service: str
