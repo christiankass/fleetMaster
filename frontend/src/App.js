@@ -338,7 +338,7 @@ const AppContent = () => {
       setLoading(true);
       
       // Charger les données de base
-      const [clientsRes, servicesRes, facturesRes, statsRes, tauxRes, categoriesRes, usersRes, paiementsRes, devisRes, proformasRes, opportunitesRes, outilsRes, entrepotsRes] = await Promise.allSettled([
+      const [clientsRes, servicesRes, facturesRes, statsRes, tauxRes, categoriesRes, usersRes, paiementsRes, devisRes, proformasRes, missionsRes, opportunitesRes, outilsRes, entrepotsRes] = await Promise.allSettled([
         apiCall('GET', '/api/clients'),
         apiCall('GET', '/api/services'), 
         apiCall('GET', '/api/factures'),
@@ -349,6 +349,7 @@ const AppContent = () => {
         apiCall('GET', '/api/paiements'),
         apiCall('GET', '/api/devis'),
         apiCall('GET', '/api/proformas'),
+        apiCall('GET', '/api/missions'),
         apiCall('GET', '/api/opportunites'),
         apiCall('GET', '/api/outils'),
         apiCall('GET', '/api/entrepots')
@@ -363,6 +364,7 @@ const AppContent = () => {
       if (paiementsRes.status === 'fulfilled') setPaiements(paiementsRes.value.data || []);
       if (devisRes.status === 'fulfilled') setDevis(devisRes.value.data || []);
       if (proformasRes.status === 'fulfilled') setProformas(proformasRes.value.data || []);
+      if (missionsRes.status === 'fulfilled') setMissions(missionsRes.value.data || []);
       if (opportunitesRes.status === 'fulfilled') setOpportunites(opportunitesRes.value.data || []);
       if (outilsRes.status === 'fulfilled') setOutils(outilsRes.value.data || []);
       if (entrepotsRes.status === 'fulfilled') setEntrepots(entrepotsRes.value.data || []);
