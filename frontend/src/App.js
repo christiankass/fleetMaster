@@ -358,7 +358,7 @@ const AppContent = () => {
       setLoading(true);
       
       // Charger les données de base
-      const [clientsRes, servicesRes, facturesRes, statsRes, tauxRes, categoriesRes, usersRes, paiementsRes, devisRes, proformasRes, missionsRes, opportunitesRes, outilsRes] = await Promise.allSettled([
+      const [clientsRes, servicesRes, facturesRes, statsRes, tauxRes, categoriesRes, usersRes, paiementsRes, devisRes, proformasRes, missionsRes, opportunitesRes, outilsRes, equipementsRes] = await Promise.allSettled([
         apiCall('GET', '/api/clients'),
         apiCall('GET', '/api/services'), 
         apiCall('GET', '/api/factures'),
@@ -371,7 +371,8 @@ const AppContent = () => {
         apiCall('GET', '/api/proformas'),
         apiCall('GET', '/api/missions'),
         apiCall('GET', '/api/opportunites'),
-        apiCall('GET', '/api/outils')
+        apiCall('GET', '/api/outils'),
+        apiCall('GET', '/api/equipements')
       ]);
 
       if (clientsRes.status === 'fulfilled') setClients(clientsRes.value.data || []);
