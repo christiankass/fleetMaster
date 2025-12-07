@@ -665,29 +665,6 @@ const AppContent = () => {
   };
 
   // Fonctions CRUD Entrepôts
-  const saveEntrepot = async (e) => {
-    e.preventDefault();
-    try {
-      if (editingEntrepot) {
-        await apiCall('PUT', `/api/entrepots/${editingEntrepot.id}`, entrepotForm);
-      } else {
-        await apiCall('POST', '/api/entrepots', entrepotForm);
-      }
-
-      loadData();
-      setShowEntrepotModal(false);
-      setEntrepotForm({
-        nom: '', 
-        description: '', 
-        adresse: ''
-      });
-      setEditingEntrepot(null);
-      showNotification(editingEntrepot ? 'Entrepôt modifié avec succès' : 'Entrepôt créé avec succès');
-    } catch (error) {
-      console.error('Erreur sauvegarde entrepôt:', error);
-      showNotification('Erreur lors de la sauvegarde de l\'entrepôt', 'error');
-    }
-  };
   const saveCategory = async (e) => {
     e.preventDefault();
     try {
