@@ -1624,7 +1624,7 @@ const AppContent = () => {
               {Array.isArray(missions) && missions.length > 3 && (
                 <button
                   onClick={() => setActiveMenu('missions')}
-                  className="w-full bg-gray-600 dark:bg-gray-700 rounded-lg p-3 text-white font-medium hover:bg-gray-500 dark:hover:bg-gray-600 transition"
+                  className="w-full bg-white border border-gray-300 rounded-lg p-3 text-gray-800 font-medium hover:border-gray-400 hover:shadow-md transition"
                 >
                   Voir toutes les missions ({missions.length})
                 </button>
