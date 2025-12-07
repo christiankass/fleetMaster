@@ -1617,7 +1617,7 @@ const AppContent = () => {
                 </div>
               ))}
               {(!Array.isArray(missions) || missions.length === 0) && (
-                <div className="text-white text-center py-4 opacity-70">
+                <div className="text-gray-600 text-center py-4">
                   Aucune mission assignée
                 </div>
               )}
