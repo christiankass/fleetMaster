@@ -4074,6 +4074,103 @@ async def get_mes_outils_technicien(current_user: dict = Depends(get_current_use
 
 
 @app.post("/api/outils/{outil_id}/approvisionner")
+
+
+# EQUIPEMENTS Routes
+@app.get("/api/equipements", response_model=List[Equipement])
+async def get_equipements(current_user: dict = Depends(get_current_user)):
+    """Récupérer tous les équipements"""
+    try:
+        equipements = []
+        cursor = db.equipements.find().sort("date_creation", -1)
+        async for equip in cursor:
+            equip["id"] = str(equip["_id"]) if "_id" in equip else equip.get("id")
+            if "_id" in equip:
+                del equip["_id"]
+            equipements.append(Equipement(**equip))
+        return equipements
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération des équipements: {str(e)}")
+
+@app.get("/api/equipements/{equipement_id}", response_model=Equipement)
+async def get_equipement_by_id(equipement_id: str, current_user: dict = Depends(get_current_user)):
+    """Récupérer un équipement spécifique"""
+    equipement = await db.equipements.find_one({"$or": [{"id": equipement_id}, {"_id": equipement_id}]})
+    
+    if not equipement:
+        try:
+            from bson import ObjectId
+            equipement = await db.equipements.find_one({"_id": ObjectId(equipement_id)})
+        except:
+            pass
+    
+    if not equipement:
+        raise HTTPException(status_code=404, detail="Équipement non trouvé")
+    
+    equipement["id"] = str(equipement["_id"]) if "_id" in equipement else equipement.get("id")
+    if "_id" in equipement:
+        del equipement["_id"]
+    return Equipement(**equipement)
+
+@app.post("/api/equipements", response_model=Equipement)
+async def create_equipement(equipement: Equipement, current_user: dict = Depends(manager_and_admin())):
+    """Créer un nouvel équipement"""
+    equipement.id = str(uuid.uuid4())
+    equipement.date_creation = datetime.now()
+    equipement.date_modification = datetime.now()
+    
+    equipement_dict = equipement.dict()
+    result = await db.equipements.insert_one(equipement_dict)
+    
+    return equipement
+
+@app.put("/api/equipements/{equipement_id}", response_model=Equipement)
+async def update_equipement(equipement_id: str, equipement_data: Equipement, current_user: dict = Depends(manager_and_admin())):
+    """Mettre à jour un équipement"""
+    equipement_dict = equipement_data.dict(exclude={'id', 'date_creation'})
+    equipement_dict['date_modification'] = datetime.now()
+    
+    result = await db.equipements.update_one(
+        {"$or": [{"id": equipement_id}, {"_id": equipement_id}]},
+        {"$set": equipement_dict}
+    )
+    
+    if result.matched_count == 0:
+        try:
+            await db.equipements.update_one(
+                {"_id": ObjectId(equipement_id)},
+                {"$set": equipement_dict}
+            )
+        except:
+            pass
+    
+    return await get_equipement_by_id(equipement_id, current_user)
+
+@app.delete("/api/equipements/{equipement_id}")
+async def supprimer_equipement(equipement_id: str, current_user: dict = Depends(manager_and_admin())):
+    """Supprimer un équipement"""
+    equipement = await db.equipements.find_one({"$or": [{"id": equipement_id}, {"_id": equipement_id}]})
+    
+    if not equipement:
+        try:
+            from bson import ObjectId
+            equipement = await db.equipements.find_one({"_id": ObjectId(equipement_id)})
+        except:
+            pass
+    
+    if not equipement:
+        raise HTTPException(status_code=404, detail="Équipement non trouvé")
+    
+    if "_id" in equipement and not equipement.get("id"):
+        result = await db.equipements.delete_one({"_id": equipement["_id"]})
+    else:
+        result = await db.equipements.delete_one({"id": equipement["id"]})
+    
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Erreur lors de la suppression de l'équipement")
+    
+    return {"message": "Équipement supprimé avec succès"}
+
 async def approvisionner_outil(outil_id: str, approvisionnement: ApprovisionnementOutil, current_user: dict = Depends(manager_admin())):
     """Approvisionner un outil - Manager et Admin uniquement"""
     try:
