@@ -2757,6 +2757,7 @@ const AppContent = () => {
                             outil_installation: mission.outil_installation || '',
                             autres: mission.autres || '',
                             client_id: mission.client_id || '',
+                            technicien_id: mission.technicien_id || '',
                             statut: mission.statut
                           });
                           setEditingMission(mission);
