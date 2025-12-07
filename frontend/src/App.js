@@ -2271,7 +2271,7 @@ const AppContent = () => {
               closeAllModals();
               setShowDevisModal(true);
             }}
-            className="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition flex items-center gap-2"
+            className="bg-gray-700 dark:bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-700 transition flex items-center gap-2"
           >
             <span>📋</span> + Nouveau devis
           </button>
@@ -3185,7 +3185,7 @@ const AppContent = () => {
               closeAllModals();
               setShowOutilModal(true);
             }}
-            className="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition flex items-center gap-2"
+            className="bg-gray-700 dark:bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-700 transition flex items-center gap-2"
           >
             <span>🔧</span> {t('tools.newTool')}
           </button>
