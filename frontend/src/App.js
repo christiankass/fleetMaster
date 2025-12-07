@@ -3422,6 +3422,7 @@ const AppContent = () => {
           </div>
         </div>
       </div>
+    </div>
   );
 
   const renderUsersContent = () => (
