@@ -245,7 +245,7 @@ const UserManagement = () => {
                 </div>
                 <button
                     onClick={() => setShowModal(true)}
-                    className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-6 py-3 rounded-xl font-semibold hover:from-purple-600 hover:to-pink-600 transition-all duration-300 transform hover:scale-105 shadow-lg flex items-center space-x-2"
+                    className="bg-white border-2 border-gray-300 text-gray-800 px-6 py-3 rounded-xl font-semibold hover:border-gray-400 hover:shadow-md transition-all duration-300 flex items-center space-x-2"
                 >
                     <span>➕</span>
                     <span>Nouvel utilisateur</span>
