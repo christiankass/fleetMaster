@@ -217,7 +217,6 @@ const AppContent = () => {
     nom: '', 
     description: '', 
     reference: '', 
-    entrepot_id: '', 
     quantite_stock: 0, 
     prix_unitaire_usd: '',
     fournisseur: '', 
