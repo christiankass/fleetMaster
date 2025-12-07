@@ -5986,6 +5986,25 @@ const AppContent = () => {
                       ))}
                     </select>
                   </div>
+
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Technicien assigné *
+                    </label>
+                    <select
+                      value={missionForm.technicien_id}
+                      onChange={(e) => setMissionForm({...missionForm, technicien_id: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-green-500 focus:border-green-500 dark:bg-gray-700 dark:text-white"
+                      required
+                    >
+                      <option value="">Sélectionner un technicien</option>
+                      {users.filter(u => u.role === 'technicien').map(technicien => (
+                        <option key={technicien.id} value={technicien.id}>
+                          {technicien.nom} {technicien.prenom} - {technicien.email}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
               </div>
 
