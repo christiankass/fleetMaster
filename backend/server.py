@@ -447,6 +447,9 @@ class Mission(BaseModel):
     statut: str = "planifiee"  # planifiee, en_cours, terminee, annulee
     client_id: Optional[str] = None
     client_nom: Optional[str] = None
+    technicien_id: Optional[str] = None
+    technicien_nom: Optional[str] = None
+    technicien_email: Optional[str] = None
 
 class LigneCommande(BaseModel):
     service_id: str
