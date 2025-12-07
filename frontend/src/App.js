@@ -70,6 +70,8 @@ const AppContent = () => {
   const [selectedDevisDetails, setSelectedDevisDetails] = useState(null);
   const [showProformaDetailsModal, setShowProformaDetailsModal] = useState(false);
   const [selectedProformaDetails, setSelectedProformaDetails] = useState(null);
+  const [showMissionDetailsModal, setShowMissionDetailsModal] = useState(false);
+  const [selectedMissionDetails, setSelectedMissionDetails] = useState(null);
   const [showOpportuniteDetailsModal, setShowOpportuniteDetailsModal] = useState(false);
   const [selectedOpportuniteDetails, setSelectedOpportuniteDetails] = useState(null);
   const [showCategoriesListModal, setShowCategoriesListModal] = useState(false); // Modal pour voir et gérer les catégories
