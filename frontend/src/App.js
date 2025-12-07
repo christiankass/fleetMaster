@@ -1634,7 +1634,7 @@ const AppContent = () => {
 
           {/* Liste des outils du technicien */}
           <div className="mt-6">
-            <h4 className="text-lg font-semibold text-white mb-3">🔧 Mes outils assignés</h4>
+            <h4 className="text-lg font-semibold text-gray-800 mb-3">🔧 Mes outils assignés</h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {Array.isArray(mesOutils) && mesOutils.map((outil) => (
                 <div key={outil.id} className="bg-white border border-gray-300 rounded-lg p-4">
