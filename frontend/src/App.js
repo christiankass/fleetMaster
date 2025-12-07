@@ -1586,7 +1586,7 @@ const AppContent = () => {
 
           {/* Liste des missions du technicien */}
           <div className="mt-6">
-            <h4 className="text-lg font-semibold text-white mb-3">📋 Missions assignées</h4>
+            <h4 className="text-lg font-semibold text-gray-800 mb-3">📋 Missions assignées</h4>
             <div className="space-y-3">
               {Array.isArray(missions) && missions.slice(0, 3).map((mission) => (
                 <div key={mission.id} className="bg-white border border-gray-300 rounded-lg p-4 hover:border-gray-400 hover:shadow-md transition cursor-pointer"
