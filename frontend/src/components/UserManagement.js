@@ -287,11 +287,7 @@ const UserManagement = () => {
                                             {getRoleBadge(userItem.role)}
                                         </td>
                                         <td className="px-6 py-4 whitespace-nowrap">
-                                            <span className={`px-3 py-1 text-xs font-semibold rounded-full ${
-                                                userItem.is_active 
-                                                    ? 'bg-gradient-to-r from-green-500 to-emerald-500 text-white' 
-                                                    : 'bg-gradient-to-r from-red-500 to-pink-500 text-white'
-                                            }`}>
+                                            <span className="px-3 py-1 text-xs font-semibold rounded-full bg-white border border-gray-300 text-gray-800">
                                                 {userItem.is_active ? '✅ Actif' : '❌ Inactif'}
                                             </span>
                                         </td>
