@@ -1552,6 +1552,34 @@ const AppContent = () => {
         </div>
       </div>
 
+      {/* Stats Missions pour les Techniciens */}
+      {user && user.role === 'technicien' && (
+        <div className="bg-gradient-to-r from-green-500 to-teal-500 rounded-lg shadow-lg p-6">
+          <h3 className="text-xl font-bold text-white mb-4 flex items-center">
+            <span className="mr-2">🎯</span>
+            Mes Missions
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white bg-opacity-20 backdrop-blur-sm rounded-lg p-4">
+              <div className="text-white text-sm font-medium opacity-90">Total</div>
+              <div className="text-white text-3xl font-bold mt-1">{missionStats.total}</div>
+            </div>
+            <div className="bg-white bg-opacity-20 backdrop-blur-sm rounded-lg p-4">
+              <div className="text-white text-sm font-medium opacity-90">📅 Planifiées</div>
+              <div className="text-white text-3xl font-bold mt-1">{missionStats.planifiees}</div>
+            </div>
+            <div className="bg-white bg-opacity-20 backdrop-blur-sm rounded-lg p-4">
+              <div className="text-white text-sm font-medium opacity-90">🔄 En cours</div>
+              <div className="text-white text-3xl font-bold mt-1">{missionStats.en_cours}</div>
+            </div>
+            <div className="bg-white bg-opacity-20 backdrop-blur-sm rounded-lg p-4">
+              <div className="text-white text-sm font-medium opacity-90">✅ Terminées</div>
+              <div className="text-white text-3xl font-bold mt-1">{missionStats.terminees}</div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Taux de change */}
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4 lg:p-6">
         <div className="flex justify-between items-center">
