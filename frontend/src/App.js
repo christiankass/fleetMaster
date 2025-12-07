@@ -5855,6 +5855,14 @@ const AppContent = () => {
                   }
                 }
 
+                if (missionForm.technicien_id) {
+                  const technicien = users.find(u => u.id === missionForm.technicien_id);
+                  if (technicien) {
+                    missionData.technicien_nom = technicien.nom + ' ' + (technicien.prenom || '');
+                    missionData.technicien_email = technicien.email;
+                  }
+                }
+
                 if (editingMission) {
                   await apiCall('PUT', `/api/missions/${editingMission.id}`, missionData);
                   showNotification('Mission modifiée avec succès', 'success');
