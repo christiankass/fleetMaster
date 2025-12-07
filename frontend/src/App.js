@@ -196,6 +196,7 @@ const AppContent = () => {
     outil_installation: '',
     autres: '',
     client_id: '',
+    technicien_id: '',
     statut: 'planifiee'
   });
   const [opportuniteForm, setOpportuniteForm] = useState({ 
