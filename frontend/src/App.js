@@ -82,7 +82,6 @@ const AppContent = () => {
   const [showMissionModal, setShowMissionModal] = useState(false);
   const [showOpportuniteModal, setShowOpportuniteModal] = useState(false);
   const [showOutilModal, setShowOutilModal] = useState(false);
-  const [showEntrepotModal, setShowEntrepotModal] = useState(false);
   const [showRapportModal, setShowRapportModal] = useState(false);
   
   // États pour les rapports
