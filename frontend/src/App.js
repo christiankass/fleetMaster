@@ -226,6 +226,25 @@ const AppContent = () => {
     localisation: '', 
     numero_serie: ''
   });
+  const [equipementForm, setEquipementForm] = useState({
+    nom: '',
+    description: '',
+    type_equipement: '',
+    marque: '',
+    modele: '',
+    numero_serie: '',
+    puissance: '',
+    capacite: '',
+    tension: '',
+    annee_fabrication: '',
+    date_installation: '',
+    localisation: '',
+    etat: 'neuf',
+    fournisseur: '',
+    prix_achat_usd: '',
+    garantie_mois: '',
+    notes: ''
+  });
   const [rapportForm, setRapportForm] = useState({
     type_rapport: 'clients',
     date_debut: '',
