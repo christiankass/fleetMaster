@@ -562,6 +562,8 @@ class Outil(BaseModel):
     etat: str = "neuf"  # neuf, bon, use, defaillant
     localisation: Optional[str] = None
     numero_serie: Optional[str] = None
+    technicien_id: Optional[str] = None
+    technicien_nom: Optional[str] = None
     date_creation: Optional[datetime] = None
     date_modification: Optional[datetime] = None
 
