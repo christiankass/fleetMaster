@@ -5937,7 +5937,7 @@ const AppContent = () => {
           <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-6">
               <div className="flex items-center space-x-3">
-                <div className="h-10 w-10 bg-gradient-to-r from-gray-600 to-gray-700 rounded-lg flex items-center justify-center">
+                <div className="h-10 w-10 bg-white border-2 border-gray-300 rounded-lg flex items-center justify-center">
                   <span className="text-white text-lg">🎯</span>
                 </div>
                 <div>
@@ -6319,7 +6319,7 @@ const AppContent = () => {
           <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-6">
               <div className="flex items-center space-x-3">
-                <div className="h-10 w-10 bg-gradient-to-r from-gray-600 to-gray-700 rounded-lg flex items-center justify-center">
+                <div className="h-10 w-10 bg-white border-2 border-gray-300 rounded-lg flex items-center justify-center">
                   <span className="text-white text-lg">🎯</span>
                 </div>
                 <div>
