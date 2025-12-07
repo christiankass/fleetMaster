@@ -241,7 +241,6 @@ const AppContent = () => {
   const [editingFacture, setEditingFacture] = useState(null);
   const [editingMission, setEditingMission] = useState(null);
   const [editingOutil, setEditingOutil] = useState(null);
-  const [editingEntrepot, setEditingEntrepot] = useState(null);
 
   // Additional data states
   const [paiements, setPaiements] = useState([]);
