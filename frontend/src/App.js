@@ -1566,19 +1566,19 @@ const AppContent = () => {
             Mes Missions
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white bg-opacity-20 backdrop-blur-sm rounded-lg p-4">
+            <div className="bg-gray-600 dark:bg-gray-700 rounded-lg p-4">
               <div className="text-white text-sm font-medium opacity-90">Total</div>
               <div className="text-white text-3xl font-bold mt-1">{missionStats.total}</div>
             </div>
-            <div className="bg-white bg-opacity-20 backdrop-blur-sm rounded-lg p-4">
+            <div className="bg-gray-600 dark:bg-gray-700 rounded-lg p-4">
               <div className="text-white text-sm font-medium opacity-90">📅 Planifiées</div>
               <div className="text-white text-3xl font-bold mt-1">{missionStats.planifiees}</div>
             </div>
-            <div className="bg-white bg-opacity-20 backdrop-blur-sm rounded-lg p-4">
+            <div className="bg-gray-600 dark:bg-gray-700 rounded-lg p-4">
               <div className="text-white text-sm font-medium opacity-90">🔄 En cours</div>
               <div className="text-white text-3xl font-bold mt-1">{missionStats.en_cours}</div>
             </div>
-            <div className="bg-white bg-opacity-20 backdrop-blur-sm rounded-lg p-4">
+            <div className="bg-gray-600 dark:bg-gray-700 rounded-lg p-4">
               <div className="text-white text-sm font-medium opacity-90">✅ Terminées</div>
               <div className="text-white text-3xl font-bold mt-1">{missionStats.terminees}</div>
             </div>
