@@ -274,7 +274,7 @@ const UserManagement = () => {
                                     <tr key={userItem.id} className="hover:bg-gradient-to-r hover:from-purple-50 hover:to-pink-50 dark:hover:from-purple-900 dark:hover:to-pink-900 transition-all duration-300">
                                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-white">
                                             <div className="flex items-center space-x-3">
-                                                <div className={`h-10 w-10 rounded-full flex items-center justify-center ${getRoleAvatarBg(userItem.role)} text-white font-bold`}>
+                                                <div className={`h-10 w-10 rounded-full flex items-center justify-center ${getRoleAvatarBg(userItem.role)} text-gray-700 font-bold`}>
                                                     {getRoleEmoji(userItem.role)}
                                                 </div>
                                                 <span>{userItem.prenom} {userItem.nom}</span>
