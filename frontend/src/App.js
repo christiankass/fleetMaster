@@ -3212,7 +3212,6 @@ const AppContent = () => {
                             nom: outil.nom || '',
                             description: outil.description || '',
                             reference: outil.reference || '',
-                            entrepot_id: outil.entrepot_id || '',
                             quantite_stock: outil.quantite_stock || 0,
                             prix_unitaire_usd: outil.prix_unitaire_usd || '',
                             fournisseur: outil.fournisseur || '',
