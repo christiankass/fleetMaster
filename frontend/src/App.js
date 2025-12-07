@@ -376,6 +376,16 @@ const AppContent = () => {
         const taux = tauxRes.value.data;
         setTauxChange({ taux_change_actuel: taux.taux || taux.taux_change_actuel || 2800 });
       }
+
+      // Charger les stats missions pour les techniciens
+      if (user && user.role === 'technicien') {
+        try {
+          const missionStatsRes = await apiCall('GET', '/api/missions/stats/technicien');
+          setMissionStats(missionStatsRes.data || missionStatsRes || { total: 0, planifiees: 0, en_cours: 0, terminees: 0 });
+        } catch (error) {
+          console.error('Erreur chargement stats missions:', error);
+        }
+      }
     } catch (error) {
       console.error('Erreur chargement données:', error);
       showNotification(t('msg.dataLoadingError'), 'error');
