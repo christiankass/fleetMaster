@@ -1637,7 +1637,7 @@ const AppContent = () => {
             <h4 className="text-lg font-semibold text-white mb-3">🔧 Mes outils assignés</h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {Array.isArray(mesOutils) && mesOutils.map((outil) => (
-                <div key={outil.id} className="bg-white bg-opacity-20 backdrop-blur-sm rounded-lg p-4">
+                <div key={outil.id} className="bg-gray-600 dark:bg-gray-700 rounded-lg p-4">
                   <div className="flex justify-between items-start">
                     <div>
                       <h5 className="text-white font-semibold text-sm">{outil.nom}</h5>
