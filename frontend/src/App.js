@@ -226,11 +226,6 @@ const AppContent = () => {
     localisation: '', 
     numero_serie: ''
   });
-  const [entrepotForm, setEntrepotForm] = useState({
-    nom: '', 
-    description: '', 
-    adresse: ''
-  });
   const [rapportForm, setRapportForm] = useState({
     type_rapport: 'clients',
     date_debut: '',
