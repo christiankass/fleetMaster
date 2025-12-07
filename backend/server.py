@@ -6217,6 +6217,29 @@ async def supprimer_mission(mission_id: str, current_user: dict = Depends(manage
     
     return {"message": "Mission supprimée avec succès"}
 
+
+@app.get("/api/missions/stats/technicien")
+async def get_missions_stats_technicien(current_user: dict = Depends(get_current_user)):
+    """Obtenir les statistiques de missions pour un technicien"""
+    try:
+        user_id = current_user.get('id')
+        
+        # Compter les missions par statut pour ce technicien
+        total_missions = await db.missions.count_documents({"technicien_id": user_id})
+        missions_planifiees = await db.missions.count_documents({"technicien_id": user_id, "statut": "planifiee"})
+        missions_en_cours = await db.missions.count_documents({"technicien_id": user_id, "statut": "en_cours"})
+        missions_terminees = await db.missions.count_documents({"technicien_id": user_id, "statut": "terminee"})
+        
+        return {
+            "total": total_missions,
+            "planifiees": missions_planifiees,
+            "en_cours": missions_en_cours,
+            "terminees": missions_terminees
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération des statistiques: {str(e)}")
+
+
 # Route de test pour l'API
 @app.get("/api/test")
 async def test_api():
