@@ -1589,7 +1589,7 @@ const AppContent = () => {
             <h4 className="text-lg font-semibold text-white mb-3">📋 Missions assignées</h4>
             <div className="space-y-3">
               {Array.isArray(missions) && missions.slice(0, 3).map((mission) => (
-                <div key={mission.id} className="bg-white bg-opacity-20 backdrop-blur-sm rounded-lg p-4 hover:bg-opacity-30 transition cursor-pointer"
+                <div key={mission.id} className="bg-gray-600 dark:bg-gray-700 rounded-lg p-4 hover:bg-gray-500 dark:hover:bg-gray-600 transition cursor-pointer"
                   onClick={() => {
                     setSelectedMissionDetails(mission);
                     setShowMissionDetailsModal(true);
