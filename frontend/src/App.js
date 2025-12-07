@@ -1583,6 +1583,91 @@ const AppContent = () => {
               <div className="text-white text-3xl font-bold mt-1">{missionStats.terminees}</div>
             </div>
           </div>
+
+          {/* Liste des missions du technicien */}
+          <div className="mt-6">
+            <h4 className="text-lg font-semibold text-white mb-3">📋 Missions assignées</h4>
+            <div className="space-y-3">
+              {Array.isArray(missions) && missions.slice(0, 3).map((mission) => (
+                <div key={mission.id} className="bg-white bg-opacity-20 backdrop-blur-sm rounded-lg p-4 hover:bg-opacity-30 transition cursor-pointer"
+                  onClick={() => {
+                    setSelectedMissionDetails(mission);
+                    setShowMissionDetailsModal(true);
+                  }}>
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <h5 className="text-white font-semibold">{mission.titre}</h5>
+                      <p className="text-white text-sm opacity-80 mt-1">
+                        📍 {mission.pays}, {mission.province}
+                      </p>
+                      <p className="text-white text-xs opacity-70 mt-1">
+                        ⏱️ {mission.nombre_jours} jour(s)
+                      </p>
+                    </div>
+                    <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                      mission.statut === 'terminee' ? 'bg-green-500 text-white' :
+                      mission.statut === 'en_cours' ? 'bg-blue-500 text-white' :
+                      'bg-yellow-500 text-white'
+                    }`}>
+                      {mission.statut === 'terminee' ? '✅' :
+                       mission.statut === 'en_cours' ? '🔄' :
+                       '📅'}
+                    </span>
+                  </div>
+                </div>
+              ))}
+              {(!Array.isArray(missions) || missions.length === 0) && (
+                <div className="text-white text-center py-4 opacity-70">
+                  Aucune mission assignée
+                </div>
+              )}
+              {Array.isArray(missions) && missions.length > 3 && (
+                <button
+                  onClick={() => setActiveMenu('missions')}
+                  className="w-full bg-white bg-opacity-20 backdrop-blur-sm rounded-lg p-3 text-white font-medium hover:bg-opacity-30 transition"
+                >
+                  Voir toutes les missions ({missions.length})
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Liste des outils du technicien */}
+          <div className="mt-6">
+            <h4 className="text-lg font-semibold text-white mb-3">🔧 Mes outils assignés</h4>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {Array.isArray(mesOutils) && mesOutils.map((outil) => (
+                <div key={outil.id} className="bg-white bg-opacity-20 backdrop-blur-sm rounded-lg p-4">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <h5 className="text-white font-semibold text-sm">{outil.nom}</h5>
+                      {outil.reference && (
+                        <p className="text-white text-xs opacity-70 mt-1">
+                          Réf: {outil.reference}
+                        </p>
+                      )}
+                      <p className="text-white text-xs opacity-70 mt-1">
+                        Qté: {outil.quantite_disponible || outil.quantite_stock}
+                      </p>
+                    </div>
+                    <span className={`px-2 py-1 rounded text-xs font-medium ${
+                      outil.etat === 'neuf' ? 'bg-green-500 text-white' :
+                      outil.etat === 'bon' ? 'bg-blue-500 text-white' :
+                      outil.etat === 'use' ? 'bg-yellow-500 text-white' :
+                      'bg-red-500 text-white'
+                    }`}>
+                      {outil.etat}
+                    </span>
+                  </div>
+                </div>
+              ))}
+              {(!Array.isArray(mesOutils) || mesOutils.length === 0) && (
+                <div className="text-white text-center py-4 opacity-70 col-span-2">
+                  Aucun outil assigné
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       )}
 
