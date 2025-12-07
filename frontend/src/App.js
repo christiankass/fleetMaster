@@ -1697,7 +1697,7 @@ const AppContent = () => {
             resetClientForm();
             setShowClientModal(true);
           }}
-          className="bg-purple-500 text-white px-4 py-2 rounded-lg hover:bg-purple-600 transition flex items-center gap-2"
+          className="bg-gray-700 dark:bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-700 transition flex items-center gap-2"
         >
           <span>👥</span> {t('clients.add')}
         </button>
@@ -1975,7 +1975,7 @@ const AppContent = () => {
               }
               setShowCategoriesListModal(true);
             }}
-            className="bg-purple-500 text-white px-4 py-2 rounded-lg hover:bg-purple-600 transition flex items-center gap-2"
+            className="bg-gray-700 dark:bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-700 transition flex items-center gap-2"
           >
             <span>📋</span> {t('products.viewAllCategories')}
           </button>
@@ -2262,7 +2262,7 @@ const AppContent = () => {
               closeAllModals();
               setShowFactureModal(true);
             }}
-            className="bg-purple-500 text-white px-4 py-2 rounded-lg hover:bg-purple-600 transition flex items-center gap-2"
+            className="bg-gray-700 dark:bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-700 transition flex items-center gap-2"
           >
             <span>📄</span> + Nouvelle facture
           </button>
@@ -3176,7 +3176,7 @@ const AppContent = () => {
               closeAllModals();
               setShowEntrepotModal(true);
             }}
-            className="bg-purple-500 text-white px-4 py-2 rounded-lg hover:bg-purple-600 transition flex items-center gap-2"
+            className="bg-gray-700 dark:bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-700 transition flex items-center gap-2"
           >
             <span>🏭</span> {t('tools.newWarehouse')}
           </button>
