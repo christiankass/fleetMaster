@@ -581,7 +581,7 @@ class OutilCreate(BaseModel):
     numero_serie: Optional[str] = None
 
 class AffectationOutil(BaseModel):
-
+    pass
 
 class Equipement(BaseModel):
     id: Optional[str] = None
