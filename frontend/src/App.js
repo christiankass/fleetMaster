@@ -50,6 +50,7 @@ const AppContent = () => {
   const [categories, setCategories] = useState([]);
   const [users, setUsers] = useState([]);
   const [stats, setStats] = useState({});
+  const [missionStats, setMissionStats] = useState({ total: 0, planifiees: 0, en_cours: 0, terminees: 0 });
   const [tauxChange, setTauxChange] = useState({ taux_change_actuel: 2800 });
   const [loading, setLoading] = useState(false);
   const [notification, setNotification] = useState(null);
