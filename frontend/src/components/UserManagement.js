@@ -434,7 +434,7 @@ const UserManagement = () => {
                                 </button>
                                 <button
                                     type="submit"
-                                    className="px-4 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600"
+                                    className="px-4 py-2 bg-white border-2 border-gray-300 text-gray-800 rounded-lg hover:border-gray-400 hover:shadow-md"
                                 >
                                     {editingUser ? 'Modifier' : 'Créer'}
                                 </button>
