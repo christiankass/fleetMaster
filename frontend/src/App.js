@@ -6312,6 +6312,172 @@ const AppContent = () => {
       )}
 
 
+
+      {/* Mission Details Modal */}
+      {showMissionDetailsModal && selectedMissionDetails && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center mb-6">
+              <div className="flex items-center space-x-3">
+                <div className="h-10 w-10 bg-gradient-to-r from-green-500 to-teal-500 rounded-lg flex items-center justify-center">
+                  <span className="text-white text-lg">🎯</span>
+                </div>
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                    Détails de la Mission
+                  </h2>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    {selectedMissionDetails.numero || selectedMissionDetails.titre}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => {
+                  setShowMissionDetailsModal(false);
+                  setSelectedMissionDetails(null);
+                }}
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 text-2xl"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="space-y-6">
+              {/* Informations générales */}
+              <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3 flex items-center">
+                  <span className="mr-2">📝</span>
+                  Informations générales
+                </h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">Titre</p>
+                    <p className="text-gray-900 dark:text-white font-medium">{selectedMissionDetails.titre}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">Statut</p>
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                      selectedMissionDetails.statut === 'terminee' ? 'bg-green-100 text-green-800' :
+                      selectedMissionDetails.statut === 'en_cours' ? 'bg-blue-100 text-blue-800' :
+                      selectedMissionDetails.statut === 'annulee' ? 'bg-red-100 text-red-800' :
+                      'bg-yellow-100 text-yellow-800'
+                    }`}>
+                      {selectedMissionDetails.statut === 'terminee' ? '✅ Terminée' :
+                       selectedMissionDetails.statut === 'en_cours' ? '🔄 En cours' :
+                       selectedMissionDetails.statut === 'annulee' ? '❌ Annulée' :
+                       '📅 Planifiée'}
+                    </span>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">Pays</p>
+                    <p className="text-gray-900 dark:text-white font-medium">{selectedMissionDetails.pays}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">Province</p>
+                    <p className="text-gray-900 dark:text-white font-medium">{selectedMissionDetails.province}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">Durée</p>
+                    <p className="text-gray-900 dark:text-white font-medium">{selectedMissionDetails.nombre_jours} jour(s)</p>
+                  </div>
+                  {selectedMissionDetails.client_nom && (
+                    <div>
+                      <p className="text-sm text-gray-500 dark:text-gray-400">Client</p>
+                      <p className="text-gray-900 dark:text-white font-medium">{selectedMissionDetails.client_nom}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Ressources & Équipements */}
+              {(selectedMissionDetails.installation || selectedMissionDetails.equipement || selectedMissionDetails.vehicule || selectedMissionDetails.moto || selectedMissionDetails.outil_installation) && (
+                <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3 flex items-center">
+                    <span className="mr-2">🚗</span>
+                    Ressources & Équipements
+                  </h3>
+                  <div className="grid grid-cols-2 gap-4">
+                    {selectedMissionDetails.installation && (
+                      <div>
+                        <p className="text-sm text-gray-500 dark:text-gray-400">Installation</p>
+                        <p className="text-gray-900 dark:text-white">{selectedMissionDetails.installation}</p>
+                      </div>
+                    )}
+                    {selectedMissionDetails.equipement && (
+                      <div>
+                        <p className="text-sm text-gray-500 dark:text-gray-400">Équipement</p>
+                        <p className="text-gray-900 dark:text-white">{selectedMissionDetails.equipement}</p>
+                      </div>
+                    )}
+                    {selectedMissionDetails.vehicule && (
+                      <div>
+                        <p className="text-sm text-gray-500 dark:text-gray-400">Véhicule</p>
+                        <p className="text-gray-900 dark:text-white">{selectedMissionDetails.vehicule}</p>
+                      </div>
+                    )}
+                    {selectedMissionDetails.moto && (
+                      <div>
+                        <p className="text-sm text-gray-500 dark:text-gray-400">Moto</p>
+                        <p className="text-gray-900 dark:text-white">{selectedMissionDetails.moto}</p>
+                      </div>
+                    )}
+                    {selectedMissionDetails.outil_installation && (
+                      <div className="col-span-2">
+                        <p className="text-sm text-gray-500 dark:text-gray-400">Outil d'installation</p>
+                        <p className="text-gray-900 dark:text-white">{selectedMissionDetails.outil_installation}</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Rapports */}
+              {(selectedMissionDetails.rapport_installation || selectedMissionDetails.rapport_mission || selectedMissionDetails.autres) && (
+                <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3 flex items-center">
+                    <span className="mr-2">📄</span>
+                    Rapports & Notes
+                  </h3>
+                  <div className="space-y-3">
+                    {selectedMissionDetails.rapport_installation && (
+                      <div>
+                        <p className="text-sm text-gray-500 dark:text-gray-400 font-medium mb-1">Rapport d'installation</p>
+                        <p className="text-gray-900 dark:text-white whitespace-pre-wrap">{selectedMissionDetails.rapport_installation}</p>
+                      </div>
+                    )}
+                    {selectedMissionDetails.rapport_mission && (
+                      <div>
+                        <p className="text-sm text-gray-500 dark:text-gray-400 font-medium mb-1">Rapport de mission</p>
+                        <p className="text-gray-900 dark:text-white whitespace-pre-wrap">{selectedMissionDetails.rapport_mission}</p>
+                      </div>
+                    )}
+                    {selectedMissionDetails.autres && (
+                      <div>
+                        <p className="text-sm text-gray-500 dark:text-gray-400 font-medium mb-1">Autres informations</p>
+                        <p className="text-gray-900 dark:text-white whitespace-pre-wrap">{selectedMissionDetails.autres}</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end mt-6">
+              <button
+                onClick={() => {
+                  setShowMissionDetailsModal(false);
+                  setSelectedMissionDetails(null);
+                }}
+                className="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-white rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition"
+              >
+                Fermer
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+
       {/* Paiement Modal */}
       {showPaiementModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
