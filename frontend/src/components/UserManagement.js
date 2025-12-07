@@ -177,15 +177,6 @@ const UserManagement = () => {
     };
 
     const getRoleBadge = (role) => {
-        const styles = {
-            admin: 'bg-gradient-to-r from-red-500 to-pink-500 text-white',
-            manager: 'bg-gradient-to-r from-blue-500 to-cyan-500 text-white',
-            comptable: 'bg-gradient-to-r from-green-500 to-emerald-500 text-white',
-            utilisateur: 'bg-gradient-to-r from-gray-500 to-slate-500 text-white',
-            technicien: 'bg-gradient-to-r from-orange-500 to-yellow-500 text-white',
-            support: 'bg-gradient-to-r from-purple-500 to-indigo-500 text-white'
-        };
-        
         const labels = {
             admin: '👑 Admin',
             manager: '👔 Manager',
@@ -196,7 +187,7 @@ const UserManagement = () => {
         };
 
         return (
-            <span className={`px-3 py-1 text-xs font-semibold rounded-full ${styles[role] || styles.utilisateur}`}>
+            <span className="px-3 py-1 text-xs font-semibold rounded-full bg-white border border-gray-300 text-gray-800">
                 {labels[role] || labels.utilisateur}
             </span>
         );
