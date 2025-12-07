@@ -1640,13 +1640,13 @@ const AppContent = () => {
                 <div key={outil.id} className="bg-white border border-gray-300 rounded-lg p-4">
                   <div className="flex justify-between items-start">
                     <div>
-                      <h5 className="text-white font-semibold text-sm">{outil.nom}</h5>
+                      <h5 className="text-gray-800 font-semibold text-sm">{outil.nom}</h5>
                       {outil.reference && (
-                        <p className="text-white text-xs opacity-70 mt-1">
+                        <p className="text-gray-600 text-xs mt-1">
                           Réf: {outil.reference}
                         </p>
                       )}
-                      <p className="text-white text-xs opacity-70 mt-1">
+                      <p className="text-gray-600 text-xs mt-1">
                         Qté: {outil.quantite_disponible || outil.quantite_stock}
                       </p>
                     </div>
