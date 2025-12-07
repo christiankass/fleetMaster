@@ -1991,7 +1991,7 @@ const AppContent = () => {
               }
               setShowServiceModal(true);
             }}
-            className="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition flex items-center gap-2"
+            className="bg-gray-700 dark:bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-700 transition flex items-center gap-2"
           >
             <span>⚙️</span> {t('products.newService')}
           </button>
@@ -2280,7 +2280,7 @@ const AppContent = () => {
               closeAllModals();
               setShowProformaModal(true);
             }}
-            className="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition flex items-center gap-2"
+            className="bg-gray-700 dark:bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-700 transition flex items-center gap-2"
           >
             <span>📑</span> + Nouveau proforma
           </button>
@@ -2778,7 +2778,7 @@ const AppContent = () => {
             closeAllModals();
             setShowMissionModal(true);
           }}
-          className="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition flex items-center gap-2"
+          className="bg-gray-700 dark:bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-700 transition flex items-center gap-2"
         >
           <span>🎯</span> + Nouvelle mission
         </button>
@@ -2932,7 +2932,7 @@ const AppContent = () => {
             closeAllModals();
             setShowPaiementModal(true);
           }}
-          className="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition flex items-center gap-2"
+          className="bg-gray-700 dark:bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-700 transition flex items-center gap-2"
         >
           <span>💳</span> {t('payments.newPayment')}
         </button>
@@ -3056,7 +3056,7 @@ const AppContent = () => {
             closeAllModals();
             setShowOpportuniteModal(true);
           }}
-          className="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition flex items-center gap-2"
+          className="bg-gray-700 dark:bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-700 transition flex items-center gap-2"
         >
           <span>🎯</span> {t('sales.newOpportunity')}
         </button>
