@@ -5785,6 +5785,360 @@ const AppContent = () => {
       )}
 
 
+
+      {/* Mission Modal */}
+      {showMissionModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center mb-6">
+              <div className="flex items-center space-x-3">
+                <div className="h-10 w-10 bg-gradient-to-r from-green-500 to-teal-500 rounded-lg flex items-center justify-center">
+                  <span className="text-white text-lg">🎯</span>
+                </div>
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                    {editingMission ? 'Modifier la Mission' : 'Nouvelle Mission'}
+                  </h2>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    Gérer les informations de la mission
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => {
+                  setShowMissionModal(false);
+                  setEditingMission(null);
+                  setMissionForm({
+                    titre: '',
+                    province: '',
+                    pays: '',
+                    nombre_jours: 1,
+                    installation: '',
+                    equipement: '',
+                    vehicule: '',
+                    moto: '',
+                    rapport_installation: '',
+                    rapport_mission: '',
+                    outil_installation: '',
+                    autres: '',
+                    client_id: '',
+                    statut: 'planifiee'
+                  });
+                }}
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 text-2xl"
+              >
+                ×
+              </button>
+            </div>
+
+            <form onSubmit={async (e) => {
+              e.preventDefault();
+              try {
+                const missionData = { ...missionForm };
+                
+                if (missionForm.client_id) {
+                  const client = clients.find(c => c.id === missionForm.client_id);
+                  if (client) {
+                    missionData.client_nom = client.nom + ' ' + (client.prenom || '');
+                  }
+                }
+
+                if (editingMission) {
+                  await apiCall('PUT', `/api/missions/${editingMission.id}`, missionData);
+                  showNotification('Mission modifiée avec succès', 'success');
+                } else {
+                  await apiCall('POST', '/api/missions', missionData);
+                  showNotification('Mission créée avec succès', 'success');
+                }
+                
+                const missionsRes = await apiCall('GET', '/api/missions');
+                setMissions(missionsRes.data || missionsRes || []);
+                
+                setShowMissionModal(false);
+                setEditingMission(null);
+                setMissionForm({
+                  titre: '',
+                  province: '',
+                  pays: '',
+                  nombre_jours: 1,
+                  installation: '',
+                  equipement: '',
+                  vehicule: '',
+                  moto: '',
+                  rapport_installation: '',
+                  rapport_mission: '',
+                  outil_installation: '',
+                  autres: '',
+                  client_id: '',
+                  statut: 'planifiee'
+                });
+              } catch (error) {
+                console.error('Erreur mission:', error);
+                showNotification('Erreur lors de l\'enregistrement', 'error');
+              }
+            }} className="space-y-6">
+              
+              {/* Section Informations générales */}
+              <div className="border-b border-gray-200 dark:border-gray-700 pb-6">
+                <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4 flex items-center">
+                  <span className="mr-2">📝</span>
+                  Informations générales
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="md:col-span-2 space-y-2">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Titre de la mission *
+                    </label>
+                    <input
+                      type="text"
+                      value={missionForm.titre}
+                      onChange={(e) => setMissionForm({...missionForm, titre: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-green-500 focus:border-green-500 dark:bg-gray-700 dark:text-white"
+                      required
+                      placeholder="Ex: Installation système électrique"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Pays *
+                    </label>
+                    <input
+                      type="text"
+                      value={missionForm.pays}
+                      onChange={(e) => setMissionForm({...missionForm, pays: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-green-500 focus:border-green-500 dark:bg-gray-700 dark:text-white"
+                      required
+                      placeholder="Ex: RDC"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Province *
+                    </label>
+                    <input
+                      type="text"
+                      value={missionForm.province}
+                      onChange={(e) => setMissionForm({...missionForm, province: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-green-500 focus:border-green-500 dark:bg-gray-700 dark:text-white"
+                      required
+                      placeholder="Ex: Kinshasa"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Nombre de jours *
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      value={missionForm.nombre_jours}
+                      onChange={(e) => setMissionForm({...missionForm, nombre_jours: parseInt(e.target.value)})}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-green-500 focus:border-green-500 dark:bg-gray-700 dark:text-white"
+                      required
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Statut
+                    </label>
+                    <select
+                      value={missionForm.statut}
+                      onChange={(e) => setMissionForm({...missionForm, statut: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-green-500 focus:border-green-500 dark:bg-gray-700 dark:text-white"
+                    >
+                      <option value="planifiee">📅 Planifiée</option>
+                      <option value="en_cours">🔄 En cours</option>
+                      <option value="terminee">✅ Terminée</option>
+                      <option value="annulee">❌ Annulée</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Client (optionnel)
+                    </label>
+                    <select
+                      value={missionForm.client_id}
+                      onChange={(e) => setMissionForm({...missionForm, client_id: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-green-500 focus:border-green-500 dark:bg-gray-700 dark:text-white"
+                    >
+                      <option value="">Aucun client</option>
+                      {clients.map(client => (
+                        <option key={client.id} value={client.id}>
+                          {client.nom} {client.prenom}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* Section Ressources */}
+              <div className="border-b border-gray-200 dark:border-gray-700 pb-6">
+                <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4 flex items-center">
+                  <span className="mr-2">🚗</span>
+                  Ressources & Équipements
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Installation
+                    </label>
+                    <input
+                      type="text"
+                      value={missionForm.installation}
+                      onChange={(e) => setMissionForm({...missionForm, installation: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-green-500 focus:border-green-500 dark:bg-gray-700 dark:text-white"
+                      placeholder="Type d'installation"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Équipement
+                    </label>
+                    <input
+                      type="text"
+                      value={missionForm.equipement}
+                      onChange={(e) => setMissionForm({...missionForm, equipement: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-green-500 focus:border-green-500 dark:bg-gray-700 dark:text-white"
+                      placeholder="Équipements utilisés"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Véhicule
+                    </label>
+                    <input
+                      type="text"
+                      value={missionForm.vehicule}
+                      onChange={(e) => setMissionForm({...missionForm, vehicule: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-green-500 focus:border-green-500 dark:bg-gray-700 dark:text-white"
+                      placeholder="Véhicule assigné"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Moto
+                    </label>
+                    <input
+                      type="text"
+                      value={missionForm.moto}
+                      onChange={(e) => setMissionForm({...missionForm, moto: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-green-500 focus:border-green-500 dark:bg-gray-700 dark:text-white"
+                      placeholder="Moto assignée"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Outil d'installation
+                    </label>
+                    <input
+                      type="text"
+                      value={missionForm.outil_installation}
+                      onChange={(e) => setMissionForm({...missionForm, outil_installation: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-green-500 focus:border-green-500 dark:bg-gray-700 dark:text-white"
+                      placeholder="Outils nécessaires"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Section Rapports */}
+              <div className="pb-6">
+                <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4 flex items-center">
+                  <span className="mr-2">📄</span>
+                  Rapports & Notes
+                </h3>
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Rapport d'installation
+                    </label>
+                    <textarea
+                      value={missionForm.rapport_installation}
+                      onChange={(e) => setMissionForm({...missionForm, rapport_installation: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-green-500 focus:border-green-500 dark:bg-gray-700 dark:text-white"
+                      rows="3"
+                      placeholder="Détails de l'installation..."
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Rapport de mission
+                    </label>
+                    <textarea
+                      value={missionForm.rapport_mission}
+                      onChange={(e) => setMissionForm({...missionForm, rapport_mission: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-green-500 focus:border-green-500 dark:bg-gray-700 dark:text-white"
+                      rows="3"
+                      placeholder="Compte-rendu de la mission..."
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Autres informations
+                    </label>
+                    <textarea
+                      value={missionForm.autres}
+                      onChange={(e) => setMissionForm({...missionForm, autres: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-green-500 focus:border-green-500 dark:bg-gray-700 dark:text-white"
+                      rows="2"
+                      placeholder="Informations complémentaires..."
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex justify-end space-x-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowMissionModal(false);
+                    setEditingMission(null);
+                    setMissionForm({
+                      titre: '',
+                      province: '',
+                      pays: '',
+                      nombre_jours: 1,
+                      installation: '',
+                      equipement: '',
+                      vehicule: '',
+                      moto: '',
+                      rapport_installation: '',
+                      rapport_mission: '',
+                      outil_installation: '',
+                      autres: '',
+                      client_id: '',
+                      statut: 'planifiee'
+                    });
+                  }}
+                  className="px-4 py-2 text-gray-600 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200 bg-gray-100 dark:bg-gray-700 rounded-lg transition"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition font-medium"
+                >
+                  {editingMission ? '💾 Modifier' : '✨ Créer'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+
       {/* Paiement Modal */}
       {showPaiementModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
