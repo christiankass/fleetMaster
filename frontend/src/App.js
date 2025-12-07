@@ -1567,8 +1567,8 @@ const AppContent = () => {
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-white border border-gray-300 rounded-lg p-4">
-              <div className="text-white text-sm font-medium opacity-90">Total</div>
-              <div className="text-white text-3xl font-bold mt-1">{missionStats.total}</div>
+              <div className="text-gray-700 text-sm font-medium opacity-90">Total</div>
+              <div className="text-gray-800 text-3xl font-bold mt-1">{missionStats.total}</div>
             </div>
             <div className="bg-white border border-gray-300 rounded-lg p-4">
               <div className="text-white text-sm font-medium opacity-90">📅 Planifiées</div>
