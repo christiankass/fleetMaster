@@ -1697,7 +1697,7 @@ const AppContent = () => {
             resetClientForm();
             setShowClientModal(true);
           }}
-          className="bg-gray-700 dark:bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-700 transition flex items-center gap-2"
+          className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
         >
           <span>👥</span> {t('clients.add')}
         </button>
@@ -1975,7 +1975,7 @@ const AppContent = () => {
               }
               setShowCategoriesListModal(true);
             }}
-            className="bg-gray-700 dark:bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-700 transition flex items-center gap-2"
+            className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
           >
             <span>📋</span> {t('products.viewAllCategories')}
           </button>
@@ -1991,7 +1991,7 @@ const AppContent = () => {
               }
               setShowServiceModal(true);
             }}
-            className="bg-gray-700 dark:bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-700 transition flex items-center gap-2"
+            className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
           >
             <span>⚙️</span> {t('products.newService')}
           </button>
@@ -2262,7 +2262,7 @@ const AppContent = () => {
               closeAllModals();
               setShowFactureModal(true);
             }}
-            className="bg-gray-700 dark:bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-700 transition flex items-center gap-2"
+            className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
           >
             <span>📄</span> + Nouvelle facture
           </button>
@@ -2271,7 +2271,7 @@ const AppContent = () => {
               closeAllModals();
               setShowDevisModal(true);
             }}
-            className="bg-gray-700 dark:bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-700 transition flex items-center gap-2"
+            className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
           >
             <span>📋</span> + Nouveau devis
           </button>
@@ -2280,7 +2280,7 @@ const AppContent = () => {
               closeAllModals();
               setShowProformaModal(true);
             }}
-            className="bg-gray-700 dark:bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-700 transition flex items-center gap-2"
+            className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
           >
             <span>📑</span> + Nouveau proforma
           </button>
@@ -2778,7 +2778,7 @@ const AppContent = () => {
             closeAllModals();
             setShowMissionModal(true);
           }}
-          className="bg-gray-700 dark:bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-700 transition flex items-center gap-2"
+          className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
         >
           <span>🎯</span> + Nouvelle mission
         </button>
@@ -2932,7 +2932,7 @@ const AppContent = () => {
             closeAllModals();
             setShowPaiementModal(true);
           }}
-          className="bg-gray-700 dark:bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-700 transition flex items-center gap-2"
+          className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
         >
           <span>💳</span> {t('payments.newPayment')}
         </button>
@@ -3056,7 +3056,7 @@ const AppContent = () => {
             closeAllModals();
             setShowOpportuniteModal(true);
           }}
-          className="bg-gray-700 dark:bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-700 transition flex items-center gap-2"
+          className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
         >
           <span>🎯</span> {t('sales.newOpportunity')}
         </button>
@@ -3176,7 +3176,7 @@ const AppContent = () => {
               closeAllModals();
               setShowEntrepotModal(true);
             }}
-            className="bg-gray-700 dark:bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-700 transition flex items-center gap-2"
+            className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
           >
             <span>🏭</span> {t('tools.newWarehouse')}
           </button>
@@ -3185,7 +3185,7 @@ const AppContent = () => {
               closeAllModals();
               setShowOutilModal(true);
             }}
-            className="bg-gray-700 dark:bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-700 transition flex items-center gap-2"
+            className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
           >
             <span>🔧</span> {t('tools.newTool')}
           </button>
