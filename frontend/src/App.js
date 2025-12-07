@@ -2714,6 +2714,16 @@ const AppContent = () => {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900 dark:text-white">
+                        {mission.technicien_nom || 'Non assigné'}
+                      </div>
+                      {mission.technicien_email && (
+                        <div className="text-xs text-gray-500 dark:text-gray-400">
+                          {mission.technicien_email}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900 dark:text-white">
                         {mission.nombre_jours} jour(s)
                       </div>
                     </td>
