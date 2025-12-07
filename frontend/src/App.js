@@ -372,7 +372,6 @@ const AppContent = () => {
       if (missionsRes.status === 'fulfilled') setMissions(missionsRes.value.data || []);
       if (opportunitesRes.status === 'fulfilled') setOpportunites(opportunitesRes.value.data || []);
       if (outilsRes.status === 'fulfilled') setOutils(outilsRes.value.data || []);
-      if (entrepotsRes.status === 'fulfilled') setEntrepots(entrepotsRes.value.data || []);
       if (tauxRes.status === 'fulfilled') {
         const taux = tauxRes.value.data;
         setTauxChange({ taux_change_actuel: taux.taux || taux.taux_change_actuel || 2800 });
