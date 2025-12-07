@@ -581,6 +581,30 @@ class OutilCreate(BaseModel):
     numero_serie: Optional[str] = None
 
 class AffectationOutil(BaseModel):
+
+
+class Equipement(BaseModel):
+    id: Optional[str] = None
+    nom: str
+    description: Optional[str] = None
+    type_equipement: Optional[str] = None  # ex: pompe, moteur, panneau, etc.
+    marque: Optional[str] = None
+    modele: Optional[str] = None
+    numero_serie: Optional[str] = None
+    puissance: Optional[str] = None
+    capacite: Optional[str] = None
+    tension: Optional[str] = None
+    annee_fabrication: Optional[int] = None
+    date_installation: Optional[datetime] = None
+    localisation: Optional[str] = None
+    etat: str = "neuf"  # neuf, bon, use, defaillant
+    fournisseur: Optional[str] = None
+    prix_achat_usd: Optional[float] = None
+    garantie_mois: Optional[int] = None
+    notes: Optional[str] = None
+    date_creation: Optional[datetime] = None
+    date_modification: Optional[datetime] = None
+
     id: Optional[str] = None
     outil_id: str
     outil_nom: str
