@@ -380,13 +380,16 @@ const AppContent = () => {
         setTauxChange({ taux_change_actuel: taux.taux || taux.taux_change_actuel || 2800 });
       }
 
-      // Charger les stats missions pour les techniciens
+      // Charger les stats missions et outils pour les techniciens
       if (user && user.role === 'technicien') {
         try {
           const missionStatsRes = await apiCall('GET', '/api/missions/stats/technicien');
           setMissionStats(missionStatsRes.data || missionStatsRes || { total: 0, planifiees: 0, en_cours: 0, terminees: 0 });
+          
+          const outilsRes = await apiCall('GET', '/api/outils/technicien/mes-outils');
+          setMesOutils(outilsRes.data || outilsRes || []);
         } catch (error) {
-          console.error('Erreur chargement stats missions:', error);
+          console.error('Erreur chargement données technicien:', error);
         }
       }
     } catch (error) {
