@@ -254,7 +254,6 @@ const AppContent = () => {
   const [devis, setDevis] = useState([]);
   const [opportunites, setOpportunites] = useState([]);
   const [outils, setOutils] = useState([]);
-  const [entrepots, setEntrepots] = useState([]);
   const [selectedFacture, setSelectedFacture] = useState(null);
   const [notifications, setNotifications] = useState([
     {
