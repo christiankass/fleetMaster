@@ -4027,6 +4027,28 @@ async def delete_outil(outil_id: str, current_user: dict = Depends(manager_admin
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Erreur lors de la suppression de l'outil: {str(e)}")
 
+
+@app.get("/api/outils/technicien/mes-outils", response_model=List[Outil])
+async def get_mes_outils_technicien(current_user: dict = Depends(get_current_user)):
+    """Récupérer les outils assignés au technicien connecté"""
+    try:
+        if current_user.get('role') != 'technicien':
+            raise HTTPException(status_code=403, detail="Accès réservé aux techniciens")
+        
+        outils = []
+        cursor = db.outils.find({"technicien_id": current_user.get('id')})
+        async for outil in cursor:
+            outil["id"] = str(outil["_id"]) if "_id" in outil else outil.get("id")
+            if "_id" in outil:
+                del outil["_id"]
+            outils.append(Outil(**outil))
+        return outils
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération des outils: {str(e)}")
+
+
 @app.post("/api/outils/{outil_id}/approvisionner")
 async def approvisionner_outil(outil_id: str, approvisionnement: ApprovisionnementOutil, current_user: dict = Depends(manager_admin())):
     """Approvisionner un outil - Manager et Admin uniquement"""
