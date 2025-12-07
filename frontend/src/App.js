@@ -1596,11 +1596,11 @@ const AppContent = () => {
                   }}>
                   <div className="flex justify-between items-start">
                     <div>
-                      <h5 className="text-white font-semibold">{mission.titre}</h5>
-                      <p className="text-white text-sm opacity-80 mt-1">
+                      <h5 className="text-gray-800 font-semibold">{mission.titre}</h5>
+                      <p className="text-gray-700 text-sm mt-1">
                         📍 {mission.pays}, {mission.province}
                       </p>
-                      <p className="text-white text-xs opacity-70 mt-1">
+                      <p className="text-gray-600 text-xs mt-1">
                         ⏱️ {mission.nombre_jours} jour(s)
                       </p>
                     </div>
