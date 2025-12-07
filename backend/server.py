@@ -6114,11 +6114,19 @@ async def create_client_with_proforma(
 
 # MISSIONS Routes
 @app.get("/api/missions", response_model=List[Mission])
-async def get_missions(current_user: dict = Depends(manager_and_admin())):
-    """Récupérer toutes les missions - Manager et Admin"""
+async def get_missions(current_user: dict = Depends(get_current_user)):
+    """Récupérer les missions - Filtré par rôle"""
     try:
         missions = []
-        async for m in db.missions.find().sort("date_creation", -1):
+        
+        # Si technicien, ne voir que ses missions assignées
+        if current_user.get('role') == 'technicien':
+            query = {"technicien_id": current_user.get('id')}
+        else:
+            # Admin et Manager voient toutes les missions
+            query = {}
+        
+        async for m in db.missions.find(query).sort("date_creation", -1):
             m["id"] = str(m["_id"]) if "_id" in m else m.get("id")
             if "_id" in m:
                 del m["_id"]
