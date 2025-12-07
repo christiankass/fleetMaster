@@ -1560,7 +1560,7 @@ const AppContent = () => {
 
       {/* Stats Missions pour les Techniciens */}
       {user && user.role === 'technicien' && (
-        <div className="bg-gradient-to-r from-green-500 to-teal-500 rounded-lg shadow-lg p-6">
+        <div className="bg-gray-700 dark:bg-gray-800 rounded-lg shadow-lg p-6">
           <h3 className="text-xl font-bold text-white mb-4 flex items-center">
             <span className="mr-2">🎯</span>
             Mes Missions
