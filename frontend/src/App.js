@@ -3140,15 +3140,6 @@ const AppContent = () => {
           <button 
             onClick={() => {
               closeAllModals();
-              setShowEntrepotModal(true);
-            }}
-            className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
-          >
-            <span>🏭</span> {t('tools.newWarehouse')}
-          </button>
-          <button 
-            onClick={() => {
-              closeAllModals();
               setShowOutilModal(true);
             }}
             className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
