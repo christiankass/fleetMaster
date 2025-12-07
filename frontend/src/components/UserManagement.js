@@ -300,14 +300,14 @@ const UserManagement = () => {
                                         <td className="px-6 py-4 whitespace-nowrap text-sm space-x-3">
                                             <button
                                                 onClick={() => handleEdit(userItem)}
-                                                className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white px-3 py-1 rounded-lg font-semibold hover:from-blue-600 hover:to-cyan-600 transition-all duration-300 transform hover:scale-105 shadow-md text-xs"
+                                                className="bg-white border border-gray-300 text-gray-800 px-3 py-1 rounded-lg font-semibold hover:border-gray-400 hover:shadow-md transition-all duration-300 text-xs"
                                             >
                                                 ✏️ Modifier
                                             </button>
                                             {userItem.id !== user.id && (
                                                 <button
                                                     onClick={() => handleDelete(userItem.id)}
-                                                    className="bg-gradient-to-r from-red-500 to-pink-500 text-white px-3 py-1 rounded-lg font-semibold hover:from-red-600 hover:to-pink-600 transition-all duration-300 transform hover:scale-105 shadow-md text-xs"
+                                                    className="bg-white border border-gray-300 text-gray-800 px-3 py-1 rounded-lg font-semibold hover:border-gray-400 hover:shadow-md transition-all duration-300 text-xs"
                                                 >
                                                     🗑️ Supprimer
                                                 </button>
