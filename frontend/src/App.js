@@ -670,7 +670,6 @@ const AppContent = () => {
         nom: '', 
         description: '', 
         reference: '', 
-        entrepot_id: '', 
         quantite_stock: 0, 
         prix_unitaire_usd: '',
         fournisseur: '', 
@@ -1271,16 +1270,17 @@ const AppContent = () => {
     setShowFactureModal(false);
     setShowPaiementModal(false);
     setShowDevisModal(false);
+    setShowProformaModal(false);
+    setShowMissionModal(false);
     setShowOpportuniteModal(false);
     setShowOutilModal(false);
-    setShowEntrepotModal(false);
+    setShowEquipementModal(false);
     setShowRapportModal(false);
     setEditingClient(null);
     setEditingService(null);
     setEditingCategory(null);
     setEditingFacture(null);
     setEditingOutil(null);
-    setEditingEntrepot(null);
     setSelectedClientDetails(null);
     setSelectedFacture(null);
   };
