@@ -1768,9 +1768,7 @@ frontend:
 
 test_plan:
   current_focus:
-    - "Création complète de Devis - Interface frontend"
-    - "Création complète de Proforma - Interface frontend"
-    - "Vérification boutons de conversion Proforma vers Facture"
+    - "Test workflow Équipements FacturApp - Nouvelle fonctionnalité"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
