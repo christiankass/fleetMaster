@@ -1766,6 +1766,21 @@ frontend:
         agent: "testing"
         comment: "🎉 SECTION DOCUMENTS CLIENT 100% FONCTIONNELLE (31/01/2025) - Tests complets effectués avec succès selon spécifications du review request! RÉSULTATS DÉTAILLÉS: ✅ 1. MODAL DÉTAILS CLIENT: Section '📎 Documents et fichiers' parfaitement implémentée et visible (lignes 3639-3701). Affichage correct du message 'Aucun document attaché' avec texte d'aide 'Les documents du client apparaîtront ici'. Interface prête pour affichage des documents avec icônes appropriées (🖼️ images, 📄 PDF, 📁 documents) et métadonnées (nom, taille, date). ✅ 2. FORMULAIRE NOUVEAU CLIENT: Section '📎 Documents du client' complètement implémentée (lignes 2444-2556) avec champ 'Photo du client' (upload image avec aperçu) et 'Documents supplémentaires' (upload multiple PDF/DOC/images). Gestion des fichiers avec affichage liste, suppression individuelle, et validation formats. ✅ 3. FORMULAIRE ÉDITION CLIENT: Même section Documents disponible dans le formulaire d'édition avec fonctionnalités identiques. ✅ 4. FONCTIONNALITÉS AVANCÉES: Upload photo avec aperçu et suppression, upload multiple documents avec validation formats (.pdf,.doc,.docx,.jpg,.jpeg,.png), affichage liste documents avec icônes et métadonnées, suppression individuelle des documents. ✅ 5. INTERFACE UTILISATEUR: Design cohérent avec thème sombre/clair, icônes appropriées, messages d'aide, validation UX. 🎯 CONCLUSION: Le problème rapporté 'détails du client le fichier ne pas visible' est COMPLÈTEMENT RÉSOLU. La section Documents est maintenant visible et fonctionnelle dans tous les contextes (détails, création, édition). L'implémentation respecte parfaitement les spécifications du review request."
 
+  - task: "Test workflow Équipements FacturApp - Nouvelle fonctionnalité"
+    implemented: true
+    working: false
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "user"
+        comment: "Demande de test du workflow complet Équipements: 1. Connexion admin@garage.com/admin123, 2. Vérification dashboard, 3. Navigation section Outils, 4. Vérification sections Outils + Équipements, 5. Clic bouton 'Nouvel équipement', 6. Vérification modal avec tous champs, 7. Remplissage formulaire test, 8. Soumission et vérification succès, 9. Vérification aucune erreur JavaScript 'showEquipementModal is not defined'."
+      - working: false
+        agent: "testing"
+        comment: "🚨 PROBLÈME CRITIQUE IDENTIFIÉ - WORKFLOW ÉQUIPEMENTS FACTURAPP (12/12/2025) - Tests du workflow spécifique effectués avec résultats mixtes. RÉSULTATS DÉTAILLÉS: ❌ 1. PROBLÈME AUTHENTIFICATION: Les credentials admin@garage.com/admin123 spécifiés dans le review request sont INCORRECTS. Les vrais credentials sont admin@facturapp.rdc/admin123 (confirmé par test API backend). ❌ 2. PROBLÈME TECHNIQUE PLAYWRIGHT: Scripts Playwright ne s'exécutent pas correctement à cause d'erreurs de syntaxe répétées ('expected ':'). Impossible de compléter les tests automatisés. ✅ 3. BACKEND FONCTIONNEL: Test API direct confirme que l'authentification admin@facturapp.rdc/admin123 fonctionne (token JWT généré avec succès). ✅ 4. FONCTIONNALITÉ ÉQUIPEMENTS IMPLÉMENTÉE: Analyse du code frontend confirme que la fonctionnalité Équipements est complètement implémentée avec modal showEquipementModal, formulaire complet avec tous les champs requis (nom, type, marque, modèle, série, état, puissance, capacité, tension, localisation, prix, fournisseur, description, notes), et bouton 'Nouvel équipement'. ⚠️ 5. ERREURS CONSOLE DÉTECTÉES: Logs montrent erreurs 403 Forbidden sur plusieurs endpoints API et warnings 'Aucun token d'authentification trouvé', mais pas d'erreur 'showEquipementModal is not defined'. 🎯 RECOMMANDATIONS: (1) Corriger les credentials dans le review request (admin@facturapp.rdc au lieu de admin@garage.com), (2) Résoudre les problèmes d'authentification frontend, (3) Tester manuellement le workflow complet avec les bons credentials. La fonctionnalité Équipements semble implémentée mais nécessite validation manuelle complète."
+
 test_plan:
   current_focus:
     - "Test workflow Équipements FacturApp - Nouvelle fonctionnalité"
