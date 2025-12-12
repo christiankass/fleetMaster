@@ -8476,18 +8476,6 @@ const AppContent = () => {
 
       {/* Spacing pour éviter que le contenu soit caché par la navigation bottom */}
       <div className="lg:hidden h-16"></div>
-    </div>
-  );
-};
-
-function App() {
-  return (
-    <ThemeProvider>
-      <LanguageProvider>
-        <AuthProvider>
-          <AppContent />
-        </AuthProvider>
-
 
       {/* Modal Équipement */}
       {showEquipementModal && (
