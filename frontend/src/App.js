@@ -8777,7 +8777,17 @@ const AppContent = () => {
           </div>
         </div>
       )}
+    </div>
+  );
+};
 
+function App() {
+  return (
+    <ThemeProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <AppContent />
+        </AuthProvider>
       </LanguageProvider>
     </ThemeProvider>
   );
