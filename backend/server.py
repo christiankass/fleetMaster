@@ -166,9 +166,22 @@ async def readiness_check():
             "error": str(e)
         })
 
-# MongoDB client
-client = AsyncIOMotorClient(MONGO_URL)
-db = client[os.environ.get("DB_NAME", "billing_app")]
+# MongoDB client with Atlas-compatible configuration
+try:
+    # Configuration for MongoDB Atlas compatibility
+    client = AsyncIOMotorClient(
+        MONGO_URL,
+        serverSelectionTimeoutMS=5000,
+        connectTimeoutMS=10000,
+        retryWrites=True,
+        w='majority'
+    )
+    db = client[os.environ.get("DB_NAME", "billing_app")]
+    print(f"✅ MongoDB connection initialized: {os.environ.get('DB_NAME', 'billing_app')}")
+except Exception as e:
+    print(f"❌ MongoDB connection error: {e}")
+    # Don't raise here, let health checks handle it
+    db = None
 
 # Taux de change par défaut
 TAUX_CHANGE = {
