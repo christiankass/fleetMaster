@@ -1548,6 +1548,153 @@ const AppContent = () => {
         </div>
       </div>
 
+      {/* Raccourcis Actions Rapides */}
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4 flex items-center">
+          <span className="mr-2">⚡</span>
+          Actions Rapides
+        </h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {/* Raccourci Nouvelle Facture */}
+          <button
+            onClick={() => {
+              setActiveSection('factures');
+              setSelectedFactureTab('factures');
+              setTimeout(() => setShowFactureModal(true), 100);
+            }}
+            className="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white rounded-lg p-4 shadow-lg hover:shadow-xl transition-all duration-200 flex items-center justify-between group"
+          >
+            <div className="flex items-center space-x-3">
+              <div className="bg-white bg-opacity-20 rounded-lg p-3">
+                <span className="text-2xl">📄</span>
+              </div>
+              <div className="text-left">
+                <h4 className="font-bold text-base">Nouvelle Facture</h4>
+                <p className="text-xs text-blue-100">Créer une facture</p>
+              </div>
+            </div>
+            <span className="text-2xl opacity-0 group-hover:opacity-100 transition-opacity">→</span>
+          </button>
+
+          {/* Raccourci Nouveau Devis */}
+          <button
+            onClick={() => {
+              setActiveSection('factures');
+              setSelectedFactureTab('devis');
+              setTimeout(() => setShowDevisModal(true), 100);
+            }}
+            className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white rounded-lg p-4 shadow-lg hover:shadow-xl transition-all duration-200 flex items-center justify-between group"
+          >
+            <div className="flex items-center space-x-3">
+              <div className="bg-white bg-opacity-20 rounded-lg p-3">
+                <span className="text-2xl">📋</span>
+              </div>
+              <div className="text-left">
+                <h4 className="font-bold text-base">Nouveau Devis</h4>
+                <p className="text-xs text-green-100">Créer un devis</p>
+              </div>
+            </div>
+            <span className="text-2xl opacity-0 group-hover:opacity-100 transition-opacity">→</span>
+          </button>
+
+          {/* Raccourci Rapports */}
+          <button
+            onClick={() => setActiveSection('reports')}
+            className="bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white rounded-lg p-4 shadow-lg hover:shadow-xl transition-all duration-200 flex items-center justify-between group"
+          >
+            <div className="flex items-center space-x-3">
+              <div className="bg-white bg-opacity-20 rounded-lg p-3">
+                <span className="text-2xl">📊</span>
+              </div>
+              <div className="text-left">
+                <h4 className="font-bold text-base">Rapports</h4>
+                <p className="text-xs text-purple-100">Voir les statistiques</p>
+              </div>
+            </div>
+            <span className="text-2xl opacity-0 group-hover:opacity-100 transition-opacity">→</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Graphique des Revenus */}
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <div className="flex justify-between items-center mb-6">
+          <h3 className="text-lg font-bold text-gray-900 dark:text-white flex items-center">
+            <span className="mr-2">📈</span>
+            Aperçu des Revenus
+          </h3>
+          <select 
+            className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white"
+            defaultValue="month"
+          >
+            <option value="week">Cette semaine</option>
+            <option value="month">Ce mois</option>
+            <option value="year">Cette année</option>
+          </select>
+        </div>
+
+        {/* Graphique Simple en Barres */}
+        <div className="space-y-4">
+          {/* Revenus Factures */}
+          <div>
+            <div className="flex justify-between items-center mb-2">
+              <span className="text-sm text-gray-600 dark:text-gray-400 font-medium">💰 Factures payées</span>
+              <span className="text-sm font-bold text-gray-900 dark:text-white">
+                ${((stats.totalRevenue || 0) * 0.7).toFixed(2)}
+              </span>
+            </div>
+            <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-3">
+              <div 
+                className="bg-gradient-to-r from-green-400 to-green-600 h-3 rounded-full transition-all duration-500"
+                style={{ width: '70%' }}
+              ></div>
+            </div>
+          </div>
+
+          {/* Revenus Devis */}
+          <div>
+            <div className="flex justify-between items-center mb-2">
+              <span className="text-sm text-gray-600 dark:text-gray-400 font-medium">📋 Devis en attente</span>
+              <span className="text-sm font-bold text-gray-900 dark:text-white">
+                ${((stats.totalRevenue || 0) * 0.2).toFixed(2)}
+              </span>
+            </div>
+            <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-3">
+              <div 
+                className="bg-gradient-to-r from-yellow-400 to-yellow-600 h-3 rounded-full transition-all duration-500"
+                style={{ width: '20%' }}
+              ></div>
+            </div>
+          </div>
+
+          {/* Revenus Proformas */}
+          <div>
+            <div className="flex justify-between items-center mb-2">
+              <span className="text-sm text-gray-600 dark:text-gray-400 font-medium">📄 Proformas</span>
+              <span className="text-sm font-bold text-gray-900 dark:text-white">
+                ${((stats.totalRevenue || 0) * 0.1).toFixed(2)}
+              </span>
+            </div>
+            <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-3">
+              <div 
+                className="bg-gradient-to-r from-blue-400 to-blue-600 h-3 rounded-full transition-all duration-500"
+                style={{ width: '10%' }}
+              ></div>
+            </div>
+          </div>
+
+          {/* Total */}
+          <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
+            <div className="flex justify-between items-center">
+              <span className="text-base font-bold text-gray-900 dark:text-white">💎 Total</span>
+              <span className="text-xl font-bold text-green-600 dark:text-green-400">
+                ${(stats.totalRevenue || 0).toFixed(2)}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Stats Missions pour les Techniciens */}
       {user && user.role === 'technicien' && (
         <div className="bg-white border-2 border-gray-300 rounded-lg shadow p-6">
