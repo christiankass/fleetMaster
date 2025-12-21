@@ -152,6 +152,14 @@ async def health_check_root():
 async def readiness_check():
     """Readiness check pour Kubernetes"""
     try:
+        # Check if db is initialized
+        if db is None:
+            raise HTTPException(status_code=503, detail={
+                "status": "not_ready",
+                "database": "not_initialized",
+                "error": "Database client not initialized"
+            })
+        
         # Test rapide de connectivité MongoDB
         await db.command("ping")
         return {
@@ -159,6 +167,8 @@ async def readiness_check():
             "database": "connected",
             "message": "Service ready to accept traffic"
         }
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=503, detail={
             "status": "not_ready",
