@@ -162,7 +162,7 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "IMPLÉMENTATION PROFORMA - L'utilisateur demande l'ajout de documents Proforma dans FacturApp. FONCTIONNALITÉS DEMANDÉES: (1) Proforma avec structure identique aux Devis, (2) Workflow de conversion: Devis → Proforma → Facture, (3) Numérotation automatique PRO-XXX, (4) Statut 'Convertie' quand transformé en facture, (5) Affichage dans section Factures avec onglets. BACKEND: Modèles et API endpoints créés. FRONTEND: À implémenter."
+user_problem_statement: "TEST NOUVEAU DASHBOARD FACTURAPP - L'utilisateur demande de tester le nouveau dashboard avec graphique circulaire et bouton Outils. FONCTIONNALITÉS À TESTER: (1) Connexion admin@facturapp.rdc/admin123, (2) Dashboard s'affiche correctement, (3) Section 'Actions Rapides' avec 4 boutons (Nouvelle Facture bleu 📄, Nouveau Devis vert 📋, Nouvel Outil orange 🔧 NOUVEAU, Rapports violet 📊), (4) Graphique circulaire 'Répartition des Revenus' avec 3 segments colorés (Vert 70% Factures payées, Jaune 20% Devis en attente, Bleu 10% Proformas), total au centre, légende à droite, (5) Test fonctionnel bouton 'Nouvel Outil', (6) Test bouton 'Nouvelle Facture', (7) Design responsive."
 
 backend:
   - task: "SYSTÈME PROFORMA - Modèles et endpoints CRUD"
