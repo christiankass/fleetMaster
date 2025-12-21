@@ -1783,7 +1783,7 @@ frontend:
 
 test_plan:
   current_focus:
-    - "Test workflow Équipements FacturApp - Nouvelle fonctionnalité"
+    - "Test du nouveau dashboard avec raccourcis et graphique dans FacturApp"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
