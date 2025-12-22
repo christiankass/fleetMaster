@@ -10,6 +10,9 @@ import ThemeToggle from './components/ThemeToggle';
 import LanguageSelector from './components/LanguageSelector';
 import PrintableInvoice from './components/PrintableInvoice';
 import PrintableClient from './components/PrintableClient';
+import PrintableMission from './components/PrintableMission';
+import PrintableOutil from './components/PrintableOutil';
+import PrintableEquipement from './components/PrintableEquipement';
 import axios from 'axios';
 
 // Constantes pour l'automobile
@@ -90,6 +93,12 @@ const AppContent = () => {
   const [printFacture, setPrintFacture] = useState(null);
   const [showPrintClientModal, setShowPrintClientModal] = useState(false);
   const [printClient, setPrintClient] = useState(null);
+  const [showPrintMissionModal, setShowPrintMissionModal] = useState(false);
+  const [printMission, setPrintMission] = useState(null);
+  const [showPrintOutilModal, setShowPrintOutilModal] = useState(false);
+  const [printOutil, setPrintOutil] = useState(null);
+  const [showPrintEquipementModal, setShowPrintEquipementModal] = useState(false);
+  const [printEquipement, setPrintEquipement] = useState(null);
   
   // États pour les rapports
   const [selectedReportType, setSelectedReportType] = useState('overview');
