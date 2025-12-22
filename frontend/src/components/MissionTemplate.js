@@ -1,51 +1,35 @@
 import React from 'react';
 
-// Logo EXD SVG Component
+// Logo EXD - EXACT comme PDF
 const EXDLogo = () => (
-  <svg width="120" height="60" viewBox="0 0 120 60" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <style>{`
-        .logo-text { font-family: Arial, sans-serif; font-weight: bold; fill: #003366; }
-        .logo-subtext { font-family: Arial, sans-serif; font-weight: normal; fill: #666; font-size: 10px; }
-      `}</style>
-    </defs>
-    <rect x="0" y="10" width="15" height="35" fill="#003366"/>
-    <rect x="15" y="10" width="10" height="10" fill="#0066CC"/>
-    <rect x="15" y="22.5" width="10" height="10" fill="#0066CC"/>
-    <rect x="15" y="35" width="10" height="10" fill="#0066CC"/>
-    <rect x="30" y="10" width="8" height="35" fill="#003366" transform="rotate(30 34 27.5)"/>
-    <rect x="42" y="10" width="8" height="35" fill="#003366" transform="rotate(-30 46 27.5)"/>
-    <rect x="55" y="10" width="15" height="35" fill="#003366"/>
-    <path d="M 70 10 Q 85 10 85 27.5 Q 85 45 70 45 Z" fill="#0066CC"/>
-    <text x="0" y="58" className="logo-text" fontSize="24">EXD</text>
-    <text x="95" y="35" className="logo-subtext">Solution &</text>
-    <text x="95" y="47" className="logo-subtext">Services</text>
+  <svg width="180" height="80" viewBox="0 0 180 80" xmlns="http://www.w3.org/2000/svg">
+    <text x="0" y="50" style={{ fontFamily: 'Arial Black, Arial, sans-serif', fontSize: '48px', fontWeight: 'bold', fill: '#002654' }}>EXD</text>
+    <text x="0" y="70" style={{ fontFamily: 'Arial, sans-serif', fontSize: '12px', fill: '#888888' }}>Solution & Services</text>
   </svg>
 );
 
 const MissionTemplate = ({ mission, client, entreprise }) => {
   const formatDate = (dateString) => {
-    if (!dateString) return 'N/A';
+    if (!dateString) return '';
     const date = new Date(dateString);
-    return date.toLocaleDateString('fr-FR');
+    return date.toISOString().split('T')[0];
   };
 
-  const getStatutColor = (statut) => {
+  const getStatutLabel = (statut) => {
     switch(statut) {
-      case 'terminee': return { bg: '#10b981', text: 'white' };
-      case 'en_cours': return { bg: '#3b82f6', text: 'white' };
-      case 'planifiee': return { bg: '#f59e0b', text: 'white' };
-      default: return { bg: '#6b7280', text: 'white' };
+      case 'terminee': return 'Terminée';
+      case 'en_cours': return 'En cours';
+      case 'planifiee': return 'Planifiée';
+      case 'annulee': return 'Annulée';
+      default: return statut || 'N/A';
     }
   };
-
-  const statut = getStatutColor(mission?.statut);
 
   return (
     <div className="mission-template" style={{
       width: '210mm',
       minHeight: '297mm',
-      padding: '15mm',
+      padding: '30px 40px',
       margin: '0 auto',
       backgroundColor: 'white',
       fontFamily: 'Arial, Helvetica, sans-serif',
@@ -53,136 +37,122 @@ const MissionTemplate = ({ mission, client, entreprise }) => {
       color: '#000',
       position: 'relative'
     }}>
-      {/* En-tête */}
-      <div style={{ marginBottom: '30px', borderBottom: '2px solid #003366', paddingBottom: '15px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <div><EXDLogo /></div>
-          <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: '10pt', color: '#666' }}>Imprimé le : {formatDate(new Date())}</div>
+      {/* En-tête - EXACT comme facture */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '30px' }}>
+        <div><EXDLogo /></div>
+        <div style={{ textAlign: 'right', maxWidth: '400px' }}>
+          <div style={{ fontWeight: 'bold', fontSize: '12pt', marginBottom: '5px', color: '#002654' }}>
+            {client?.nom || ''} {client?.prenom || ''} {client?.postnom || ''}
+          </div>
+          <div style={{ fontSize: '10pt', color: '#333', lineHeight: '1.4' }}>
+            {client?.adresse || ''}<br />
+            {client?.ville || ''} - {client?.pays || 'RDC'}
           </div>
         </div>
       </div>
 
-      {/* Titre */}
-      <div style={{ textAlign: 'center', margin: '30px 0' }}>
-        <h1 style={{ fontSize: '20pt', fontWeight: 'bold', color: '#003366', margin: '0' }}>FICHE MISSION</h1>
-      </div>
-
-      {/* Informations Générales */}
-      <div style={{ marginBottom: '30px' }}>
-        <h2 style={{ fontSize: '14pt', fontWeight: 'bold', color: '#003366', borderBottom: '2px solid #003366', paddingBottom: '5px', marginBottom: '15px' }}>
-          📋 Informations Générales
-        </h2>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', backgroundColor: '#f8f9fa', padding: '20px', borderRadius: '8px' }}>
-          <div>
-            <div style={{ fontSize: '10pt', color: '#666', marginBottom: '5px' }}>Titre de la mission</div>
-            <div style={{ fontSize: '12pt', fontWeight: 'bold' }}>{mission?.titre || 'N/A'}</div>
-          </div>
-          <div>
-            <div style={{ fontSize: '10pt', color: '#666', marginBottom: '5px' }}>Statut</div>
-            <div>
-              <span style={{
-                padding: '5px 15px',
-                borderRadius: '20px',
-                fontSize: '11pt',
-                fontWeight: 'bold',
-                backgroundColor: statut.bg,
-                color: statut.text
-              }}>
-                {mission?.statut === 'terminee' ? '✅ Terminée' :
-                 mission?.statut === 'en_cours' ? '🔄 En cours' :
-                 mission?.statut === 'planifiee' ? '📅 Planifiée' : '⏸️ Annulée'}
-              </span>
-            </div>
-          </div>
-          <div>
-            <div style={{ fontSize: '10pt', color: '#666', marginBottom: '5px' }}>Technicien assigné</div>
-            <div style={{ fontSize: '12pt', fontWeight: 'bold', color: '#0066CC' }}>{mission?.technicien_nom || 'Non assigné'}</div>
-          </div>
-          <div>
-            <div style={{ fontSize: '10pt', color: '#666', marginBottom: '5px' }}>Date de création</div>
-            <div style={{ fontSize: '12pt', fontWeight: 'bold' }}>{formatDate(mission?.date_creation)}</div>
-          </div>
+      {/* Titre - EXACT comme facture */}
+      <div style={{ marginBottom: '20px' }}>
+        <div style={{ fontSize: '24pt', fontWeight: 'bold', color: '#002654', marginBottom: '10px' }}>
+          FICHE MISSION
+        </div>
+        <div style={{ marginBottom: '8px' }}>
+          <span style={{ fontWeight: 'bold' }}>Date : </span>
+          <span>{formatDate(mission?.date_creation)}</span>
+        </div>
+        <div style={{ marginBottom: '8px' }}>
+          <span style={{ fontWeight: 'bold' }}>Statut : </span>
+          <span>{getStatutLabel(mission?.statut)}</span>
+        </div>
+        <div style={{ marginBottom: '20px' }}>
+          <span style={{ fontWeight: 'bold' }}>Titre : </span>
+          <span>{mission?.titre || 'N/A'}</span>
         </div>
       </div>
 
-      {/* Client */}
-      {client && (
-        <div style={{ marginBottom: '30px' }}>
-          <h2 style={{ fontSize: '14pt', fontWeight: 'bold', color: '#003366', borderBottom: '2px solid #003366', paddingBottom: '5px', marginBottom: '15px' }}>
-            👤 Client
-          </h2>
-          <div style={{ backgroundColor: '#f8f9fa', padding: '20px', borderRadius: '8px' }}>
-            <div style={{ marginBottom: '10px' }}>
-              <span style={{ fontSize: '10pt', color: '#666' }}>Nom : </span>
-              <span style={{ fontSize: '12pt', fontWeight: 'bold' }}>{client.nom} {client.postnom} {client.prenom}</span>
-            </div>
-            <div style={{ marginBottom: '10px' }}>
-              <span style={{ fontSize: '10pt', color: '#666' }}>Email : </span>
-              <span style={{ fontSize: '11pt', color: '#0066CC' }}>{client.email || 'N/A'}</span>
-            </div>
-            <div>
-              <span style={{ fontSize: '10pt', color: '#666' }}>Téléphone : </span>
-              <span style={{ fontSize: '11pt' }}>{client.telephone || 'N/A'}</span>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Localisation */}
-      <div style={{ marginBottom: '30px' }}>
-        <h2 style={{ fontSize: '14pt', fontWeight: 'bold', color: '#003366', borderBottom: '2px solid #003366', paddingBottom: '5px', marginBottom: '15px' }}>
-          📍 Localisation
-        </h2>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', backgroundColor: '#f8f9fa', padding: '20px', borderRadius: '8px' }}>
-          <div>
-            <div style={{ fontSize: '10pt', color: '#666', marginBottom: '5px' }}>Province</div>
-            <div style={{ fontSize: '12pt', fontWeight: 'bold' }}>{mission?.province || 'N/A'}</div>
-          </div>
-          <div>
-            <div style={{ fontSize: '10pt', color: '#666', marginBottom: '5px' }}>Pays</div>
-            <div style={{ fontSize: '12pt', fontWeight: 'bold' }}>{mission?.pays || 'N/A'}</div>
-          </div>
-        </div>
-      </div>
+      {/* Tableau des détails de la mission */}
+      <table style={{
+        width: '100%',
+        borderCollapse: 'collapse',
+        marginBottom: '20px',
+        border: '1px solid #cccccc'
+      }}>
+        <thead>
+          <tr style={{ backgroundColor: '#e6e6e6' }}>
+            <th style={{ padding: '10px 8px', textAlign: 'left', fontWeight: 'bold', borderRight: '1px solid #cccccc', borderBottom: '1px solid #cccccc', fontSize: '10pt' }}>Champ</th>
+            <th style={{ padding: '10px 8px', textAlign: 'left', fontWeight: 'bold', borderBottom: '1px solid #cccccc', fontSize: '10pt' }}>Valeur</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style={{ borderBottom: '1px solid #cccccc' }}>
+            <td style={{ padding: '10px 8px', borderRight: '1px solid #cccccc', fontWeight: 'bold' }}>Technicien assigné</td>
+            <td style={{ padding: '10px 8px' }}>{mission?.technicien_nom || 'Non assigné'}</td>
+          </tr>
+          <tr style={{ borderBottom: '1px solid #cccccc' }}>
+            <td style={{ padding: '10px 8px', borderRight: '1px solid #cccccc', fontWeight: 'bold' }}>Province</td>
+            <td style={{ padding: '10px 8px' }}>{mission?.province || 'N/A'}</td>
+          </tr>
+          <tr style={{ borderBottom: '1px solid #cccccc' }}>
+            <td style={{ padding: '10px 8px', borderRight: '1px solid #cccccc', fontWeight: 'bold' }}>Pays</td>
+            <td style={{ padding: '10px 8px' }}>{mission?.pays || 'RDC'}</td>
+          </tr>
+          <tr style={{ borderBottom: '1px solid #cccccc' }}>
+            <td style={{ padding: '10px 8px', borderRight: '1px solid #cccccc', fontWeight: 'bold' }}>Date de début</td>
+            <td style={{ padding: '10px 8px' }}>{formatDate(mission?.date_debut)}</td>
+          </tr>
+          <tr style={{ borderBottom: '1px solid #cccccc' }}>
+            <td style={{ padding: '10px 8px', borderRight: '1px solid #cccccc', fontWeight: 'bold' }}>Date de fin</td>
+            <td style={{ padding: '10px 8px' }}>{formatDate(mission?.date_fin)}</td>
+          </tr>
+        </tbody>
+      </table>
 
       {/* Description */}
       {mission?.description && (
-        <div style={{ marginBottom: '30px' }}>
-          <h2 style={{ fontSize: '14pt', fontWeight: 'bold', color: '#003366', borderBottom: '2px solid #003366', paddingBottom: '5px', marginBottom: '15px' }}>
-            📝 Description
-          </h2>
-          <div style={{ backgroundColor: '#fff8dc', padding: '15px', borderRadius: '8px', border: '1px solid #ffd700' }}>
-            <p style={{ margin: '0', fontSize: '11pt', lineHeight: '1.6' }}>{mission.description}</p>
+        <div style={{ marginTop: '20px', marginBottom: '40px' }}>
+          <div style={{ fontSize: '14pt', fontWeight: 'bold', color: '#002654', marginBottom: '10px' }}>Description</div>
+          <div style={{ padding: '10px', border: '1px solid #cccccc', borderRadius: '4px', backgroundColor: '#f9f9f9' }}>
+            {mission.description}
           </div>
         </div>
       )}
 
-      {/* Footer */}
+      {/* Footer - EXACT comme facture */}
       <div style={{
         position: 'absolute',
-        bottom: '15mm',
-        left: '15mm',
-        right: '15mm',
-        borderTop: '1px solid #ddd',
-        paddingTop: '15px',
+        bottom: '30px',
+        left: '40px',
+        right: '40px',
+        borderTop: '2px solid #002654',
+        paddingTop: '20px',
         fontSize: '9pt',
-        color: '#666'
+        color: '#333'
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <div>
-            <div style={{ fontWeight: 'bold', color: '#003366', marginBottom: '5px' }}>FacturApp</div>
-            <div>Contact : {entreprise?.telephone || '+243 XXX XXX XXX'}</div>
-            <div>Email: {entreprise?.email || 'contact@facturapp.com'}</div>
+          <div style={{ flex: '1', marginRight: '30px' }}>
+            <div style={{ fontWeight: 'bold', color: '#002654', marginBottom: '8px', fontSize: '10pt' }}>EXD Services</div>
+            <div style={{ marginBottom: '5px' }}><span style={{ fontWeight: 'bold' }}>Contact : </span><span>+243 815 124 245 / +243 824 104 000</span></div>
+            <div style={{ marginBottom: '5px' }}><span style={{ fontWeight: 'bold' }}>Email : </span><span>sales@exadgroup.org</span><span style={{ margin: '0 5px' }}>•</span><span style={{ fontWeight: 'bold' }}>Web : </span><span>www.exadgroup.org</span></div>
+            <div style={{ marginBottom: '10px' }}><span style={{ fontWeight: 'bold' }}>Siège Social : </span><span>7ème Avenue, Immeuble Kasaï N°36, Kinshasa - République Démocratique du Congo</span></div>
+            <div style={{ marginBottom: '5px' }}><span style={{ fontWeight: 'bold' }}>SWIFT/BIC : </span><span>EXADCD33</span><span style={{ margin: '0 5px' }}>•</span><span style={{ fontWeight: 'bold' }}>IBAN : </span><span>CD 02 0001000010175120001 - USD</span></div>
+            <div style={{ marginBottom: '5px' }}><span style={{ fontWeight: 'bold' }}>Compte : </span><span>020001000010175120001 - USD</span></div>
+            <div style={{ marginBottom: '5px' }}><span style={{ fontWeight: 'bold' }}>RCCM : </span><span>CD/KIN/RCCM/2007-B-21563</span><span style={{ margin: '0 5px' }}>•</span><span style={{ fontWeight: 'bold' }}>IDNAT : </span><span>A1622735F</span></div>
+            <div style={{ marginBottom: '10px' }}><span style={{ fontWeight: 'bold' }}>Ecobank : </span><span>/000260000103009450130 - USD • EXAD sarl</span></div>
+            <div style={{ fontSize: '8pt', fontStyle: 'italic', color: '#666' }}>Fiche mission générée par FacturApp</div>
           </div>
-          <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: '8pt', fontStyle: 'italic' }}>Document confidentiel</div>
-            <div style={{ fontSize: '8pt', fontStyle: 'italic' }}>Fiche mission générée par FacturApp</div>
+          <div style={{ width: '250px', textAlign: 'right' }}>
+            <div style={{ fontWeight: 'bold', marginBottom: '5px', color: '#002654' }}>ISRAEL KANDA</div>
+            <div style={{ fontSize: '9pt', marginBottom: '3px' }}>Technical Support Team Leader</div>
+            <div style={{ fontSize: '9pt', marginBottom: '3px' }}>Fleet Management</div>
+            <div style={{ marginTop: '8px', fontSize: '10pt' }}>
+              <div style={{ marginBottom: '3px' }}>+243 971 661 715</div>
+              <div>israelkanda@exadgroup.org</div>
+            </div>
           </div>
         </div>
       </div>
 
-      <style>{`@media print { .mission-template { width: 210mm; min-height: 297mm; margin: 0; padding: 15mm; } body { margin: 0; padding: 0; } }`}</style>
+      <style>{`@media print { .mission-template { width: 210mm; height: 297mm; margin: 0; padding: 30px 40px; } body { margin: 0; padding: 0; } }`}</style>
     </div>
   );
 };
