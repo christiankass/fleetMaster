@@ -186,11 +186,17 @@ async def create_admin_user():
         # Check if admin already exists
         existing_admin = await db.users.find_one({"email": "admin@facturapp.rdc"})
         if existing_admin:
-            return {"status": "exists", "message": "L'utilisateur admin@facturapp.rdc existe déjà"}
+            # Update password if admin exists
+            hashed_password = pwd_context.hash("admin123")
+            await db.users.update_one(
+                {"email": "admin@facturapp.rdc"},
+                {"$set": {"hashed_password": hashed_password, "is_active": True}}
+            )
+            return {"status": "updated", "message": "Mot de passe admin mis à jour", "email": "admin@facturapp.rdc"}
         
         # Create admin user
         from uuid import uuid4
-        hashed_password = pwd_context.hash("password")
+        hashed_password = pwd_context.hash("admin123")
         
         admin_user = {
             "id": str(uuid4()),
@@ -208,8 +214,7 @@ async def create_admin_user():
         return {
             "status": "created",
             "message": "Utilisateur admin créé avec succès",
-            "email": "admin@facturapp.rdc",
-            "password": "password"
+            "email": "admin@facturapp.rdc"
         }
     except Exception as e:
         return {"status": "error", "message": str(e)}
