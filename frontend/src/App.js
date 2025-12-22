@@ -2636,68 +2636,89 @@ const AppContent = () => {
       {selectedFactureTab === 'factures' && (
         <>
 
-      {/* AFFICHAGE MOBILE : Cards empilées pour Factures */}
-      <div className="lg:hidden" style={{display: 'block', width: '100%'}}>
-        <div className="space-y-4">
-          {filteredFactures.map((facture) => (
-            <div key={facture.id || facture.numero || Math.random()} 
-                 className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4">
-              {/* Header de la card facture */}
-              <div className="flex items-start justify-between mb-3">
-                <div className="flex items-start space-x-3">
-                  <div className="h-12 w-12 rounded-lg bg-purple-500 flex items-center justify-center flex-shrink-0">
-                    <span className="text-white font-bold text-lg">📄</span>
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+      {/* AFFICHAGE : Tableau des Factures */}
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <div className="overflow-x-auto max-h-96 lg:max-h-full overflow-y-auto border rounded-lg">
+          <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+            <thead className="bg-gray-100 dark:bg-gray-600 border-b-2 border-gray-200 dark:border-gray-500">
+              <tr>
+                <th className="px-3 lg:px-6 py-3 lg:py-4 text-left text-xs lg:text-sm font-bold text-gray-700 dark:text-gray-200 uppercase tracking-wide border-r border-gray-200 dark:border-gray-500">
+                  Numéro
+                </th>
+                <th className="px-3 lg:px-6 py-3 lg:py-4 text-left text-xs lg:text-sm font-bold text-gray-700 dark:text-gray-200 uppercase tracking-wide border-r border-gray-200 dark:border-gray-500">
+                  Client
+                </th>
+                <th className="px-3 lg:px-6 py-3 lg:py-4 text-left text-xs lg:text-sm font-bold text-gray-700 dark:text-gray-200 uppercase tracking-wide border-r border-gray-200 dark:border-gray-500">
+                  Montant
+                </th>
+                <th className="px-3 lg:px-6 py-3 lg:py-4 text-left text-xs lg:text-sm font-bold text-gray-700 dark:text-gray-200 uppercase tracking-wide border-r border-gray-200 dark:border-gray-500">
+                  Statut
+                </th>
+                <th className="px-3 lg:px-6 py-3 lg:py-4 text-left text-xs lg:text-sm font-bold text-gray-700 dark:text-gray-200 uppercase tracking-wide">
+                  Date
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                  {t('products.actions')}
+                </th>
+              </tr>
+            </thead>
+            <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+              {filteredFactures.map((facture) => (
+                <tr key={facture.id || facture.numero || Math.random()} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm font-medium text-gray-900 dark:text-white">
                       {facture.numero}
-                    </h3>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">
-                      {facture.client_nom || 'Client inconnu'}
-                    </p>
-                  </div>
-                </div>
-                
-                {/* Badge statut */}
-                <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-                  facture.statut === 'payee' ? 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200' :
-                  facture.statut === 'proforma' ? 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200' :
-                  facture.statut === 'partiellement_payee' ? 'bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200' :
-                  facture.statut === 'annulee' ? 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200' :
-                  'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200'
-                }`}>
-                  {facture.statut === 'payee' ? '✅ Payée' :
-                   facture.statut === 'proforma' ? '📋 Proforma' :
-                   facture.statut === 'partiellement_payee' ? '🟡 Partielle' :
-                   facture.statut === 'annulee' ? '❌ Annulée' :
-                   '⏳ En attente'}
-                </span>
-              </div>
-
-              {/* MONTANT ET DATE FORCÉ VERTICAL AVEC STYLES INLINE */}
-              <div style={{display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '16px', width: '100%'}}>
-                <div style={{backgroundColor: '#dcfce7', borderRadius: '8px', padding: '12px', width: '100%'}}>
-                  <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
-                    <span style={{fontSize: '20px'}}>💰</span>
-                    <div>
-                      <p style={{fontSize: '12px', color: '#6b7280', margin: '0'}}>Montant</p>
-                      <p style={{fontSize: '18px', fontWeight: 'bold', color: '#059669', margin: '0', wordBreak: 'break-all'}}>
-                        {facture.devise === 'USD' ? 
-                          `$${facture.total || facture.montant_total || facture.total_usd || 0}` : 
-                          `${(facture.total || facture.montant_total || facture.total_fc || 0).toLocaleString()} FC`}
-                      </p>
                     </div>
-                  </div>
-                </div>
-                
-                <div style={{backgroundColor: '#dbeafe', borderRadius: '8px', padding: '12px', width: '100%'}}>
-                  <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
-                    <span style={{fontSize: '20px'}}>📅</span>
-                    <div>
-                      <p style={{fontSize: '12px', color: '#6b7280', margin: '0'}}>Date</p>
-                      <p style={{fontSize: '14px', fontWeight: '500', color: '#2563eb', margin: '0'}}>
-                        {facture.date_creation ? new Date(facture.date_creation).toLocaleDateString('fr-FR') : 'N/A'}
-                      </p>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm text-gray-900 dark:text-white">
+                      {facture.client_nom || 'Client inconnu'}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm font-medium text-gray-900 dark:text-white">
+                      {facture.devise === 'USD' ? 
+                        `$${facture.total || facture.montant_total || facture.total_usd || 0}` : 
+                        `${(facture.total || facture.montant_total || facture.total_fc || 0).toLocaleString()} FC`}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                      facture.statut === 'payee' ? 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200' :
+                      facture.statut === 'proforma' ? 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200' :
+                      facture.statut === 'partiellement_payee' ? 'bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200' :
+                      facture.statut === 'annulee' ? 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200' :
+                      'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200'
+                    }`}>
+                      {facture.statut === 'payee' ? '✅ Payée' :
+                       facture.statut === 'proforma' ? '📋 Proforma' :
+                       facture.statut === 'partiellement_payee' ? '🟡 Partielle' :
+                       facture.statut === 'annulee' ? '❌ Annulée' :
+                       '⏳ En attente'}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
+                    {facture.date_creation ? new Date(facture.date_creation).toLocaleDateString('fr-FR') : 'N/A'}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                    <button
+                      onClick={() => {
+                        setPrintFacture(facture);
+                        setShowPrintModal(true);
+                      }}
+                      className="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
+                    >
+                      👁️ Voir
+                    </button>
+                    <button
+                      onClick={() => {
+                        setPrintFacture(facture);
+                        setShowPrintModal(true);
+                      }}
+                      className="text-green-600 hover:text-green-900 dark:text-green-400 dark:hover:text-green-300"
+                    >
+                      🖨️ Imprimer
+                    </button>
                     </div>
                   </div>
                 </div>
