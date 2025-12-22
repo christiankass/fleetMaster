@@ -2755,14 +2755,11 @@ const AppContent = () => {
             </div>
           ))}
           
-          {Array.isArray(factures) && factures.length === 0 && (
+          {filteredFactures.length === 0 && (
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-8 text-center">
-              <p className="text-gray-500 dark:text-gray-400">Aucune facture enregistrée</p>
-            </div>
-          )}
-          {!Array.isArray(factures) && (
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-8 text-center">
-              <p className="text-gray-500 dark:text-gray-400">Chargement des factures...</p>
+              <p className="text-gray-500 dark:text-gray-400">
+                {searchFactures ? `Aucune facture trouvée pour "${searchFactures}"` : 'Aucune facture enregistrée'}
+              </p>
             </div>
           )}
         </div>
@@ -2795,7 +2792,7 @@ const AppContent = () => {
               </tr>
             </thead>
             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {Array.isArray(factures) && factures.map((facture) => (
+              {filteredFactures.map((facture) => (
                 <tr key={facture.id || facture.numero || Math.random()} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm font-medium text-gray-900 dark:text-white">
