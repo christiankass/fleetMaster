@@ -4497,6 +4497,8 @@ const AppContent = () => {
         return renderUsersContent();
       case 'reports':
         return renderReportsContent();
+      case 'settings':
+        return <Settings />;
       case 'subscriptions':
         return renderSubscriptionsContent();
       default:
