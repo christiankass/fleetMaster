@@ -1,24 +1,179 @@
 import React from 'react';
 
-const EXDLogo = () => (<svg width="120" height="60" viewBox="0 0 120 60" xmlns="http://www.w3.org/2000/svg"><defs><style>{`.logo-text { font-family: Arial, sans-serif; font-weight: bold; fill: #003366; } .logo-subtext { font-family: Arial, sans-serif; font-weight: normal; fill: #666; font-size: 10px; }`}</style></defs><rect x="0" y="10" width="15" height="35" fill="#003366"/><rect x="15" y="10" width="10" height="10" fill="#0066CC"/><rect x="15" y="22.5" width="10" height="10" fill="#0066CC"/><rect x="15" y="35" width="10" height="10" fill="#0066CC"/><rect x="30" y="10" width="8" height="35" fill="#003366" transform="rotate(30 34 27.5)"/><rect x="42" y="10" width="8" height="35" fill="#003366" transform="rotate(-30 46 27.5)"/><rect x="55" y="10" width="15" height="35" fill="#003366"/><path d="M 70 10 Q 85 10 85 27.5 Q 85 45 70 45 Z" fill="#0066CC"/><text x="0" y="58" className="logo-text" fontSize="24">EXD</text><text x="95" y="35" className="logo-subtext">Solution &</text><text x="95" y="47" className="logo-subtext">Services</text></svg>);
+// Logo EXD - EXACT comme PDF
+const EXDLogo = () => (
+  <svg width="180" height="80" viewBox="0 0 180 80" xmlns="http://www.w3.org/2000/svg">
+    <text x="0" y="50" style={{ fontFamily: 'Arial Black, Arial, sans-serif', fontSize: '48px', fontWeight: 'bold', fill: '#002654' }}>EXD</text>
+    <text x="0" y="70" style={{ fontFamily: 'Arial, sans-serif', fontSize: '12px', fill: '#888888' }}>Solution & Services</text>
+  </svg>
+);
 
 const EquipementTemplate = ({ equipement, entreprise }) => {
-  const formatDate = (d) => { if (!d) return 'N/A'; return new Date(d).toLocaleDateString('fr-FR'); };
-  const formatCurrency = (a) => Number(a || 0).toFixed(2);
-  const getEtatColor = (e) => { switch(e) { case 'neuf': return { bg: '#10b981', text: 'white' }; case 'bon': return { bg: '#3b82f6', text: 'white' }; case 'usage': return { bg: '#f59e0b', text: 'white' }; case 'reparer': return { bg: '#ef4444', text: 'white' }; default: return { bg: '#6b7280', text: 'white' }; } };
-  const etat = getEtatColor(equipement?.etat);
+  const formatDate = (dateString) => {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    return date.toISOString().split('T')[0];
+  };
+
+  const getStatutLabel = (statut) => {
+    switch(statut) {
+      case 'actif': return 'Actif';
+      case 'inactif': return 'Inactif';
+      case 'en_maintenance': return 'En maintenance';
+      case 'hors_service': return 'Hors service';
+      default: return statut || 'N/A';
+    }
+  };
 
   return (
-    <div className="equipement-template" style={{ width: '210mm', minHeight: '297mm', padding: '15mm', margin: '0 auto', backgroundColor: 'white', fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '11pt', color: '#000', position: 'relative' }}>
-      <div style={{ marginBottom: '30px', borderBottom: '2px solid #003366', paddingBottom: '15px' }}><div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}><div><EXDLogo /></div><div style={{ textAlign: 'right' }}><div style={{ fontSize: '10pt', color: '#666' }}>Imprimé le : {formatDate(new Date())}</div></div></div></div>
-      <div style={{ textAlign: 'center', margin: '30px 0' }}><h1 style={{ fontSize: '20pt', fontWeight: 'bold', color: '#003366', margin: '0' }}>FICHE ÉQUIPEMENT</h1></div>
-      <div style={{ marginBottom: '30px' }}><h2 style={{ fontSize: '14pt', fontWeight: 'bold', color: '#003366', borderBottom: '2px solid #003366', paddingBottom: '5px', marginBottom: '15px' }}>📦 Informations Générales</h2><div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', backgroundColor: '#f8f9fa', padding: '20px', borderRadius: '8px' }}><div><div style={{ fontSize: '10pt', color: '#666', marginBottom: '5px' }}>Nom de l'équipement</div><div style={{ fontSize: '12pt', fontWeight: 'bold' }}>{equipement?.nom || 'N/A'}</div></div><div><div style={{ fontSize: '10pt', color: '#666', marginBottom: '5px' }}>Type</div><div style={{ fontSize: '12pt', fontWeight: 'bold', color: '#0066CC' }}>{equipement?.type || 'N/A'}</div></div><div><div style={{ fontSize: '10pt', color: '#666', marginBottom: '5px' }}>Marque</div><div style={{ fontSize: '12pt', fontWeight: 'bold' }}>{equipement?.marque || 'N/A'}</div></div><div><div style={{ fontSize: '10pt', color: '#666', marginBottom: '5px' }}>Modèle</div><div style={{ fontSize: '12pt', fontWeight: 'bold' }}>{equipement?.modele || 'N/A'}</div></div><div><div style={{ fontSize: '10pt', color: '#666', marginBottom: '5px' }}>Numéro de série</div><div style={{ fontSize: '12pt', fontWeight: 'bold' }}>{equipement?.numero_serie || 'N/A'}</div></div><div><div style={{ fontSize: '10pt', color: '#666', marginBottom: '5px' }}>État</div><div><span style={{ padding: '5px 15px', borderRadius: '20px', fontSize: '11pt', fontWeight: 'bold', backgroundColor: etat.bg, color: etat.text }}>{equipement?.etat === 'neuf' ? '✨ Neuf' : equipement?.etat === 'bon' ? '✅ Bon' : equipement?.etat === 'usage' ? '🔧 Usagé' : equipement?.etat === 'reparer' ? '⚠️ À réparer' : 'N/A'}</span></div></div></div></div>
-      <div style={{ marginBottom: '30px' }}><h2 style={{ fontSize: '14pt', fontWeight: 'bold', color: '#003366', borderBottom: '2px solid #003366', paddingBottom: '5px', marginBottom: '15px' }}>⚙️ Spécifications Techniques</h2><div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', backgroundColor: '#f8f9fa', padding: '20px', borderRadius: '8px' }}><div><div style={{ fontSize: '10pt', color: '#666', marginBottom: '5px' }}>Puissance</div><div style={{ fontSize: '12pt', fontWeight: 'bold' }}>{equipement?.puissance || 'N/A'}</div></div><div><div style={{ fontSize: '10pt', color: '#666', marginBottom: '5px' }}>Capacité</div><div style={{ fontSize: '12pt', fontWeight: 'bold' }}>{equipement?.capacite || 'N/A'}</div></div><div><div style={{ fontSize: '10pt', color: '#666', marginBottom: '5px' }}>Tension</div><div style={{ fontSize: '12pt', fontWeight: 'bold' }}>{equipement?.tension || 'N/A'}</div></div><div><div style={{ fontSize: '10pt', color: '#666', marginBottom: '5px' }}>Localisation</div><div style={{ fontSize: '12pt', fontWeight: 'bold' }}>{equipement?.localisation || 'N/A'}</div></div></div></div>
-      <div style={{ marginBottom: '30px' }}><h2 style={{ fontSize: '14pt', fontWeight: 'bold', color: '#003366', borderBottom: '2px solid #003366', paddingBottom: '5px', marginBottom: '15px' }}>💰 Informations Financières</h2><div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', backgroundColor: '#f8f9fa', padding: '20px', borderRadius: '8px' }}><div><div style={{ fontSize: '10pt', color: '#666', marginBottom: '5px' }}>Prix d'achat</div><div style={{ fontSize: '12pt', fontWeight: 'bold', color: '#10b981' }}>${formatCurrency(equipement?.prix_achat_usd)}</div></div><div><div style={{ fontSize: '10pt', color: '#666', marginBottom: '5px' }}>Fournisseur</div><div style={{ fontSize: '12pt', fontWeight: 'bold' }}>{equipement?.fournisseur || 'N/A'}</div></div></div></div>
-      {equipement?.description && (<div style={{ marginBottom: '30px' }}><h2 style={{ fontSize: '14pt', fontWeight: 'bold', color: '#003366', borderBottom: '2px solid #003366', paddingBottom: '5px', marginBottom: '15px' }}>📝 Description</h2><div style={{ backgroundColor: '#fff8dc', padding: '15px', borderRadius: '8px', border: '1px solid #ffd700' }}><p style={{ margin: '0', fontSize: '11pt', lineHeight: '1.6' }}>{equipement.description}</p></div></div>)}
-      {equipement?.notes && (<div style={{ marginBottom: '30px' }}><h2 style={{ fontSize: '14pt', fontWeight: 'bold', color: '#003366', borderBottom: '2px solid #003366', paddingBottom: '5px', marginBottom: '15px' }}>📌 Notes</h2><div style={{ backgroundColor: '#e0f2fe', padding: '15px', borderRadius: '8px', border: '1px solid #0ea5e9' }}><p style={{ margin: '0', fontSize: '11pt', lineHeight: '1.6' }}>{equipement.notes}</p></div></div>)}
-      <div style={{ position: 'absolute', bottom: '15mm', left: '15mm', right: '15mm', borderTop: '1px solid #ddd', paddingTop: '15px', fontSize: '9pt', color: '#666' }}><div style={{ display: 'flex', justifyContent: 'space-between' }}><div><div style={{ fontWeight: 'bold', color: '#003366', marginBottom: '5px' }}>FacturApp</div><div>Contact : {entreprise?.telephone || '+243 XXX XXX XXX'}</div><div>Email: {entreprise?.email || 'contact@facturapp.com'}</div></div><div style={{ textAlign: 'right' }}><div style={{ fontSize: '8pt', fontStyle: 'italic' }}>Document confidentiel</div><div style={{ fontSize: '8pt', fontStyle: 'italic' }}>Fiche équipement générée par FacturApp</div></div></div></div>
-      <style>{`@media print { .equipement-template { width: 210mm; min-height: 297mm; margin: 0; padding: 15mm; } body { margin: 0; padding: 0; } }`}</style>
+    <div className="equipement-template" style={{
+      width: '210mm',
+      minHeight: '297mm',
+      padding: '30px 40px',
+      margin: '0 auto',
+      backgroundColor: 'white',
+      fontFamily: 'Arial, Helvetica, sans-serif',
+      fontSize: '11pt',
+      color: '#000',
+      position: 'relative'
+    }}>
+      {/* En-tête - EXACT comme facture */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '30px' }}>
+        <div><EXDLogo /></div>
+        <div style={{ textAlign: 'right', maxWidth: '400px' }}>
+          <div style={{ fontWeight: 'bold', fontSize: '12pt', marginBottom: '5px', color: '#002654' }}>
+            Fiche Équipement
+          </div>
+          <div style={{ fontSize: '10pt', color: '#333', lineHeight: '1.4' }}>
+            Date d'impression : {formatDate(new Date())}
+          </div>
+        </div>
+      </div>
+
+      {/* Titre - EXACT comme facture */}
+      <div style={{ marginBottom: '20px' }}>
+        <div style={{ fontSize: '24pt', fontWeight: 'bold', color: '#002654', marginBottom: '10px' }}>
+          FICHE ÉQUIPEMENT
+        </div>
+        <div style={{ marginBottom: '8px' }}>
+          <span style={{ fontWeight: 'bold' }}>Nom : </span>
+          <span>{equipement?.nom || 'N/A'}</span>
+        </div>
+        <div style={{ marginBottom: '8px' }}>
+          <span style={{ fontWeight: 'bold' }}>Numéro de série : </span>
+          <span>{equipement?.numero_serie || 'N/A'}</span>
+        </div>
+        <div style={{ marginBottom: '20px' }}>
+          <span style={{ fontWeight: 'bold' }}>Statut : </span>
+          <span>{getStatutLabel(equipement?.statut)}</span>
+        </div>
+      </div>
+
+      {/* Tableau des détails de l'équipement */}
+      <table style={{
+        width: '100%',
+        borderCollapse: 'collapse',
+        marginBottom: '20px',
+        border: '1px solid #cccccc'
+      }}>
+        <thead>
+          <tr style={{ backgroundColor: '#e6e6e6' }}>
+            <th style={{ padding: '10px 8px', textAlign: 'left', fontWeight: 'bold', borderRight: '1px solid #cccccc', borderBottom: '1px solid #cccccc', fontSize: '10pt' }}>Champ</th>
+            <th style={{ padding: '10px 8px', textAlign: 'left', fontWeight: 'bold', borderBottom: '1px solid #cccccc', fontSize: '10pt' }}>Valeur</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style={{ borderBottom: '1px solid #cccccc' }}>
+            <td style={{ padding: '10px 8px', borderRight: '1px solid #cccccc', fontWeight: 'bold' }}>Type</td>
+            <td style={{ padding: '10px 8px' }}>{equipement?.type || 'N/A'}</td>
+          </tr>
+          <tr style={{ borderBottom: '1px solid #cccccc' }}>
+            <td style={{ padding: '10px 8px', borderRight: '1px solid #cccccc', fontWeight: 'bold' }}>Marque</td>
+            <td style={{ padding: '10px 8px' }}>{equipement?.marque || 'N/A'}</td>
+          </tr>
+          <tr style={{ borderBottom: '1px solid #cccccc' }}>
+            <td style={{ padding: '10px 8px', borderRight: '1px solid #cccccc', fontWeight: 'bold' }}>Modèle</td>
+            <td style={{ padding: '10px 8px' }}>{equipement?.modele || 'N/A'}</td>
+          </tr>
+          <tr style={{ borderBottom: '1px solid #cccccc' }}>
+            <td style={{ padding: '10px 8px', borderRight: '1px solid #cccccc', fontWeight: 'bold' }}>Emplacement</td>
+            <td style={{ padding: '10px 8px' }}>{equipement?.emplacement || 'N/A'}</td>
+          </tr>
+          <tr style={{ borderBottom: '1px solid #cccccc' }}>
+            <td style={{ padding: '10px 8px', borderRight: '1px solid #cccccc', fontWeight: 'bold' }}>Date d'acquisition</td>
+            <td style={{ padding: '10px 8px' }}>{formatDate(equipement?.date_acquisition)}</td>
+          </tr>
+          <tr style={{ borderBottom: '1px solid #cccccc' }}>
+            <td style={{ padding: '10px 8px', borderRight: '1px solid #cccccc', fontWeight: 'bold' }}>Dernière maintenance</td>
+            <td style={{ padding: '10px 8px' }}>{formatDate(equipement?.derniere_maintenance)}</td>
+          </tr>
+          <tr style={{ borderBottom: '1px solid #cccccc' }}>
+            <td style={{ padding: '10px 8px', borderRight: '1px solid #cccccc', fontWeight: 'bold' }}>Prochaine maintenance</td>
+            <td style={{ padding: '10px 8px' }}>{formatDate(equipement?.prochaine_maintenance)}</td>
+          </tr>
+          <tr style={{ borderBottom: '1px solid #cccccc' }}>
+            <td style={{ padding: '10px 8px', borderRight: '1px solid #cccccc', fontWeight: 'bold' }}>Valeur (USD)</td>
+            <td style={{ padding: '10px 8px' }}>${equipement?.valeur || 0}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      {/* Description */}
+      {equipement?.description && (
+        <div style={{ marginTop: '20px', marginBottom: '40px' }}>
+          <div style={{ fontSize: '14pt', fontWeight: 'bold', color: '#002654', marginBottom: '10px' }}>Description</div>
+          <div style={{ padding: '10px', border: '1px solid #cccccc', borderRadius: '4px', backgroundColor: '#f9f9f9' }}>
+            {equipement.description}
+          </div>
+        </div>
+      )}
+
+      {/* Notes */}
+      {equipement?.notes && (
+        <div style={{ marginTop: '20px', marginBottom: '40px' }}>
+          <div style={{ fontSize: '14pt', fontWeight: 'bold', color: '#002654', marginBottom: '10px' }}>Notes</div>
+          <div style={{ padding: '10px', border: '1px solid #cccccc', borderRadius: '4px', backgroundColor: '#f9f9f9' }}>
+            {equipement.notes}
+          </div>
+        </div>
+      )}
+
+      {/* Footer - EXACT comme facture */}
+      <div style={{
+        position: 'absolute',
+        bottom: '30px',
+        left: '40px',
+        right: '40px',
+        borderTop: '2px solid #002654',
+        paddingTop: '20px',
+        fontSize: '9pt',
+        color: '#333'
+      }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <div style={{ flex: '1', marginRight: '30px' }}>
+            <div style={{ fontWeight: 'bold', color: '#002654', marginBottom: '8px', fontSize: '10pt' }}>EXD Services</div>
+            <div style={{ marginBottom: '5px' }}><span style={{ fontWeight: 'bold' }}>Contact : </span><span>+243 815 124 245 / +243 824 104 000</span></div>
+            <div style={{ marginBottom: '5px' }}><span style={{ fontWeight: 'bold' }}>Email : </span><span>sales@exadgroup.org</span><span style={{ margin: '0 5px' }}>•</span><span style={{ fontWeight: 'bold' }}>Web : </span><span>www.exadgroup.org</span></div>
+            <div style={{ marginBottom: '10px' }}><span style={{ fontWeight: 'bold' }}>Siège Social : </span><span>7ème Avenue, Immeuble Kasaï N°36, Kinshasa - République Démocratique du Congo</span></div>
+            <div style={{ marginBottom: '5px' }}><span style={{ fontWeight: 'bold' }}>SWIFT/BIC : </span><span>EXADCD33</span><span style={{ margin: '0 5px' }}>•</span><span style={{ fontWeight: 'bold' }}>IBAN : </span><span>CD 02 0001000010175120001 - USD</span></div>
+            <div style={{ marginBottom: '5px' }}><span style={{ fontWeight: 'bold' }}>Compte : </span><span>020001000010175120001 - USD</span></div>
+            <div style={{ marginBottom: '5px' }}><span style={{ fontWeight: 'bold' }}>RCCM : </span><span>CD/KIN/RCCM/2007-B-21563</span><span style={{ margin: '0 5px' }}>•</span><span style={{ fontWeight: 'bold' }}>IDNAT : </span><span>A1622735F</span></div>
+            <div style={{ marginBottom: '10px' }}><span style={{ fontWeight: 'bold' }}>Ecobank : </span><span>/000260000103009450130 - USD • EXAD sarl</span></div>
+            <div style={{ fontSize: '8pt', fontStyle: 'italic', color: '#666' }}>Fiche équipement générée par FacturApp</div>
+          </div>
+          <div style={{ width: '250px', textAlign: 'right' }}>
+            <div style={{ fontWeight: 'bold', marginBottom: '5px', color: '#002654' }}>ISRAEL KANDA</div>
+            <div style={{ fontSize: '9pt', marginBottom: '3px' }}>Technical Support Team Leader</div>
+            <div style={{ fontSize: '9pt', marginBottom: '3px' }}>Fleet Management</div>
+            <div style={{ marginTop: '8px', fontSize: '10pt' }}>
+              <div style={{ marginBottom: '3px' }}>+243 971 661 715</div>
+              <div>israelkanda@exadgroup.org</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <style>{`@media print { .equipement-template { width: 210mm; height: 297mm; margin: 0; padding: 30px 40px; } body { margin: 0; padding: 0; } }`}</style>
     </div>
   );
 };
