@@ -9,6 +9,7 @@ import UserManagement from './components/UserManagement';
 import ThemeToggle from './components/ThemeToggle';
 import LanguageSelector from './components/LanguageSelector';
 import PrintableInvoice from './components/PrintableInvoice';
+import PrintableClient from './components/PrintableClient';
 import axios from 'axios';
 
 // Constantes pour l'automobile
