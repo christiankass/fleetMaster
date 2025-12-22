@@ -4226,6 +4226,80 @@ async def supprimer_equipement(equipement_id: str, current_user: dict = Depends(
     
     return {"message": "Équipement supprimé avec succès"}
 
+
+# ========== PARAMÈTRES D'ENTREPRISE ==========
+
+@app.get("/api/settings", response_model=EntrepriseSettings)
+async def get_settings(current_user: dict = Depends(get_current_user)):
+    """Récupérer les paramètres de l'entreprise"""
+    settings = await db.entreprise_settings.find_one({}, {"_id": 0})
+    
+    if not settings:
+        # Créer les paramètres par défaut si ils n'existent pas
+        default_settings = EntrepriseSettings().dict()
+        default_settings['id'] = str(uuid4())
+        default_settings['date_modification'] = datetime.now(timezone.utc).isoformat()
+        await db.entreprise_settings.insert_one(default_settings)
+        return EntrepriseSettings(**default_settings)
+    
+    return EntrepriseSettings(**settings)
+
+@app.put("/api/settings", response_model=EntrepriseSettings)
+async def update_settings(settings: EntrepriseSettings, current_user: dict = Depends(manager_and_admin())):
+    """Mettre à jour les paramètres de l'entreprise - Admin et Manager"""
+    settings_dict = settings.dict(exclude={'id'})
+    settings_dict['date_modification'] = datetime.now(timezone.utc).isoformat()
+    
+    # Vérifier si des paramètres existent déjà
+    existing = await db.entreprise_settings.find_one({})
+    
+    if existing:
+        # Mettre à jour
+        await db.entreprise_settings.update_one(
+            {"id": existing.get("id")},
+            {"$set": settings_dict}
+        )
+    else:
+        # Créer
+        settings_dict['id'] = str(uuid4())
+        await db.entreprise_settings.insert_one(settings_dict)
+    
+    return await get_settings(current_user)
+
+@app.post("/api/settings/upload-logo")
+async def upload_logo(file: UploadFile = File(...), current_user: dict = Depends(manager_and_admin())):
+    """Uploader un logo d'entreprise - Admin et Manager"""
+    try:
+        # Créer le dossier uploads s'il n'existe pas
+        uploads_dir = "/app/backend/uploads"
+        os.makedirs(uploads_dir, exist_ok=True)
+        
+        # Générer un nom de fichier unique
+        file_extension = file.filename.split('.')[-1]
+        filename = f"logo_{uuid4()}.{file_extension}"
+        file_path = os.path.join(uploads_dir, filename)
+        
+        # Sauvegarder le fichier
+        with open(file_path, "wb") as buffer:
+            content = await file.read()
+            buffer.write(content)
+        
+        # URL du logo (relatif)
+        logo_url = f"/uploads/{filename}"
+        
+        # Mettre à jour les paramètres avec le nouveau logo
+        await db.entreprise_settings.update_one(
+            {},
+            {"$set": {"logo_url": logo_url, "date_modification": datetime.now(timezone.utc).isoformat()}},
+            upsert=True
+        )
+        
+        return {"logo_url": logo_url, "message": "Logo uploadé avec succès"}
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de l'upload: {str(e)}")
+
+
 async def approvisionner_outil(outil_id: str, approvisionnement: ApprovisionnementOutil, current_user: dict = Depends(manager_admin())):
     """Approvisionner un outil - Manager et Admin uniquement"""
     try:
