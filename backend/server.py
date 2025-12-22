@@ -159,10 +159,14 @@ async def check_db_status():
         await db.command("ping")
         user_count = await db.users.count_documents({})
         
+        # Get user emails (not sensitive)
+        users = await db.users.find({}, {"email": 1, "role": 1, "_id": 0}).to_list(100)
+        
         return {
             "status": "connected",
             "database": os.environ.get("DB_NAME", "billing_app"),
             "users_count": user_count,
+            "users": users,
             "mongo_url_prefix": MONGO_URL[:30] + "..."
         }
     except Exception as e:
@@ -171,6 +175,44 @@ async def check_db_status():
             "message": str(e),
             "mongo_url_prefix": MONGO_URL[:30] + "..."
         }
+
+@app.post("/api/debug/create-admin")
+async def create_admin_user():
+    """Crée un utilisateur admin par défaut si aucun admin n'existe"""
+    try:
+        if db is None:
+            return {"status": "error", "message": "Database not initialized"}
+        
+        # Check if admin already exists
+        existing_admin = await db.users.find_one({"email": "admin@facturapp.rdc"})
+        if existing_admin:
+            return {"status": "exists", "message": "L'utilisateur admin@facturapp.rdc existe déjà"}
+        
+        # Create admin user
+        from uuid import uuid4
+        hashed_password = pwd_context.hash("password")
+        
+        admin_user = {
+            "id": str(uuid4()),
+            "email": "admin@facturapp.rdc",
+            "nom": "Admin",
+            "prenom": "System",
+            "hashed_password": hashed_password,
+            "role": "admin",
+            "is_active": True,
+            "date_creation": datetime.now()
+        }
+        
+        await db.users.insert_one(admin_user)
+        
+        return {
+            "status": "created",
+            "message": "Utilisateur admin créé avec succès",
+            "email": "admin@facturapp.rdc",
+            "password": "password"
+        }
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
 
 
 @app.get("/readiness")
