@@ -291,32 +291,7 @@ const AppContent = () => {
   const [searchFactures, setSearchFactures] = useState('');
   const [searchPaiements, setSearchPaiements] = useState('');
   const [searchServices, setSearchServices] = useState('');
-  const [notifications, setNotifications] = useState([
-    {
-      id: 1,
-      type: 'info',
-      title: 'Nouvelle facture créée',
-      message: 'La facture #FAC-001 a été créée pour Client Test',
-      date: new Date().toISOString(),
-      read: false
-    },
-    {
-      id: 2,
-      type: 'success',
-      title: 'Paiement reçu',
-      message: 'Paiement de $150 reçu pour la facture #FAC-002',
-      date: new Date(Date.now() - 3600000).toISOString(),
-      read: false
-    },
-    {
-      id: 3,
-      type: 'warning',
-      title: 'Stock faible',
-      message: 'Le stock de Perceuse électrique est faible (2 unités)',
-      date: new Date(Date.now() - 7200000).toISOString(),
-      read: true
-    }
-  ]);
+  const [notifications, setNotifications] = useState([]);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showAllNotifications, setShowAllNotifications] = useState(false);
 
