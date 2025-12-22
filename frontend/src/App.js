@@ -9071,6 +9071,40 @@ const AppContent = () => {
           }}
         />
       )}
+
+      {/* Modal d'impression de mission */}
+      {showPrintMissionModal && printMission && (
+        <PrintableMission
+          mission={printMission}
+          client={clients.find(c => c.id === printMission.client_id)}
+          onClose={() => {
+            setShowPrintMissionModal(false);
+            setPrintMission(null);
+          }}
+        />
+      )}
+
+      {/* Modal d'impression d'outil */}
+      {showPrintOutilModal && printOutil && (
+        <PrintableOutil
+          outil={printOutil}
+          onClose={() => {
+            setShowPrintOutilModal(false);
+            setPrintOutil(null);
+          }}
+        />
+      )}
+
+      {/* Modal d'impression d'équipement */}
+      {showPrintEquipementModal && printEquipement && (
+        <PrintableEquipement
+          equipement={printEquipement}
+          onClose={() => {
+            setShowPrintEquipementModal(false);
+            setPrintEquipement(null);
+          }}
+        />
+      )}
     </div>
   );
 };
