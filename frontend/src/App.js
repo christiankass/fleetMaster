@@ -2865,8 +2865,8 @@ const AppContent = () => {
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
                         <button
                           onClick={() => {
-                            setSelectedDevisDetails(devisItem);
-                            setShowDevisDetailsModal(true);
+                            setPrintFacture(devisItem);
+                            setShowPrintModal(true);
                           }}
                           className="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
                         >
