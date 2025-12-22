@@ -3362,10 +3362,10 @@ const AppContent = () => {
                   </td>
                 </tr>
               ))}
-              {Array.isArray(paiements) && paiements.length === 0 && (
+              {filteredPaiements.length === 0 && (
                 <tr>
                   <td colSpan="6" className="px-6 py-4 text-center text-gray-500 dark:text-gray-400">
-                    Aucun paiement enregistré
+                    {searchPaiements ? `Aucun paiement trouvé pour "${searchPaiements}"` : 'Aucun paiement enregistré'}
                   </td>
                 </tr>
               )}
@@ -3374,7 +3374,7 @@ const AppContent = () => {
         </div>
       </div>
     </div>
-  );
+  );};
 
   const renderSalesContent = () => (
     <div className="space-y-6">
