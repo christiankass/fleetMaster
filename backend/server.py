@@ -624,6 +624,38 @@ class Equipement(BaseModel):
     fournisseur: Optional[str] = None
     prix_achat_usd: Optional[float] = None
     garantie_mois: Optional[int] = None
+
+# Model pour les paramètres d'entreprise
+class EntrepriseSettings(BaseModel):
+    id: Optional[str] = None
+    # Informations générales
+    nom_entreprise: str = "EXD Services"
+    logo_url: Optional[str] = None
+    
+    # Coordonnées
+    telephone1: str = "+243 815 124 245"
+    telephone2: Optional[str] = "+243 824 104 000"
+    email: str = "sales@exadgroup.org"
+    website: str = "www.exadgroup.org"
+    adresse: str = "7ème Avenue, Immeuble Kasaï N°36, Kinshasa - République Démocratique du Congo"
+    
+    # Coordonnées bancaires
+    swift_bic: str = "EXADCD33"
+    iban: str = "CD 02 0001000010175120001 - USD"
+    compte_bancaire: str = "020001000010175120001 - USD"
+    rccm: str = "CD/KIN/RCCM/2007-B-21563"
+    idnat: str = "A1622735F"
+    ecobank: str = "/000260000103009450130 - USD • EXAD sarl"
+    
+    # Contact principal
+    contact_nom: str = "ISRAEL KANDA"
+    contact_titre: str = "Technical Support Team Leader"
+    contact_departement: str = "Fleet Management"
+    contact_telephone: str = "+243 971 661 715"
+    contact_email: str = "israelkanda@exadgroup.org"
+    
+    date_modification: Optional[str] = None
+
     notes: Optional[str] = None
     date_creation: Optional[datetime] = None
     date_modification: Optional[datetime] = None
