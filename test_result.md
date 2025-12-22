@@ -1838,7 +1838,7 @@ frontend:
 
 test_plan:
   current_focus:
-    - "Test du nouveau dashboard avec raccourcis et graphique dans FacturApp"
+    - "Test nouveau modèle de facture personnalisé avec logo EXD"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
