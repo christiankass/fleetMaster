@@ -2076,7 +2076,7 @@ const AppContent = () => {
           ))}
           {filteredClients.length === 0 && searchClients && (
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-8 text-center">
-              <p className="text-gray-500 dark:text-gray-400">Aucun client trouvé pour "{searchClients}"</p>
+              <p className="text-gray-500 dark:text-gray-400">Aucun client trouvé pour &quot;{searchClients}&quot;</p>
             </div>
           )}
           {filteredClients.length === 0 && !searchClients && Array.isArray(clients) && clients.length === 0 && (
