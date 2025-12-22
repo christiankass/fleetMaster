@@ -290,6 +290,7 @@ const AppContent = () => {
   const [searchClients, setSearchClients] = useState('');
   const [searchFactures, setSearchFactures] = useState('');
   const [searchPaiements, setSearchPaiements] = useState('');
+  const [searchServices, setSearchServices] = useState('');
   const [notifications, setNotifications] = useState([
     {
       id: 1,
