@@ -1929,26 +1929,52 @@ const AppContent = () => {
     </div>
   );
 
-  const renderClientsContent = () => (
+  const renderClientsContent = () => {
+    // Filtrage des clients
+    const filteredClients = Array.isArray(clients) ? clients.filter(client => {
+      if (!searchClients) return true;
+      const search = searchClients.toLowerCase();
+      const fullName = `${client.prenom || ''} ${client.nom || ''} ${client.postnom || ''}`.toLowerCase();
+      return fullName.includes(search) || 
+             (client.email && client.email.toLowerCase().includes(search)) ||
+             (client.telephone && client.telephone.includes(search));
+    }) : [];
+
+    return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <h3 className="text-lg font-medium text-gray-900 dark:text-white">Gestion des clients</h3>
-        <button 
-          onClick={() => {
-            closeAllModals();
-            resetClientForm();
-            setShowClientModal(true);
-          }}
-          className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
-        >
-          <span>👥</span> {t('clients.add')}
-        </button>
+        <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+          {/* Barre de recherche */}
+          <div className="relative">
+            <input
+              type="text"
+              placeholder="Rechercher un client..."
+              value={searchClients}
+              onChange={(e) => setSearchClients(e.target.value)}
+              className="w-full sm:w-64 px-4 py-2 pl-10 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+            />
+            <svg className="absolute left-3 top-2.5 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+          <button 
+            onClick={() => {
+              closeAllModals();
+              resetClientForm();
+              setShowClientModal(true);
+            }}
+            className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
+          >
+            <span>👥</span> {t('clients.add')}
+          </button>
+        </div>
       </div>
 
       {/* AFFICHAGE MOBILE : Cards empilées */}
       <div className="lg:hidden">
         <div className="space-y-4">
-          {Array.isArray(clients) && clients.map((client) => (
+          {filteredClients.map((client) => (
             <div key={client.id || client.email || Math.random()} 
                  className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4">
               {/* Header de la card avec nom et avatar */}
