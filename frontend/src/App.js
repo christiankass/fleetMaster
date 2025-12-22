@@ -3070,7 +3070,7 @@ const AppContent = () => {
         </div>
       )}
     </div>
-  );
+  );};
 
 
   const renderMissionsContent = () => (
