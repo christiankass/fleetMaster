@@ -9014,6 +9014,19 @@ const AppContent = () => {
           </div>
         </div>
       )}
+
+      {/* Modal d'impression de facture */}
+      {showPrintModal && printFacture && (
+        <PrintableInvoice
+          facture={printFacture}
+          client={clients.find(c => c.id === printFacture.client_id)}
+          services={services}
+          onClose={() => {
+            setShowPrintModal(false);
+            setPrintFacture(null);
+          }}
+        />
+      )}
     </div>
   );
 };
