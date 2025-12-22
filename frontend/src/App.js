@@ -2143,13 +2143,23 @@ const AppContent = () => {
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
                     <button
                       onClick={() => {
-                        setSelectedClientDetails(client);
-                        setShowClientDetailsModal(true);
+                        setPrintClient(client);
+                        setShowPrintClientModal(true);
                       }}
                       className="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
-                      title="Voir les détails complets"
+                      title="Voir la fiche client"
                     >
                       👁️ {t('btn.details')}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setPrintClient(client);
+                        setShowPrintClientModal(true);
+                      }}
+                      className="text-green-600 hover:text-green-900 dark:text-green-400 dark:hover:text-green-300"
+                      title="Imprimer la fiche client"
+                    >
+                      🖨️ Imprimer
                     </button>
                     <button
                       onClick={async () => {
