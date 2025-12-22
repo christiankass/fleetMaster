@@ -285,6 +285,11 @@ const AppContent = () => {
   const [outils, setOutils] = useState([]);
   const [equipements, setEquipements] = useState([]);
   const [selectedFacture, setSelectedFacture] = useState(null);
+  
+  // États de recherche
+  const [searchClients, setSearchClients] = useState('');
+  const [searchFactures, setSearchFactures] = useState('');
+  const [searchPaiements, setSearchPaiements] = useState('');
   const [notifications, setNotifications] = useState([
     {
       id: 1,
