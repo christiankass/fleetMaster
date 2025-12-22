@@ -148,6 +148,31 @@ async def health_check_root():
         "timestamp": datetime.now().isoformat()
     }
 
+@app.get("/api/debug/db-status")
+async def check_db_status():
+    """Vérifie l'état de la connexion MongoDB"""
+    try:
+        if db is None:
+            return {"status": "error", "message": "Database not initialized", "mongo_url": MONGO_URL[:30] + "..."}
+        
+        # Test connection
+        await db.command("ping")
+        user_count = await db.users.count_documents({})
+        
+        return {
+            "status": "connected",
+            "database": os.environ.get("DB_NAME", "billing_app"),
+            "users_count": user_count,
+            "mongo_url_prefix": MONGO_URL[:30] + "..."
+        }
+    except Exception as e:
+        return {
+            "status": "error",
+            "message": str(e),
+            "mongo_url_prefix": MONGO_URL[:30] + "..."
+        }
+
+
 @app.get("/readiness")
 async def readiness_check():
     """Readiness check pour Kubernetes"""
