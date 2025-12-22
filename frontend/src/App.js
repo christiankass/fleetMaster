@@ -3227,19 +3227,44 @@ const AppContent = () => {
   );
 
 
-  const renderPaymentsContent = () => (
+  const renderPaymentsContent = () => {
+    // Filtrage des paiements
+    const filteredPaiements = Array.isArray(paiements) ? paiements.filter(paiement => {
+      if (!searchPaiements) return true;
+      const search = searchPaiements.toLowerCase();
+      return (paiement.facture_numero && paiement.facture_numero.toLowerCase().includes(search)) || 
+             (paiement.client_nom && paiement.client_nom.toLowerCase().includes(search)) ||
+             (paiement.methode_paiement && paiement.methode_paiement.toLowerCase().includes(search));
+    }) : [];
+
+    return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <h3 className="text-lg font-medium text-gray-900 dark:text-white">{t('payments.title2')}</h3>
-        <button 
-          onClick={() => {
-            closeAllModals();
-            setShowPaiementModal(true);
-          }}
-          className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
-        >
-          <span>💳</span> {t('payments.newPayment')}
-        </button>
+        <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+          {/* Barre de recherche */}
+          <div className="relative">
+            <input
+              type="text"
+              placeholder="Rechercher un paiement..."
+              value={searchPaiements}
+              onChange={(e) => setSearchPaiements(e.target.value)}
+              className="w-full sm:w-64 px-4 py-2 pl-10 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+            />
+            <svg className="absolute left-3 top-2.5 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+          <button 
+            onClick={() => {
+              closeAllModals();
+              setShowPaiementModal(true);
+            }}
+            className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
+          >
+            <span>💳</span> {t('payments.newPayment')}
+          </button>
+        </div>
       </div>
 
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
@@ -3268,7 +3293,7 @@ const AppContent = () => {
               </tr>
             </thead>
             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {Array.isArray(paiements) && paiements.map((paiement) => (
+              {filteredPaiements.map((paiement) => (
                 <tr key={paiement.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm font-medium text-gray-900 dark:text-white">
