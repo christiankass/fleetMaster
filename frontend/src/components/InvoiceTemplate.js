@@ -1,34 +1,10 @@
 import React from 'react';
 
-// Logo EXD SVG Component
+// Logo EXD - EXACT reproduction
 const EXDLogo = () => (
-  <svg width="120" height="60" viewBox="0 0 120 60" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <style>{`
-        .logo-text { font-family: Arial, sans-serif; font-weight: bold; fill: #003366; }
-        .logo-subtext { font-family: Arial, sans-serif; font-weight: normal; fill: #666; font-size: 10px; }
-      `}</style>
-    </defs>
-    {/* Bloc E */}
-    <rect x="0" y="10" width="15" height="35" fill="#003366"/>
-    <rect x="15" y="10" width="10" height="10" fill="#0066CC"/>
-    <rect x="15" y="22.5" width="10" height="10" fill="#0066CC"/>
-    <rect x="15" y="35" width="10" height="10" fill="#0066CC"/>
-    
-    {/* Bloc X */}
-    <rect x="30" y="10" width="8" height="35" fill="#003366" transform="rotate(30 34 27.5)"/>
-    <rect x="42" y="10" width="8" height="35" fill="#003366" transform="rotate(-30 46 27.5)"/>
-    
-    {/* Bloc D */}
-    <rect x="55" y="10" width="15" height="35" fill="#003366"/>
-    <path d="M 70 10 Q 85 10 85 27.5 Q 85 45 70 45 Z" fill="#0066CC"/>
-    
-    {/* Texte EXD */}
-    <text x="0" y="58" className="logo-text" fontSize="24">EXD</text>
-    
-    {/* Solution & Services */}
-    <text x="95" y="35" className="logo-subtext">Solution &</text>
-    <text x="95" y="47" className="logo-subtext">Services</text>
+  <svg width="180" height="80" viewBox="0 0 180 80" xmlns="http://www.w3.org/2000/svg">
+    <text x="0" y="50" style={{ fontFamily: 'Arial Black, Arial, sans-serif', fontSize: '48px', fontWeight: 'bold', fill: '#002654' }}>EXD</text>
+    <text x="0" y="70" style={{ fontFamily: 'Arial, sans-serif', fontSize: '12px', fill: '#888888' }}>Solution & Services</text>
   </svg>
 );
 
@@ -52,7 +28,7 @@ const InvoiceTemplate = ({ facture, client, services, entreprise }) => {
     <div className="invoice-template" style={{
       width: '210mm',
       minHeight: '297mm',
-      padding: '15mm',
+      padding: '30px 40px',
       margin: '0 auto',
       backgroundColor: 'white',
       fontFamily: 'Arial, Helvetica, sans-serif',
@@ -60,41 +36,35 @@ const InvoiceTemplate = ({ facture, client, services, entreprise }) => {
       color: '#000',
       position: 'relative'
     }}>
-      {/* En-tête */}
-      <div style={{ marginBottom: '20px', borderBottom: '1px solid #ddd', paddingBottom: '10px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          {/* Logo */}
-          <div>
-            <EXDLogo />
+      {/* En-tête avec logo et destinataire */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '30px' }}>
+        {/* Logo gauche */}
+        <div>
+          <EXDLogo />
+        </div>
+        
+        {/* Destinataire droite */}
+        <div style={{ textAlign: 'right', maxWidth: '400px' }}>
+          <div style={{ fontWeight: 'bold', fontSize: '12pt', marginBottom: '5px', color: '#002654' }}>
+            {client?.nom || ''} {client?.prenom || ''} {client?.postnom || ''}
           </div>
-          
-          {/* Informations entreprise destinataire */}
-          <div style={{ textAlign: 'right', maxWidth: '300px' }}>
-            <div style={{ fontWeight: 'bold', fontSize: '12pt', marginBottom: '5px' }}>
-              {client?.nom || ''} {client?.prenom || ''} {client?.postnom || ''}
-            </div>
-            <div style={{ fontSize: '10pt', color: '#666' }}>
-              {client?.adresse || ''}<br />
-              {client?.ville || ''}, {client?.pays || 'RDC'}
-            </div>
+          <div style={{ fontSize: '10pt', color: '#333', lineHeight: '1.4' }}>
+            {client?.adresse || ''}<br />
+            {client?.ville || ''} - {client?.pays || 'RDC'}
           </div>
         </div>
       </div>
 
-      {/* Titre de la facture */}
-      <div style={{ textAlign: 'center', margin: '20px 0' }}>
-        <h1 style={{ fontSize: '18pt', fontWeight: 'bold', color: '#003366', margin: '0' }}>
-          FACTURE N° {facture.numero_facture || 'N/A'}
-        </h1>
-      </div>
-
-      {/* Date et Concerne */}
+      {/* Titre facture et date */}
       <div style={{ marginBottom: '20px' }}>
+        <div style={{ fontSize: '24pt', fontWeight: 'bold', color: '#002654', marginBottom: '10px' }}>
+          FACTURE N° {facture.numero_facture || 'N/A'}
+        </div>
         <div style={{ marginBottom: '8px' }}>
           <span style={{ fontWeight: 'bold' }}>Date : </span>
           <span>{formatDate(facture.date_emission)}</span>
         </div>
-        <div>
+        <div style={{ marginBottom: '20px' }}>
           <span style={{ fontWeight: 'bold' }}>Concerne : </span>
           <span>{facture.notes || 'Services de maintenance et réparation automobile'}</span>
         </div>
@@ -104,97 +74,182 @@ const InvoiceTemplate = ({ facture, client, services, entreprise }) => {
       <table style={{
         width: '100%',
         borderCollapse: 'collapse',
-        marginBottom: '20px'
+        marginBottom: '20px',
+        border: '1px solid #cccccc'
       }}>
         <thead>
-          <tr style={{ borderBottom: '2px solid #003366' }}>
-            <th style={{ padding: '10px 5px', textAlign: 'left', fontWeight: 'bold', width: '30px' }}>#</th>
-            <th style={{ padding: '10px 5px', textAlign: 'left', fontWeight: 'bold', width: '100px' }}>REF/SKU</th>
-            <th style={{ padding: '10px 5px', textAlign: 'left', fontWeight: 'bold' }}>Description</th>
-            <th style={{ padding: '10px 5px', textAlign: 'center', fontWeight: 'bold', width: '70px' }}>Quantité</th>
-            <th style={{ padding: '10px 5px', textAlign: 'right', fontWeight: 'bold', width: '100px' }}>Prix unitaire USD</th>
-            <th style={{ padding: '10px 5px', textAlign: 'right', fontWeight: 'bold', width: '100px' }}>Prix total USD</th>
+          <tr style={{ backgroundColor: '#e6e6e6' }}>
+            <th style={{ 
+              padding: '10px 8px', 
+              textAlign: 'center', 
+              fontWeight: 'bold', 
+              width: '40px',
+              borderRight: '1px solid #cccccc',
+              borderBottom: '1px solid #cccccc',
+              fontSize: '10pt'
+            }}>#</th>
+            <th style={{ 
+              padding: '10px 8px', 
+              textAlign: 'left', 
+              fontWeight: 'bold', 
+              width: '100px',
+              borderRight: '1px solid #cccccc',
+              borderBottom: '1px solid #cccccc',
+              fontSize: '10pt'
+            }}>REF/SKU</th>
+            <th style={{ 
+              padding: '10px 8px', 
+              textAlign: 'left', 
+              fontWeight: 'bold',
+              borderRight: '1px solid #cccccc',
+              borderBottom: '1px solid #cccccc',
+              fontSize: '10pt'
+            }}>Description</th>
+            <th style={{ 
+              padding: '10px 8px', 
+              textAlign: 'center', 
+              fontWeight: 'bold', 
+              width: '80px',
+              borderRight: '1px solid #cccccc',
+              borderBottom: '1px solid #cccccc',
+              fontSize: '10pt'
+            }}>Quantité</th>
+            <th style={{ 
+              padding: '10px 8px', 
+              textAlign: 'right', 
+              fontWeight: 'bold', 
+              width: '120px',
+              borderRight: '1px solid #cccccc',
+              borderBottom: '1px solid #cccccc',
+              fontSize: '10pt'
+            }}>Prix unitaire USD</th>
+            <th style={{ 
+              padding: '10px 8px', 
+              textAlign: 'right', 
+              fontWeight: 'bold', 
+              width: '120px',
+              borderBottom: '1px solid #cccccc',
+              fontSize: '10pt'
+            }}>Prix total USD</th>
           </tr>
         </thead>
         <tbody>
           {facture.lignes && facture.lignes.map((ligne, index) => {
             const service = services?.find(s => s.id === ligne.service_id);
             return (
-              <tr key={index} style={{ borderBottom: '1px solid #eee' }}>
-                <td style={{ padding: '10px 5px', textAlign: 'center' }}>{index + 1}</td>
-                <td style={{ padding: '10px 5px' }}>{service?.reference || ligne.service_id}</td>
-                <td style={{ padding: '10px 5px' }}>
+              <tr key={index} style={{ borderBottom: '1px solid #cccccc' }}>
+                <td style={{ padding: '10px 8px', textAlign: 'center', borderRight: '1px solid #cccccc' }}>{index + 1}</td>
+                <td style={{ padding: '10px 8px', borderRight: '1px solid #cccccc' }}>{service?.reference || ligne.service_id}</td>
+                <td style={{ padding: '10px 8px', borderRight: '1px solid #cccccc' }}>
                   {ligne.description || service?.nom || ''}
                   {ligne.notes && <div style={{ fontSize: '9pt', color: '#666', marginTop: '2px' }}>{ligne.notes}</div>}
                 </td>
-                <td style={{ padding: '10px 5px', textAlign: 'center' }}>{ligne.quantite || 1}</td>
-                <td style={{ padding: '10px 5px', textAlign: 'right' }}>{formatCurrency(ligne.prix_unitaire_usd)}</td>
-                <td style={{ padding: '10px 5px', textAlign: 'right', fontWeight: 'bold' }}>{formatCurrency(ligne.prix_total_usd)}</td>
+                <td style={{ padding: '10px 8px', textAlign: 'center', borderRight: '1px solid #cccccc' }}>{ligne.quantite || 1}</td>
+                <td style={{ padding: '10px 8px', textAlign: 'right', borderRight: '1px solid #cccccc' }}>{formatCurrency(ligne.prix_unitaire_usd)}</td>
+                <td style={{ padding: '10px 8px', textAlign: 'right', fontWeight: 'bold' }}>{formatCurrency(ligne.prix_total_usd)}</td>
               </tr>
             );
-          })}
-        </tbody>
+          })}</tbody>
       </table>
 
       {/* Totaux */}
-      <div style={{ marginTop: '30px', marginBottom: '40px' }}>
-        <div style={{ borderTop: '2px solid #003366', paddingTop: '15px' }}>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '8px' }}>
+      <div style={{ marginTop: '20px', marginBottom: '40px' }}>
+        <div style={{ borderTop: '2px solid #002654', paddingTop: '15px' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '10px' }}>
             <span style={{ width: '200px', textAlign: 'right', fontWeight: 'bold' }}>Total (H.T) USD :</span>
-            <span style={{ width: '120px', textAlign: 'right', fontSize: '12pt' }}>{formatCurrency(totalHT)}</span>
+            <span style={{ width: '120px', textAlign: 'right', fontSize: '12pt', marginLeft: '20px' }}>{formatCurrency(totalHT)}</span>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '8px' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '10px' }}>
             <span style={{ width: '200px', textAlign: 'right', fontWeight: 'bold' }}>TVA 16% :</span>
-            <span style={{ width: '120px', textAlign: 'right', fontSize: '12pt' }}>{formatCurrency(tva)}</span>
+            <span style={{ width: '120px', textAlign: 'right', fontSize: '12pt', marginLeft: '20px' }}>{formatCurrency(tva)}</span>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '8px', borderTop: '1px solid #ddd' }}>
-            <span style={{ width: '200px', textAlign: 'right', fontWeight: 'bold', fontSize: '13pt' }}>Total (T.T.C) USD :</span>
-            <span style={{ width: '120px', textAlign: 'right', fontWeight: 'bold', fontSize: '14pt', color: '#003366' }}>{formatCurrency(totalTTC)}</span>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '10px', borderTop: '1px solid #cccccc' }}>
+            <span style={{ width: '200px', textAlign: 'right', fontWeight: 'bold', fontSize: '13pt', color: '#002654' }}>Total (T.T.C) USD :</span>
+            <span style={{ width: '120px', textAlign: 'right', fontWeight: 'bold', fontSize: '14pt', color: '#002654', marginLeft: '20px' }}>{formatCurrency(totalTTC)}</span>
           </div>
         </div>
       </div>
 
-      {/* Footer */}
+      {/* Footer - EXACT comme PDF */}
       <div style={{
         position: 'absolute',
-        bottom: '15mm',
-        left: '15mm',
-        right: '15mm',
-        borderTop: '1px solid #ddd',
-        paddingTop: '15px',
+        bottom: '30px',
+        left: '40px',
+        right: '40px',
+        borderTop: '2px solid #002654',
+        paddingTop: '20px',
         fontSize: '9pt',
-        color: '#666'
+        color: '#333'
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          {/* Colonne gauche - Informations entreprise */}
-          <div style={{ flex: '1', marginRight: '20px' }}>
-            <div style={{ fontWeight: 'bold', color: '#003366', marginBottom: '5px' }}>FacturApp</div>
-            <div>RCCM: {entreprise?.rccm || 'CD/GOMA/RCCM/XX-XXXXX'}</div>
-            <div>IDNAT: {entreprise?.idnat || 'XXXXXXXXXXXXX'}</div>
-            <div style={{ marginTop: '8px' }}>
-              <div>Contact : {entreprise?.telephone || '+243 XXX XXX XXX'}</div>
-              <div>Email: {entreprise?.email || 'contact@facturapp.com'}</div>
-              <div>Web: {entreprise?.website || 'www.facturapp.com'}</div>
+          {/* Colonne gauche */}
+          <div style={{ flex: '1', marginRight: '30px' }}>
+            <div style={{ fontWeight: 'bold', color: '#002654', marginBottom: '8px', fontSize: '10pt' }}>EXD Services</div>
+            
+            <div style={{ marginBottom: '5px' }}>
+              <span style={{ fontWeight: 'bold' }}>Contact : </span>
+              <span>{entreprise?.telephone || '+243 815 124 245'} / +243 824 104 000</span>
             </div>
-            <div style={{ marginTop: '8px' }}>
-              <div>Adresse : {entreprise?.adresse || 'Kinshasa, RDC'}</div>
+            
+            <div style={{ marginBottom: '5px' }}>
+              <span style={{ fontWeight: 'bold' }}>Email : </span>
+              <span>{entreprise?.email || 'sales@exadgroup.org'}</span>
+              <span style={{ margin: '0 5px' }}>•</span>
+              <span style={{ fontWeight: 'bold' }}>Web : </span>
+              <span>{entreprise?.website || 'www.exadgroup.org'}</span>
             </div>
-            <div style={{ marginTop: '8px' }}>
-              <div style={{ fontWeight: 'bold', marginBottom: '3px' }}>Coordonnées bancaires :</div>
-              <div>{entreprise?.banque1 || 'Equity BCDC - USD'}</div>
-              <div>{entreprise?.compte1 || 'Compte : XXXXXXXXXXXX'}</div>
+            
+            <div style={{ marginBottom: '10px' }}>
+              <span style={{ fontWeight: 'bold' }}>Siège Social : </span>
+              <span>{entreprise?.adresse || '7ème Avenue, Immeuble Kasaï N°36, Kinshasa - République Démocratique du Congo'}</span>
             </div>
-            <div style={{ marginTop: '12px', fontSize: '8pt', fontStyle: 'italic' }}>
+            
+            <div style={{ marginBottom: '5px' }}>
+              <span style={{ fontWeight: 'bold' }}>SWIFT/BIC : </span>
+              <span>EXADCD33</span>
+              <span style={{ margin: '0 5px' }}>•</span>
+              <span style={{ fontWeight: 'bold' }}>IBAN : </span>
+              <span>CD 02 0001000010175120001 - USD</span>
+            </div>
+            
+            <div style={{ marginBottom: '5px' }}>
+              <span style={{ fontWeight: 'bold' }}>Compte : </span>
+              <span>020001000010175120001 - USD</span>
+            </div>
+            
+            <div style={{ marginBottom: '5px' }}>
+              <span style={{ fontWeight: 'bold' }}>RCCM : </span>
+              <span>{entreprise?.rccm || 'CD/KIN/RCCM/2007-B-21563'}</span>
+              <span style={{ margin: '0 5px' }}>•</span>
+              <span style={{ fontWeight: 'bold' }}>IDNAT : </span>
+              <span>{entreprise?.idnat || 'A1622735F'}</span>
+            </div>
+            
+            <div style={{ marginBottom: '10px' }}>
+              <span style={{ fontWeight: 'bold' }}>Ecobank : </span>
+              <span>/000260000103009450130 - USD • EXAD sarl</span>
+            </div>
+            
+            <div style={{ fontSize: '8pt', fontStyle: 'italic', color: '#666' }}>
               Facture générée par FacturApp
             </div>
           </div>
 
-          {/* Colonne droite - Contact spécifique */}
+          {/* Colonne droite - Contact */}
           <div style={{ width: '250px', textAlign: 'right' }}>
-            <div style={{ fontWeight: 'bold', marginBottom: '5px' }}>{entreprise?.contact_nom || 'Contact Principal'}</div>
-            <div>{entreprise?.contact_titre || 'Responsable Commercial'}</div>
-            <div style={{ marginTop: '5px' }}>{entreprise?.contact_tel || '+243 XXX XXX XXX'}</div>
-            <div>{entreprise?.contact_email || 'commercial@facturapp.com'}</div>
+            <div style={{ fontWeight: 'bold', marginBottom: '5px', color: '#002654' }}>
+              {entreprise?.contact_nom || 'ISRAEL KANDA'}
+            </div>
+            <div style={{ fontSize: '9pt', marginBottom: '3px' }}>
+              {entreprise?.contact_titre || 'Technical Support Team Leader'}
+            </div>
+            <div style={{ fontSize: '9pt', marginBottom: '3px' }}>
+              Fleet Management
+            </div>
+            <div style={{ marginTop: '8px', fontSize: '10pt' }}>
+              <div style={{ marginBottom: '3px' }}>{entreprise?.contact_tel || '+243 971 661 715'}</div>
+              <div>{entreprise?.contact_email || 'israelkanda@exadgroup.org'}</div>
+            </div>
           </div>
         </div>
       </div>
@@ -206,7 +261,7 @@ const InvoiceTemplate = ({ facture, client, services, entreprise }) => {
             width: 210mm;
             height: 297mm;
             margin: 0;
-            padding: 15mm;
+            padding: 30px 40px;
           }
           body {
             margin: 0;
