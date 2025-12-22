@@ -1506,24 +1506,9 @@ async def init_entrepots_outils():
 @app.post("/api/auth/login", response_model=Token)
 async def login(user_data: UserLogin):
     """Connexion utilisateur"""
-    import logging
-    logger = logging.getLogger(__name__)
-    
     user = await get_user_by_email(user_data.email)
-    logger.info(f"Login attempt for: {user_data.email}, user found: {user is not None}")
     
-    if not user:
-        logger.warning(f"User not found: {user_data.email}")
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Email ou mot de passe incorrect",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    
-    password_valid = verify_password(user_data.password, user["hashed_password"])
-    logger.info(f"Password verification result: {password_valid}")
-    
-    if not password_valid:
+    if not user or not verify_password(user_data.password, user["hashed_password"]):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Email ou mot de passe incorrect",
