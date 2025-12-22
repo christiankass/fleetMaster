@@ -2113,7 +2113,7 @@ const AppContent = () => {
               </tr>
             </thead>
             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {Array.isArray(clients) && clients.map((client) => (
+              {filteredClients.map((client) => (
                 <tr key={client.id || client.email || Math.random()} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center">
