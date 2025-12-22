@@ -35,7 +35,7 @@ code-server      RUNNING   pid 29, uptime 0:04:10
 - ✅ No hardcoded values detected
 
 **Frontend (.env):**
-- ✅ REACT_APP_BACKEND_URL: https://facturapp-fix.preview.emergentagent.com
+- ✅ REACT_APP_BACKEND_URL: https://invoice-manager-236.preview.emergentagent.com
 - ✅ WDS_SOCKET_PORT: 443
 - ✅ GENERATE_SOURCEMAP: false (production ready)
 - ✅ No window/document references in .env

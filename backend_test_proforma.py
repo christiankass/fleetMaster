@@ -18,7 +18,7 @@ from datetime import datetime
 import re
 
 # Configuration
-BACKEND_URL = "https://facturapp-fix.preview.emergentagent.com/api"
+BACKEND_URL = "https://invoice-manager-236.preview.emergentagent.com/api"
 LOGIN_EMAIL = "test@admin.com"
 LOGIN_PASSWORD = "admin123"
 
@@ -609,7 +609,7 @@ class ProformaSystemTester:
         print("🎯 TESTS COMPLETS SYSTÈME PROFORMA - FACTURAPP")
         print("="*80)
         print("Credentials: test@admin.com / admin123")
-        print("Backend URL: https://facturapp-fix.preview.emergentagent.com")
+        print("Backend URL: https://invoice-manager-236.preview.emergentagent.com")
         print("="*80)
         
         # Authentification
