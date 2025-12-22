@@ -1984,8 +1984,8 @@ const AppContent = () => {
               <div className="flex space-x-3">
                 <button
                   onClick={() => {
-                    setSelectedClientDetails(client);
-                    setShowClientDetailsModal(true);
+                    setPrintClient(client);
+                    setShowPrintClientModal(true);
                   }}
                   className="flex-1 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 px-4 py-2 rounded-lg font-medium flex items-center justify-center space-x-2 hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors"
                 >
@@ -1993,7 +1993,18 @@ const AppContent = () => {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                   </svg>
-                  <span>Détails</span>
+                  <span>Voir</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setPrintClient(client);
+                    setShowPrintClientModal(true);
+                  }}
+                  className="bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 px-4 py-2 rounded-lg font-medium flex items-center justify-center hover:bg-green-100 dark:hover:bg-green-900/30 transition-colors"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                  </svg>
                 </button>
                 <button
                   onClick={async () => {
