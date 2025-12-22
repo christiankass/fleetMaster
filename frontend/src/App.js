@@ -9051,6 +9051,17 @@ const AppContent = () => {
           }}
         />
       )}
+
+      {/* Modal d'impression de fiche client */}
+      {showPrintClientModal && printClient && (
+        <PrintableClient
+          client={printClient}
+          onClose={() => {
+            setShowPrintClientModal(false);
+            setPrintClient(null);
+          }}
+        />
+      )}
     </div>
   );
 };
