@@ -2633,7 +2633,9 @@ const AppContent = () => {
                 </button>
                 <button
                   onClick={() => {
-                    console.log('Imprimer facture:', facture);
+                    const client = clients.find(c => c.id === facture.client_id);
+                    setPrintFacture(facture);
+                    setShowPrintModal(true);
                   }}
                   className="flex-1 bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 px-3 py-2 rounded-lg font-medium flex items-center justify-center space-x-2 hover:bg-green-100 dark:hover:bg-green-900/30 transition-colors"
                 >
