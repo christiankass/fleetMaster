@@ -6,6 +6,7 @@ import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import Login from './components/Login';
 import UserManagement from './components/UserManagement';
+import Settings from './components/Settings';
 import ThemeToggle from './components/ThemeToggle';
 import LanguageSelector from './components/LanguageSelector';
 import PrintableInvoice from './components/PrintableInvoice';
