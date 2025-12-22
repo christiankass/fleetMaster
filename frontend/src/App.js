@@ -88,6 +88,8 @@ const AppContent = () => {
   const [showRapportModal, setShowRapportModal] = useState(false);
   const [showPrintModal, setShowPrintModal] = useState(false);
   const [printFacture, setPrintFacture] = useState(null);
+  const [showPrintClientModal, setShowPrintClientModal] = useState(false);
+  const [printClient, setPrintClient] = useState(null);
   
   // États pour les rapports
   const [selectedReportType, setSelectedReportType] = useState('overview');
