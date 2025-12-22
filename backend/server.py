@@ -1506,37 +1506,55 @@ async def init_entrepots_outils():
 @app.post("/api/auth/login", response_model=Token)
 async def login(user_data: UserLogin):
     """Connexion utilisateur"""
-    user = await get_user_by_email(user_data.email)
-    
-    if not user or not verify_password(user_data.password, user["hashed_password"]):
+    try:
+        if db is None:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Service de base de données non disponible"
+            )
+        
+        user = await get_user_by_email(user_data.email)
+        
+        if not user or not verify_password(user_data.password, user["hashed_password"]):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Email ou mot de passe incorrect",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        
+        if not user.get("is_active", True):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Compte utilisateur désactivé"
+            )
+        
+        # Mettre à jour la dernière connexion
+        try:
+            await db.users.update_one(
+                {"email": user_data.email},
+                {"$set": {"derniere_connexion": datetime.now()}}
+            )
+        except Exception as update_error:
+            print(f"Warning: Could not update last login: {update_error}")
+        
+        access_token = create_access_token(data={"sub": user["email"]})
+        
+        # Retourner le token avec les infos utilisateur (sans le mot de passe)
+        user_info = {k: v for k, v in user.items() if k != "hashed_password"}
+        
+        return {
+            "access_token": access_token,
+            "token_type": "bearer",
+            "user": user_info
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Login error: {str(e)}")
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Email ou mot de passe incorrect",
-            headers={"WWW-Authenticate": "Bearer"},
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Erreur lors de la connexion: {str(e)}"
         )
-    
-    if not user.get("is_active", True):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Compte utilisateur désactivé"
-        )
-    
-    # Mettre à jour la dernière connexion
-    await db.users.update_one(
-        {"email": user_data.email},
-        {"$set": {"derniere_connexion": datetime.now()}}
-    )
-    
-    access_token = create_access_token(data={"sub": user["email"]})
-    
-    # Retourner le token avec les infos utilisateur (sans le mot de passe)
-    user_info = {k: v for k, v in user.items() if k != "hashed_password"}
-    
-    return {
-        "access_token": access_token,
-        "token_type": "bearer",
-        "user": user_info
-    }
 
 @app.get("/api/auth/me")
 async def get_current_user_info(current_user: dict = Depends(get_current_user)):
