@@ -2620,8 +2620,8 @@ const AppContent = () => {
               <div className="flex space-x-2">
                 <button
                   onClick={() => {
-                    setSelectedFactureDetails(facture);
-                    setShowFactureDetailsModal(true);
+                    setPrintFacture(facture);
+                    setShowPrintModal(true);
                   }}
                   className="flex-1 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 px-3 py-2 rounded-lg font-medium flex items-center justify-center space-x-2 hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors"
                 >
@@ -2748,8 +2748,8 @@ const AppContent = () => {
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
                     <button
                       onClick={() => {
-                        setSelectedFactureDetails(facture);
-                        setShowFactureDetailsModal(true);
+                        setPrintFacture(facture);
+                        setShowPrintModal(true);
                       }}
                       className="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
                     >
