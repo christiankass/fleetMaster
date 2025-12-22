@@ -2869,17 +2869,10 @@ const AppContent = () => {
                   </td>
                 </tr>
               ))}
-              {Array.isArray(factures) && factures.length === 0 && (
+              {filteredFactures.length === 0 && (
                 <tr>
                   <td colSpan="6" className="px-6 py-4 text-center text-gray-500 dark:text-gray-400">
-                    Aucune facture enregistrée
-                  </td>
-                </tr>
-              )}
-              {!Array.isArray(factures) && (
-                <tr>
-                  <td colSpan="6" className="px-6 py-4 text-center text-gray-500 dark:text-gray-400">
-                    Chargement des factures...
+                    {searchFactures ? `Aucune facture trouvée pour "${searchFactures}"` : 'Aucune facture enregistrée'}
                   </td>
                 </tr>
               )}
