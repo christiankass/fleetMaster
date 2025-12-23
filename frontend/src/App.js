@@ -294,6 +294,9 @@ const AppContent = () => {
   const [notifications, setNotifications] = useState([]);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showAllNotifications, setShowAllNotifications] = useState(false);
+  
+  // Paramètres d'entreprise pour les templates d'impression
+  const [entrepriseSettings, setEntrepriseSettings] = useState(null);
 
   // Configuration de l'app
   const [appConfig, setAppConfig] = useState({
