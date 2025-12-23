@@ -16,6 +16,13 @@ Test the dynamic logo functionality:
 6. Click "Imprimer" on any invoice
 7. Verify the uploaded logo appears instead of the default "EXD" text logo
 
+## Test Status: STARTING COMPREHENSIVE TEST
+Testing Agent is now executing comprehensive Playwright tests to verify:
+- Settings page navigation and accessibility
+- Logo upload functionality in Entreprise tab
+- Logo display in invoice print preview
+- Dynamic logo vs default logo behavior
+
 ## Credentials
 - Email: admin@facturapp.rdc
 - Password: password
