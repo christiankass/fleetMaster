@@ -3,6 +3,87 @@ import axios from 'axios';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
 
+// Définition des rôles et leurs permissions
+const ROLES_CONFIG = {
+  admin: {
+    label: 'Administrateur',
+    icon: '👑',
+    color: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200',
+    description: 'Accès complet à toutes les fonctionnalités',
+    permissions: [
+      'Gérer tous les utilisateurs',
+      'Modifier les paramètres système',
+      'Accéder aux rapports financiers',
+      'Créer/Modifier/Supprimer les factures',
+      'Gérer les clients et services',
+      'Gérer les missions et outils',
+      'Accéder à toutes les sections'
+    ]
+  },
+  manager: {
+    label: 'Manager',
+    icon: '👔',
+    color: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',
+    description: 'Gestion des opérations quotidiennes',
+    permissions: [
+      'Créer/Modifier les factures',
+      'Gérer les clients',
+      'Assigner les missions',
+      'Voir les rapports',
+      'Gérer les services',
+      'Superviser les techniciens'
+    ]
+  },
+  comptable: {
+    label: 'Comptable',
+    icon: '📊',
+    color: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
+    description: 'Gestion financière et comptabilité',
+    permissions: [
+      'Créer/Modifier les factures',
+      'Enregistrer les paiements',
+      'Accéder aux rapports financiers',
+      'Gérer les devis et proformas',
+      'Voir les statistiques'
+    ]
+  },
+  technicien: {
+    label: 'Technicien',
+    icon: '🔧',
+    color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
+    description: 'Exécution des missions terrain',
+    permissions: [
+      'Voir ses missions assignées',
+      'Mettre à jour le statut des missions',
+      'Consulter les outils disponibles',
+      'Voir les informations clients'
+    ]
+  },
+  support: {
+    label: 'Support',
+    icon: '🎧',
+    color: 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200',
+    description: 'Support client et assistance',
+    permissions: [
+      'Voir les clients',
+      'Consulter les factures',
+      'Créer des tickets support',
+      'Accéder aux informations de base'
+    ]
+  },
+  utilisateur: {
+    label: 'Utilisateur',
+    icon: '👤',
+    color: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200',
+    description: 'Accès limité en lecture seule',
+    permissions: [
+      'Voir le tableau de bord',
+      'Consulter les informations de base',
+      'Accès en lecture seule'
+    ]
+  }
+};
+
 const Settings = () => {
   const [settings, setSettings] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -19,6 +100,7 @@ const Settings = () => {
     telephone: ''
   });
   const [savingProfile, setSavingProfile] = useState(false);
+  const [currentUserRole, setCurrentUserRole] = useState('utilisateur');
 
   // États pour le changement de mot de passe
   const [passwordForm, setPasswordForm] = useState({
@@ -33,10 +115,23 @@ const Settings = () => {
     confirm: false
   });
 
+  // États pour la gestion des utilisateurs
+  const [users, setUsers] = useState([]);
+  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [selectedUserForRole, setSelectedUserForRole] = useState(null);
+  const [newRole, setNewRole] = useState('');
+  const [changingRole, setChangingRole] = useState(false);
+
   useEffect(() => {
     fetchSettings();
     fetchProfile();
   }, []);
+
+  useEffect(() => {
+    if (activeTab === 'roles') {
+      fetchUsers();
+    }
+  }, [activeTab]);
 
   const fetchSettings = async () => {
     try {
@@ -65,8 +160,49 @@ const Settings = () => {
         email: response.data.email || '',
         telephone: response.data.telephone || ''
       });
+      setCurrentUserRole(response.data.role || 'utilisateur');
     } catch (error) {
       console.error('Erreur lors du chargement du profil:', error);
+    }
+  };
+
+  const fetchUsers = async () => {
+    setLoadingUsers(true);
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API_URL}/api/users`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setUsers(response.data.data || response.data || []);
+    } catch (error) {
+      console.error('Erreur lors du chargement des utilisateurs:', error);
+    } finally {
+      setLoadingUsers(false);
+    }
+  };
+
+  const handleChangeUserRole = async (userId) => {
+    if (!newRole) {
+      setMessage('Veuillez sélectionner un rôle');
+      return;
+    }
+    setChangingRole(true);
+    try {
+      const token = localStorage.getItem('token');
+      await axios.put(`${API_URL}/api/users/${userId}/role`, 
+        { role: newRole },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setMessage('Rôle modifié avec succès !');
+      setSelectedUserForRole(null);
+      setNewRole('');
+      fetchUsers();
+      setTimeout(() => setMessage(''), 3000);
+    } catch (error) {
+      console.error('Erreur lors du changement de rôle:', error);
+      setMessage(error.response?.data?.detail || 'Erreur lors du changement de rôle');
+    } finally {
+      setChangingRole(false);
     }
   };
 
@@ -147,7 +283,6 @@ const Settings = () => {
   };
 
   const handleChangePassword = async () => {
-    // Validation
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
       setMessage('Les mots de passe ne correspondent pas');
       return;
@@ -189,7 +324,7 @@ const Settings = () => {
     <div className="max-w-6xl mx-auto p-6">
       <div className="mb-6">
         <h1 className="text-3xl font-bold text-gray-900 dark:text-white">⚙️ Paramètres</h1>
-        <p className="text-gray-600 dark:text-gray-400 mt-2">Gérez votre profil et les paramètres de l'entreprise</p>
+        <p className="text-gray-600 dark:text-gray-400 mt-2">Gérez votre profil, la sécurité et les paramètres de l'entreprise</p>
       </div>
 
       {message && (
@@ -199,7 +334,7 @@ const Settings = () => {
       )}
 
       {/* Onglets */}
-      <div className="flex space-x-4 border-b border-gray-200 dark:border-gray-700 mb-6">
+      <div className="flex flex-wrap gap-2 border-b border-gray-200 dark:border-gray-700 mb-6">
         <button
           onClick={() => setActiveTab('profil')}
           className={`pb-4 px-4 font-medium text-sm transition-colors ${
@@ -221,6 +356,16 @@ const Settings = () => {
           🔒 Sécurité
         </button>
         <button
+          onClick={() => setActiveTab('roles')}
+          className={`pb-4 px-4 font-medium text-sm transition-colors ${
+            activeTab === 'roles'
+              ? 'border-b-2 border-blue-500 text-blue-600 dark:text-blue-400'
+              : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+          }`}
+        >
+          🛡️ Rôles & Accès
+        </button>
+        <button
           onClick={() => setActiveTab('entreprise')}
           className={`pb-4 px-4 font-medium text-sm transition-colors ${
             activeTab === 'entreprise'
@@ -237,6 +382,11 @@ const Settings = () => {
         <div className="space-y-6">
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
             <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">👤 Informations personnelles</h2>
+            <div className="mb-4">
+              <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${ROLES_CONFIG[currentUserRole]?.color || 'bg-gray-100 text-gray-800'}`}>
+                {ROLES_CONFIG[currentUserRole]?.icon} {ROLES_CONFIG[currentUserRole]?.label || currentUserRole}
+              </span>
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Prénom</label>
@@ -367,6 +517,136 @@ const Settings = () => {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Onglet Rôles & Accès */}
+      {activeTab === 'roles' && (
+        <div className="space-y-6">
+          {/* Description des rôles */}
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">🛡️ Rôles disponibles</h2>
+            <p className="text-gray-600 dark:text-gray-400 mb-6">
+              Chaque rôle détermine les fonctionnalités accessibles dans l'application.
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {Object.entries(ROLES_CONFIG).map(([roleKey, roleData]) => (
+                <div key={roleKey} className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 hover:shadow-md transition">
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="text-2xl">{roleData.icon}</span>
+                    <span className={`px-2 py-1 rounded-full text-sm font-medium ${roleData.color}`}>
+                      {roleData.label}
+                    </span>
+                  </div>
+                  <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">{roleData.description}</p>
+                  <div className="space-y-1">
+                    <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Permissions :</p>
+                    <ul className="text-xs text-gray-600 dark:text-gray-400 space-y-1">
+                      {roleData.permissions.map((perm, idx) => (
+                        <li key={idx} className="flex items-center gap-1">
+                          <span className="text-green-500">✓</span> {perm}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Gestion des utilisateurs (Admin uniquement) */}
+          {(currentUserRole === 'admin' || currentUserRole === 'support') && (
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+              <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">👥 Gestion des rôles utilisateurs</h2>
+              <p className="text-gray-600 dark:text-gray-400 mb-4">
+                Modifiez le rôle des utilisateurs de l'application.
+              </p>
+              
+              {loadingUsers ? (
+                <div className="text-center py-4">Chargement des utilisateurs...</div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                    <thead className="bg-gray-50 dark:bg-gray-700">
+                      <tr>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Utilisateur</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Email</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Rôle actuel</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                      {users.map((user) => (
+                        <tr key={user.id || user.email} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="flex items-center">
+                              <div className="h-10 w-10 rounded-full bg-gray-300 dark:bg-gray-600 flex items-center justify-center text-gray-700 dark:text-gray-200 font-bold">
+                                {(user.prenom?.[0] || '') + (user.nom?.[0] || '')}
+                              </div>
+                              <div className="ml-4">
+                                <div className="text-sm font-medium text-gray-900 dark:text-white">
+                                  {user.prenom} {user.nom}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                            {user.email}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${ROLES_CONFIG[user.role]?.color || 'bg-gray-100 text-gray-800'}`}>
+                              {ROLES_CONFIG[user.role]?.icon} {ROLES_CONFIG[user.role]?.label || user.role}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm">
+                            {selectedUserForRole === user.id ? (
+                              <div className="flex items-center gap-2">
+                                <select
+                                  value={newRole}
+                                  onChange={(e) => setNewRole(e.target.value)}
+                                  className="px-2 py-1 border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white text-sm"
+                                >
+                                  <option value="">Sélectionner...</option>
+                                  {Object.entries(ROLES_CONFIG).map(([key, val]) => (
+                                    <option key={key} value={key}>{val.icon} {val.label}</option>
+                                  ))}
+                                </select>
+                                <button
+                                  onClick={() => handleChangeUserRole(user.id)}
+                                  disabled={changingRole}
+                                  className="px-2 py-1 bg-green-600 text-white rounded text-xs hover:bg-green-700 disabled:opacity-50"
+                                >
+                                  ✓
+                                </button>
+                                <button
+                                  onClick={() => { setSelectedUserForRole(null); setNewRole(''); }}
+                                  className="px-2 py-1 bg-gray-500 text-white rounded text-xs hover:bg-gray-600"
+                                >
+                                  ✕
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                onClick={() => { setSelectedUserForRole(user.id); setNewRole(user.role); }}
+                                className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 text-sm"
+                              >
+                                ✏️ Modifier le rôle
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {users.length === 0 && (
+                    <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                      Aucun utilisateur trouvé
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
