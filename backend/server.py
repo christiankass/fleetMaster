@@ -4416,6 +4416,7 @@ async def get_settings(current_user: dict = Depends(get_current_user)):
 async def update_settings(settings: EntrepriseSettings, current_user: dict = Depends(manager_and_admin())):
     """Mettre à jour les paramètres de l'entreprise - Admin et Manager"""
     from uuid import uuid4
+    from datetime import timezone
     settings_dict = settings.dict(exclude={'id'})
     settings_dict['date_modification'] = datetime.now(timezone.utc).isoformat()
     
