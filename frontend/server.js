@@ -19,7 +19,7 @@ function ensureBuildExists() {
       execSync('npm run build', { 
         cwd: __dirname, 
         stdio: 'inherit',
-        env: { ...process.env, REACT_APP_BACKEND_URL: 'https://invoice-polish.preview.emergentagent.com' }
+        env: { ...process.env }
       });
       console.log('✅ Build reconstruit avec succès');
     } catch (error) {
