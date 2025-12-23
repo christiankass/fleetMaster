@@ -358,7 +358,7 @@ const AppContent = () => {
       setLoading(true);
       
       // Charger les données de base
-      const [clientsRes, servicesRes, facturesRes, statsRes, tauxRes, categoriesRes, usersRes, paiementsRes, devisRes, proformasRes, missionsRes, opportunitesRes, outilsRes, equipementsRes] = await Promise.allSettled([
+      const [clientsRes, servicesRes, facturesRes, statsRes, tauxRes, categoriesRes, usersRes, paiementsRes, devisRes, proformasRes, missionsRes, opportunitesRes, outilsRes, equipementsRes, settingsRes] = await Promise.allSettled([
         apiCall('GET', '/api/clients'),
         apiCall('GET', '/api/services'), 
         apiCall('GET', '/api/factures'),
@@ -372,7 +372,8 @@ const AppContent = () => {
         apiCall('GET', '/api/missions'),
         apiCall('GET', '/api/opportunites'),
         apiCall('GET', '/api/outils'),
-        apiCall('GET', '/api/equipements')
+        apiCall('GET', '/api/equipements'),
+        apiCall('GET', '/api/settings')
       ]);
 
       if (clientsRes.status === 'fulfilled') setClients(clientsRes.value.data || []);
@@ -388,6 +389,7 @@ const AppContent = () => {
       if (opportunitesRes.status === 'fulfilled') setOpportunites(opportunitesRes.value.data || []);
       if (outilsRes.status === 'fulfilled') setOutils(outilsRes.value.data || []);
       if (equipementsRes.status === 'fulfilled') setEquipements(equipementsRes.value.data || []);
+      if (settingsRes.status === 'fulfilled') setEntrepriseSettings(settingsRes.value || settingsRes.value.data || null);
       if (tauxRes.status === 'fulfilled') {
         const taux = tauxRes.value.data;
         setTauxChange({ taux_change_actuel: taux.taux || taux.taux_change_actuel || 2800 });
