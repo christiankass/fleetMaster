@@ -1,10 +1,28 @@
 # Test Results - FacturApp
 
 ## Testing Context
-- **Date**: 2025-12-22
-- **Features to test**: Search bars (Clients, Factures, Paiements), Simplified Factures page, Updated templates
+- **Date**: 2025-12-23
+- **Features to test**: Dynamic logo on printable templates (InvoiceTemplate)
 - **Tester**: Testing Agent
-- **Test Status**: COMPLETED
+- **Test Status**: IN PROGRESS
+
+## Current Test Focus
+Test the dynamic logo functionality:
+1. Navigate to Settings page (click gear icon with title="Paramètres" in header)
+2. Go to "Entreprise" tab in Settings
+3. Upload a logo image
+4. Verify logo_url is saved in entreprise_settings
+5. Navigate to Invoices page
+6. Click "Imprimer" on any invoice
+7. Verify the uploaded logo appears instead of the default "EXD" text logo
+
+## Credentials
+- Email: admin@facturapp.rdc
+- Password: password
+
+---
+
+## Previous Test Results (2025-12-22)
 
 ## Test Scenarios
 
