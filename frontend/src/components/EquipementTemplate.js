@@ -1,12 +1,26 @@
 import React from 'react';
 
-// Logo EXD - EXACT comme PDF
-const EXDLogo = () => (
-  <svg width="180" height="80" viewBox="0 0 180 80" xmlns="http://www.w3.org/2000/svg">
-    <text x="0" y="50" style={{ fontFamily: 'Arial Black, Arial, sans-serif', fontSize: '48px', fontWeight: 'bold', fill: '#002654' }}>EXD</text>
-    <text x="0" y="70" style={{ fontFamily: 'Arial, sans-serif', fontSize: '12px', fill: '#888888' }}>Solution & Services</text>
-  </svg>
-);
+const API_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
+
+// Logo dynamique
+const DynamicLogo = ({ logoUrl, companyName }) => {
+  if (logoUrl) {
+    return (
+      <img 
+        src={`${API_URL}${logoUrl}`} 
+        alt={companyName || 'Logo'} 
+        style={{ maxWidth: '180px', maxHeight: '80px', objectFit: 'contain' }}
+      />
+    );
+  }
+  
+  return (
+    <svg width="180" height="80" viewBox="0 0 180 80" xmlns="http://www.w3.org/2000/svg">
+      <text x="0" y="50" style={{ fontFamily: 'Arial Black, Arial, sans-serif', fontSize: '48px', fontWeight: 'bold', fill: '#002654' }}>{companyName?.substring(0, 3) || 'EXD'}</text>
+      <text x="0" y="70" style={{ fontFamily: 'Arial, sans-serif', fontSize: '12px', fill: '#888888' }}>Solution & Services</text>
+    </svg>
+  );
+};
 
 const EquipementTemplate = ({ equipement, entreprise }) => {
   const formatDate = (dateString) => {
