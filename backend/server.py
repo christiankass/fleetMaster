@@ -1639,6 +1639,85 @@ async def logout(current_user: dict = Depends(get_current_user)):
     """Déconnexion utilisateur"""
     return {"message": "Déconnexion réussie"}
 
+@app.put("/api/auth/profile")
+async def update_profile(profile_data: dict, current_user: dict = Depends(get_current_user)):
+    """Met à jour le profil de l'utilisateur connecté"""
+    try:
+        update_fields = {}
+        allowed_fields = ["nom", "prenom", "telephone"]
+        
+        for field in allowed_fields:
+            if field in profile_data:
+                update_fields[field] = profile_data[field]
+        
+        # Mise à jour de l'email (vérifier unicité)
+        if "email" in profile_data and profile_data["email"] != current_user.get("email"):
+            existing_user = await db.users.find_one({"email": profile_data["email"]})
+            if existing_user:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Cet email est déjà utilisé par un autre compte"
+                )
+            update_fields["email"] = profile_data["email"]
+        
+        if update_fields:
+            await db.users.update_one(
+                {"email": current_user["email"]},
+                {"$set": update_fields}
+            )
+        
+        return {"message": "Profil mis à jour avec succès"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Erreur lors de la mise à jour du profil: {str(e)}"
+        )
+
+@app.put("/api/auth/change-password")
+async def change_password(password_data: dict, current_user: dict = Depends(get_current_user)):
+    """Change le mot de passe de l'utilisateur connecté"""
+    try:
+        current_password = password_data.get("current_password")
+        new_password = password_data.get("new_password")
+        
+        if not current_password or not new_password:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Les mots de passe actuel et nouveau sont requis"
+            )
+        
+        # Vérifier le mot de passe actuel
+        if not verify_password(current_password, current_user.get("hashed_password", "")):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Le mot de passe actuel est incorrect"
+            )
+        
+        # Vérifier la longueur du nouveau mot de passe
+        if len(new_password) < 6:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Le nouveau mot de passe doit contenir au moins 6 caractères"
+            )
+        
+        # Hasher et sauvegarder le nouveau mot de passe
+        new_hashed_password = pwd_context.hash(new_password)
+        await db.users.update_one(
+            {"email": current_user["email"]},
+            {"$set": {"hashed_password": new_hashed_password}}
+        )
+        
+        return {"message": "Mot de passe modifié avec succès"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Erreur lors du changement de mot de passe: {str(e)}"
+        )
+
 # Routes de gestion des utilisateurs (Admin et Support)
 @app.get("/api/users", response_model=List[User])
 async def get_users(current_user: dict = Depends(admin_support())):
