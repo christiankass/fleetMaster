@@ -1363,7 +1363,8 @@ const AppContent = () => {
   useEffect(() => {
     // Fonction de rafraîchissement silencieux (sans loading spinner)
     const refreshDataSilently = async () => {
-      if (!user || !token) return; // Ne pas rafraîchir si non connecté
+      const storedToken = localStorage.getItem('accessToken');
+      if (!user || !storedToken) return; // Ne pas rafraîchir si non connecté
       
       try {
         const [clientsRes, servicesRes, facturesRes, statsRes, paiementsRes, devisRes, proformasRes, missionsRes, outilsRes, equipementsRes] = await Promise.allSettled([
@@ -1402,7 +1403,7 @@ const AppContent = () => {
 
     // Nettoyage de l'intervalle lors du démontage du composant
     return () => clearInterval(refreshInterval);
-  }, [user, token]);
+  }, [user]);
 
   // Protection globale contre ResizeObserver errors - Version améliorée
   useEffect(() => {
