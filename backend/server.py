@@ -4439,23 +4439,30 @@ async def update_settings(settings: EntrepriseSettings, current_user: dict = Dep
 @app.post("/api/settings/upload-logo")
 async def upload_logo(file: UploadFile = File(...), current_user: dict = Depends(manager_and_admin())):
     """Uploader un logo d'entreprise - Admin et Manager"""
+    from uuid import uuid4
+    from datetime import timezone
     try:
         # Créer le dossier uploads s'il n'existe pas
         uploads_dir = "/app/backend/uploads"
         os.makedirs(uploads_dir, exist_ok=True)
         
+        # Vérifier le type de fichier
+        allowed_extensions = ['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp']
+        file_extension = file.filename.split('.')[-1].lower() if '.' in file.filename else 'png'
+        if file_extension not in allowed_extensions:
+            raise HTTPException(status_code=400, detail=f"Type de fichier non autorisé. Extensions autorisées: {', '.join(allowed_extensions)}")
+        
         # Générer un nom de fichier unique
-        file_extension = file.filename.split('.')[-1]
         filename = f"logo_{uuid4()}.{file_extension}"
         file_path = os.path.join(uploads_dir, filename)
         
         # Sauvegarder le fichier
+        content = await file.read()
         with open(file_path, "wb") as buffer:
-            content = await file.read()
             buffer.write(content)
         
         # URL du logo (relatif)
-        logo_url = f"/uploads/{filename}"
+        logo_url = f"/api/uploads/{filename}"
         
         # Mettre à jour les paramètres avec le nouveau logo
         await db.entreprise_settings.update_one(
@@ -4466,7 +4473,10 @@ async def upload_logo(file: UploadFile = File(...), current_user: dict = Depends
         
         return {"logo_url": logo_url, "message": "Logo uploadé avec succès"}
     
+    except HTTPException:
+        raise
     except Exception as e:
+        print(f"Erreur upload logo: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Erreur lors de l'upload: {str(e)}")
 
 
