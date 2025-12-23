@@ -1,7 +1,8 @@
 from fastapi import FastAPI, HTTPException, BackgroundTasks, Depends, status, Query, Request, File, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, EmailStr
 from typing import List, Optional, Dict, Any, Union
 from datetime import datetime, timedelta
