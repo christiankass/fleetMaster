@@ -53,7 +53,7 @@ const MissionTemplate = ({ mission, client, entreprise }) => {
     }}>
       {/* En-tête - EXACT comme facture */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '30px' }}>
-        <div><EXDLogo /></div>
+        <div><DynamicLogo logoUrl={entreprise?.logo_url} companyName={entreprise?.nom_entreprise} /></div>
         <div style={{ textAlign: 'right', maxWidth: '400px' }}>
           <div style={{ fontWeight: 'bold', fontSize: '12pt', marginBottom: '5px', color: '#002654' }}>
             {client?.nom || ''} {client?.prenom || ''} {client?.postnom || ''}
