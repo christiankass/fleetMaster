@@ -105,13 +105,14 @@ switch-to-production.sh
 *.backup
 *.old
 
-# Images and screenshots
-*.png
-*.jpg
-*.jpeg
-*.gif
-*.svg
-*.ico
+# Images and screenshots (exclude from root, but allow in uploads)
+/*.png
+/*.jpg
+/*.jpeg
+/*.gif
+/*.svg
+/*.ico
+screenshots/
 
 # Database exports and migrations
 migration_data/
