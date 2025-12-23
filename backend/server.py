@@ -4399,6 +4399,7 @@ async def supprimer_equipement(equipement_id: str, current_user: dict = Depends(
 async def get_settings(current_user: dict = Depends(get_current_user)):
     """Récupérer les paramètres de l'entreprise"""
     from uuid import uuid4
+    from datetime import timezone
     settings = await db.entreprise_settings.find_one({}, {"_id": 0})
     
     if not settings:
