@@ -55,7 +55,7 @@ const InvoiceTemplate = ({ facture, client, services, entreprise }) => {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '30px' }}>
         {/* Logo gauche */}
         <div>
-          <EXDLogo />
+          <DynamicLogo logoUrl={entreprise?.logo_url} companyName={entreprise?.nom_entreprise} />
         </div>
         
         {/* Destinataire droite */}
