@@ -728,10 +728,7 @@ class EntrepriseSettings(BaseModel):
     
     date_modification: Optional[str] = None
 
-    notes: Optional[str] = None
-    date_creation: Optional[datetime] = None
-    date_modification: Optional[datetime] = None
-
+class AffectationOutil(BaseModel):
     id: Optional[str] = None
     outil_id: str
     outil_nom: str
