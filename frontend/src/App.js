@@ -1359,6 +1359,51 @@ const AppContent = () => {
     loadData();
   }, []);
 
+  // Rafraîchissement automatique des données toutes les minutes (en arrière-plan)
+  useEffect(() => {
+    // Fonction de rafraîchissement silencieux (sans loading spinner)
+    const refreshDataSilently = async () => {
+      if (!user || !token) return; // Ne pas rafraîchir si non connecté
+      
+      try {
+        const [clientsRes, servicesRes, facturesRes, statsRes, paiementsRes, devisRes, proformasRes, missionsRes, outilsRes, equipementsRes] = await Promise.allSettled([
+          apiCall('GET', '/api/clients'),
+          apiCall('GET', '/api/services'), 
+          apiCall('GET', '/api/factures'),
+          apiCall('GET', '/api/stats'),
+          apiCall('GET', '/api/paiements'),
+          apiCall('GET', '/api/devis'),
+          apiCall('GET', '/api/proformas'),
+          apiCall('GET', '/api/missions'),
+          apiCall('GET', '/api/outils'),
+          apiCall('GET', '/api/equipements')
+        ]);
+
+        // Mise à jour silencieuse des données
+        if (clientsRes.status === 'fulfilled') setClients(clientsRes.value.data || []);
+        if (servicesRes.status === 'fulfilled') setServices(servicesRes.value.data || []);
+        if (facturesRes.status === 'fulfilled') setFactures(facturesRes.value.data || []);
+        if (statsRes.status === 'fulfilled') setStats(statsRes.value.data || {});
+        if (paiementsRes.status === 'fulfilled') setPaiements(paiementsRes.value.data || []);
+        if (devisRes.status === 'fulfilled') setDevis(devisRes.value.data || []);
+        if (proformasRes.status === 'fulfilled') setProformas(proformasRes.value.data || []);
+        if (missionsRes.status === 'fulfilled') setMissions(missionsRes.value.data || []);
+        if (outilsRes.status === 'fulfilled') setOutils(outilsRes.value.data || []);
+        if (equipementsRes.status === 'fulfilled') setEquipements(equipementsRes.value.data || []);
+
+        console.log('🔄 Données actualisées en arrière-plan');
+      } catch (error) {
+        console.error('Erreur rafraîchissement silencieux:', error);
+      }
+    };
+
+    // Intervalle de rafraîchissement toutes les 60 secondes (1 minute)
+    const refreshInterval = setInterval(refreshDataSilently, 60000);
+
+    // Nettoyage de l'intervalle lors du démontage du composant
+    return () => clearInterval(refreshInterval);
+  }, [user, token]);
+
   // Protection globale contre ResizeObserver errors - Version améliorée
   useEffect(() => {
     // Polyfill plus robuste pour ResizeObserver
