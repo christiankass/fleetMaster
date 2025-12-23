@@ -35,8 +35,9 @@ node_modules/
 .yarn-integrity
 
 # dotenv environment variables file
-.env
+# Note: .env files are needed for production configuration
 .env.test
+.env.local
 
 # parcel-related files
 .cache
