@@ -129,6 +129,19 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Créer le dossier uploads s'il n'existe pas
+uploads_dir = "/app/backend/uploads"
+os.makedirs(uploads_dir, exist_ok=True)
+
+# Route pour servir les fichiers uploadés
+@app.get("/api/uploads/{filename}")
+async def get_uploaded_file(filename: str):
+    """Servir les fichiers uploadés"""
+    file_path = os.path.join(uploads_dir, filename)
+    if os.path.exists(file_path):
+        return FileResponse(file_path)
+    raise HTTPException(status_code=404, detail="Fichier non trouvé")
+
 # Health check endpoints pour le déploiement
 @app.get("/")
 async def root():
