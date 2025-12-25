@@ -4860,10 +4860,13 @@ async def get_equipements(current_user: dict = Depends(get_current_user)):
         equipements = []
         cursor = db.equipements.find().sort("date_creation", -1)
         async for equip in cursor:
-            equip["id"] = str(equip["_id"]) if "_id" in equip else equip.get("id")
-            if "_id" in equip:
-                del equip["_id"]
-            equipements.append(Equipement(**equip))
+            # Normaliser les données pour compatibilité ancien/nouveau schéma
+            equip = normalize_equipement(dict(equip))
+            try:
+                equipements.append(Equipement(**equip))
+            except Exception as e:
+                print(f"Erreur normalisation équipement {equip.get('id', 'unknown')}: {e}")
+                continue
         return equipements
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération des équipements: {str(e)}")
@@ -4883,9 +4886,8 @@ async def get_equipement_by_id(equipement_id: str, current_user: dict = Depends(
     if not equipement:
         raise HTTPException(status_code=404, detail="Équipement non trouvé")
     
-    equipement["id"] = str(equipement["_id"]) if "_id" in equipement else equipement.get("id")
-    if "_id" in equipement:
-        del equipement["_id"]
+    # Normaliser les données pour compatibilité ancien/nouveau schéma
+    equipement = normalize_equipement(dict(equipement))
     return Equipement(**equipement)
 
 @app.post("/api/equipements", response_model=Equipement)
