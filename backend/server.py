@@ -4038,9 +4038,8 @@ async def get_paiements(page: int = Query(1, ge=1), limit: int = Query(10, ge=1,
     # Récupérer les paiements avec pagination
     paiements = []
     async for paiement in db.paiements.find().sort("date_paiement", -1).skip(skip).limit(limit):
-        paiement["id"] = str(paiement["_id"]) if "_id" in paiement else paiement.get("id")
-        if "_id" in paiement:
-            del paiement["_id"]
+        # Normaliser les données pour compatibilité ancien/nouveau schéma
+        paiement = normalize_paiement(dict(paiement))
         paiements.append(paiement)
     
     # Calculer les métadonnées de pagination
