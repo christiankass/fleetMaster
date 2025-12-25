@@ -285,6 +285,541 @@ TAUX_CHANGE = {
     "FC_TO_USD": 1.0 / 2800.0
 }
 
+# ============================================================================
+# FONCTIONS DE CONVERSION DE SCHÉMA (Compatibilité ancien/nouveau format)
+# ============================================================================
+# Ces fonctions assurent la compatibilité entre l'ancien schéma de base de données
+# et le nouveau format attendu par l'application. Elles sont appelées lors de la
+# lecture des données depuis MongoDB.
+
+def normalize_client(client_data: dict) -> dict:
+    """Normalise les données client de l'ancien vers le nouveau schéma."""
+    if not client_data:
+        return client_data
+    
+    # Convertir _id en id si nécessaire
+    if "_id" in client_data:
+        client_data["id"] = str(client_data["_id"])
+        del client_data["_id"]
+    
+    # Ancien format: 'name' -> Nouveau format: 'nom'
+    if "name" in client_data and "nom" not in client_data:
+        client_data["nom"] = client_data.pop("name")
+    
+    # Ancien format: 'firstName' -> Nouveau format: 'prenom'
+    if "firstName" in client_data and "prenom" not in client_data:
+        client_data["prenom"] = client_data.pop("firstName")
+    
+    # Ancien format: 'lastName' -> Nouveau format: 'postnom'
+    if "lastName" in client_data and "postnom" not in client_data:
+        client_data["postnom"] = client_data.pop("lastName")
+    
+    # Ancien format: 'phone' -> Nouveau format: 'telephone'
+    if "phone" in client_data and "telephone" not in client_data:
+        client_data["telephone"] = client_data.pop("phone")
+    
+    # Ancien format: 'address' -> Nouveau format: 'adresse'
+    if "address" in client_data and "adresse" not in client_data:
+        client_data["adresse"] = client_data.pop("address")
+    
+    # Ancien format: 'city' -> Nouveau format: 'ville'
+    if "city" in client_data and "ville" not in client_data:
+        client_data["ville"] = client_data.pop("city")
+    
+    # Ancien format: 'country' -> Nouveau format: 'pays'
+    if "country" in client_data and "pays" not in client_data:
+        client_data["pays"] = client_data.pop("country")
+    
+    # Valeurs par défaut
+    client_data.setdefault("ville", "Kinshasa")
+    client_data.setdefault("pays", "RDC")
+    client_data.setdefault("devise_preferee", "USD")
+    client_data.setdefault("vehicules", [])
+    
+    return client_data
+
+def normalize_facture(facture_data: dict) -> dict:
+    """Normalise les données facture de l'ancien vers le nouveau schéma."""
+    if not facture_data:
+        return facture_data
+    
+    # Convertir _id en id
+    if "_id" in facture_data:
+        facture_data["id"] = str(facture_data["_id"])
+        del facture_data["_id"]
+    
+    # Ancien format: 'invoice_number' ou 'numero_facture' -> Nouveau format: 'numero'
+    if "invoice_number" in facture_data and "numero" not in facture_data:
+        facture_data["numero"] = facture_data.pop("invoice_number")
+    if "numero_facture" in facture_data and "numero" not in facture_data:
+        facture_data["numero"] = facture_data.pop("numero_facture")
+    
+    # Ancien format: 'customer_id' -> Nouveau format: 'client_id'
+    if "customer_id" in facture_data and "client_id" not in facture_data:
+        facture_data["client_id"] = facture_data.pop("customer_id")
+    
+    # Ancien format: 'customer_name' -> Nouveau format: 'client_nom'
+    if "customer_name" in facture_data and "client_nom" not in facture_data:
+        facture_data["client_nom"] = facture_data.pop("customer_name")
+    
+    # Ancien format: 'customer_email' -> Nouveau format: 'client_email'
+    if "customer_email" in facture_data and "client_email" not in facture_data:
+        facture_data["client_email"] = facture_data.pop("customer_email")
+    
+    # Ancien format: 'items' -> Nouveau format: 'lignes'
+    if "items" in facture_data and "lignes" not in facture_data:
+        facture_data["lignes"] = [normalize_ligne_facture(item) for item in facture_data.pop("items")]
+    
+    # Normaliser les lignes existantes
+    if "lignes" in facture_data:
+        facture_data["lignes"] = [normalize_ligne_facture(ligne) for ligne in facture_data["lignes"]]
+    
+    # Ancien format: 'total' ou 'total_amount' -> Calcul des totaux
+    if "total" in facture_data or "total_amount" in facture_data:
+        total = facture_data.pop("total", None) or facture_data.pop("total_amount", 0)
+        if "total_ttc_usd" not in facture_data:
+            facture_data["total_ttc_usd"] = float(total)
+            facture_data.setdefault("total_ht_usd", float(total) / 1.16)  # Estimation si TVA 16%
+            facture_data.setdefault("total_tva_usd", float(total) - facture_data["total_ht_usd"])
+    
+    # Valeurs par défaut pour FC (conversion depuis USD)
+    taux = TAUX_CHANGE["USD_TO_FC"]
+    facture_data.setdefault("total_ht_usd", 0)
+    facture_data.setdefault("total_tva_usd", 0)
+    facture_data.setdefault("total_ttc_usd", 0)
+    facture_data.setdefault("total_ht_fc", facture_data.get("total_ht_usd", 0) * taux)
+    facture_data.setdefault("total_tva_fc", facture_data.get("total_tva_usd", 0) * taux)
+    facture_data.setdefault("total_ttc_fc", facture_data.get("total_ttc_usd", 0) * taux)
+    facture_data.setdefault("devise", "USD")
+    facture_data.setdefault("statut", "brouillon")
+    facture_data.setdefault("lignes", [])
+    facture_data.setdefault("client_nom", "")
+    facture_data.setdefault("client_email", "")
+    
+    # Ancien format: 'status' -> Nouveau format: 'statut'
+    if "status" in facture_data and "statut" not in facture_data:
+        status_map = {"draft": "brouillon", "sent": "envoyee", "paid": "payee", "cancelled": "annulee"}
+        facture_data["statut"] = status_map.get(facture_data.pop("status"), "brouillon")
+    
+    return facture_data
+
+def normalize_ligne_facture(ligne_data: dict) -> dict:
+    """Normalise une ligne de facture."""
+    if not ligne_data:
+        return ligne_data
+    
+    # Ancien format: 'product_id' ou 'item_id' -> Nouveau format: 'service_id'
+    if "product_id" in ligne_data and "service_id" not in ligne_data:
+        ligne_data["service_id"] = ligne_data.pop("product_id")
+    if "item_id" in ligne_data and "service_id" not in ligne_data:
+        ligne_data["service_id"] = ligne_data.pop("item_id")
+    
+    # Ancien format: 'name' ou 'description' -> Nouveau format: 'nom_service'
+    if "name" in ligne_data and "nom_service" not in ligne_data:
+        ligne_data["nom_service"] = ligne_data.pop("name")
+    if "description" in ligne_data and "nom_service" not in ligne_data:
+        ligne_data["nom_service"] = ligne_data.pop("description")
+    
+    # Ancien format: 'quantity' -> Nouveau format: 'quantite'
+    if "quantity" in ligne_data and "quantite" not in ligne_data:
+        ligne_data["quantite"] = ligne_data.pop("quantity")
+    
+    # Ancien format: 'unit_price' ou 'price' -> Nouveau format: 'prix_unitaire_usd'
+    if "unit_price" in ligne_data and "prix_unitaire_usd" not in ligne_data:
+        ligne_data["prix_unitaire_usd"] = ligne_data.pop("unit_price")
+    if "price" in ligne_data and "prix_unitaire_usd" not in ligne_data:
+        ligne_data["prix_unitaire_usd"] = ligne_data.pop("price")
+    
+    # Valeurs par défaut
+    taux = TAUX_CHANGE["USD_TO_FC"]
+    ligne_data.setdefault("service_id", "")
+    ligne_data.setdefault("nom_service", "")
+    ligne_data.setdefault("quantite", 1)
+    ligne_data.setdefault("prix_unitaire_usd", 0)
+    ligne_data.setdefault("prix_unitaire_fc", ligne_data.get("prix_unitaire_usd", 0) * taux)
+    ligne_data.setdefault("devise", "USD")
+    ligne_data.setdefault("tva", 16.0)
+    
+    # Calculer les totaux si manquants
+    qty = float(ligne_data.get("quantite", 1))
+    prix_usd = float(ligne_data.get("prix_unitaire_usd", 0))
+    tva_rate = float(ligne_data.get("tva", 16)) / 100
+    
+    ligne_data.setdefault("total_ht_usd", qty * prix_usd)
+    ligne_data.setdefault("total_ht_fc", ligne_data["total_ht_usd"] * taux)
+    ligne_data.setdefault("total_ttc_usd", ligne_data["total_ht_usd"] * (1 + tva_rate))
+    ligne_data.setdefault("total_ttc_fc", ligne_data["total_ttc_usd"] * taux)
+    
+    return ligne_data
+
+def normalize_service(service_data: dict) -> dict:
+    """Normalise les données service de l'ancien vers le nouveau schéma."""
+    if not service_data:
+        return service_data
+    
+    # Convertir _id en id
+    if "_id" in service_data:
+        service_data["id"] = str(service_data["_id"])
+        del service_data["_id"]
+    
+    # Ancien format: 'name' -> Nouveau format: 'nom'
+    if "name" in service_data and "nom" not in service_data:
+        service_data["nom"] = service_data.pop("name")
+    
+    # Ancien format: 'price' ou 'price_usd' -> Nouveau format: 'prix_usd'
+    if "price" in service_data and "prix_usd" not in service_data:
+        service_data["prix_usd"] = service_data.pop("price")
+    if "price_usd" in service_data and "prix_usd" not in service_data:
+        service_data["prix_usd"] = service_data.pop("price_usd")
+    
+    # Ancien format: 'unit' -> Nouveau format: 'unite'
+    if "unit" in service_data and "unite" not in service_data:
+        service_data["unite"] = service_data.pop("unit")
+    
+    # Ancien format: 'category' -> Nouveau format: 'categorie'
+    if "category" in service_data and "categorie" not in service_data:
+        service_data["categorie"] = service_data.pop("category")
+    
+    # Ancien format: 'active' -> Nouveau format: 'actif'
+    if "active" in service_data and "actif" not in service_data:
+        service_data["actif"] = service_data.pop("active")
+    
+    # Valeurs par défaut
+    service_data.setdefault("prix_usd", 0)
+    service_data.setdefault("unite", "service")
+    service_data.setdefault("tva", 20.0)
+    service_data.setdefault("actif", True)
+    service_data.setdefault("gestion_stock", False)
+    
+    return service_data
+
+def normalize_paiement(paiement_data: dict) -> dict:
+    """Normalise les données paiement de l'ancien vers le nouveau schéma."""
+    if not paiement_data:
+        return paiement_data
+    
+    # Convertir _id en id
+    if "_id" in paiement_data:
+        paiement_data["id"] = str(paiement_data["_id"])
+        del paiement_data["_id"]
+    
+    # Ancien format: 'invoice_id' -> Nouveau format: 'facture_id'
+    if "invoice_id" in paiement_data and "facture_id" not in paiement_data:
+        paiement_data["facture_id"] = paiement_data.pop("invoice_id")
+    
+    # Ancien format: 'invoice_number' -> Nouveau format: 'facture_numero'
+    if "invoice_number" in paiement_data and "facture_numero" not in paiement_data:
+        paiement_data["facture_numero"] = paiement_data.pop("invoice_number")
+    
+    # Ancien format: 'amount' ou 'amount_usd' -> Nouveau format: 'montant_usd'
+    if "amount" in paiement_data and "montant_usd" not in paiement_data:
+        paiement_data["montant_usd"] = paiement_data.pop("amount")
+    if "amount_usd" in paiement_data and "montant_usd" not in paiement_data:
+        paiement_data["montant_usd"] = paiement_data.pop("amount_usd")
+    
+    # Ancien format: 'payment_method' -> Nouveau format: 'methode_paiement'
+    if "payment_method" in paiement_data and "methode_paiement" not in paiement_data:
+        paiement_data["methode_paiement"] = paiement_data.pop("payment_method")
+    
+    # Ancien format: 'status' -> Nouveau format: 'statut'
+    if "status" in paiement_data and "statut" not in paiement_data:
+        paiement_data["statut"] = paiement_data.pop("status")
+    
+    # Ancien format: 'payment_date' -> Nouveau format: 'date_paiement'
+    if "payment_date" in paiement_data and "date_paiement" not in paiement_data:
+        paiement_data["date_paiement"] = paiement_data.pop("payment_date")
+    
+    # Valeurs par défaut
+    taux = TAUX_CHANGE["USD_TO_FC"]
+    paiement_data.setdefault("montant_usd", 0)
+    paiement_data.setdefault("montant_fc", paiement_data.get("montant_usd", 0) * taux)
+    paiement_data.setdefault("devise_paiement", "USD")
+    paiement_data.setdefault("methode_paiement", "cash")
+    paiement_data.setdefault("statut", "pending")
+    paiement_data.setdefault("facture_numero", "")
+    
+    return paiement_data
+
+def normalize_outil(outil_data: dict) -> dict:
+    """Normalise les données outil de l'ancien vers le nouveau schéma."""
+    if not outil_data:
+        return outil_data
+    
+    # Convertir _id en id
+    if "_id" in outil_data:
+        outil_data["id"] = str(outil_data["_id"])
+        del outil_data["_id"]
+    
+    # Ancien format: 'name' -> Nouveau format: 'nom'
+    if "name" in outil_data and "nom" not in outil_data:
+        outil_data["nom"] = outil_data.pop("name")
+    
+    # Ancien format: 'quantity' ou 'stock' -> Nouveau format: 'quantite_stock'
+    if "quantity" in outil_data and "quantite_stock" not in outil_data:
+        outil_data["quantite_stock"] = outil_data.pop("quantity")
+    if "stock" in outil_data and "quantite_stock" not in outil_data:
+        outil_data["quantite_stock"] = outil_data.pop("stock")
+    
+    # Ancien format: 'price' ou 'unit_price' -> Nouveau format: 'prix_unitaire_usd'
+    if "price" in outil_data and "prix_unitaire_usd" not in outil_data:
+        outil_data["prix_unitaire_usd"] = outil_data.pop("price")
+    if "unit_price" in outil_data and "prix_unitaire_usd" not in outil_data:
+        outil_data["prix_unitaire_usd"] = outil_data.pop("unit_price")
+    
+    # Ancien format: 'supplier' -> Nouveau format: 'fournisseur'
+    if "supplier" in outil_data and "fournisseur" not in outil_data:
+        outil_data["fournisseur"] = outil_data.pop("supplier")
+    
+    # Ancien format: 'location' -> Nouveau format: 'localisation'
+    if "location" in outil_data and "localisation" not in outil_data:
+        outil_data["localisation"] = outil_data.pop("location")
+    
+    # Ancien format: 'serial_number' -> Nouveau format: 'numero_serie'
+    if "serial_number" in outil_data and "numero_serie" not in outil_data:
+        outil_data["numero_serie"] = outil_data.pop("serial_number")
+    
+    # Ancien format: 'state' ou 'condition' -> Nouveau format: 'etat'
+    if "state" in outil_data and "etat" not in outil_data:
+        outil_data["etat"] = outil_data.pop("state")
+    if "condition" in outil_data and "etat" not in outil_data:
+        outil_data["etat"] = outil_data.pop("condition")
+    
+    # Valeurs par défaut
+    outil_data.setdefault("quantite_stock", 0)
+    outil_data.setdefault("quantite_disponible", outil_data.get("quantite_stock", 0))
+    outil_data.setdefault("etat", "neuf")
+    
+    return outil_data
+
+def normalize_equipement(equipement_data: dict) -> dict:
+    """Normalise les données équipement de l'ancien vers le nouveau schéma."""
+    if not equipement_data:
+        return equipement_data
+    
+    # Convertir _id en id
+    if "_id" in equipement_data:
+        equipement_data["id"] = str(equipement_data["_id"])
+        del equipement_data["_id"]
+    
+    # Ancien format: 'name' -> Nouveau format: 'nom'
+    if "name" in equipement_data and "nom" not in equipement_data:
+        equipement_data["nom"] = equipement_data.pop("name")
+    
+    # Ancien format: 'type' ou 'equipment_type' -> Nouveau format: 'type_equipement'
+    if "type" in equipement_data and "type_equipement" not in equipement_data:
+        equipement_data["type_equipement"] = equipement_data.pop("type")
+    if "equipment_type" in equipement_data and "type_equipement" not in equipement_data:
+        equipement_data["type_equipement"] = equipement_data.pop("equipment_type")
+    
+    # Ancien format: 'brand' -> Nouveau format: 'marque'
+    if "brand" in equipement_data and "marque" not in equipement_data:
+        equipement_data["marque"] = equipement_data.pop("brand")
+    
+    # Ancien format: 'model' -> Nouveau format: 'modele'
+    if "model" in equipement_data and "modele" not in equipement_data:
+        equipement_data["modele"] = equipement_data.pop("model")
+    
+    # Ancien format: 'serial_number' -> Nouveau format: 'numero_serie'
+    if "serial_number" in equipement_data and "numero_serie" not in equipement_data:
+        equipement_data["numero_serie"] = equipement_data.pop("serial_number")
+    
+    # Ancien format: 'location' -> Nouveau format: 'localisation'
+    if "location" in equipement_data and "localisation" not in equipement_data:
+        equipement_data["localisation"] = equipement_data.pop("location")
+    
+    # Ancien format: 'state' ou 'condition' -> Nouveau format: 'etat'
+    if "state" in equipement_data and "etat" not in equipement_data:
+        equipement_data["etat"] = equipement_data.pop("state")
+    if "condition" in equipement_data and "etat" not in equipement_data:
+        equipement_data["etat"] = equipement_data.pop("condition")
+    
+    # Ancien format: 'purchase_price' -> Nouveau format: 'prix_achat_usd'
+    if "purchase_price" in equipement_data and "prix_achat_usd" not in equipement_data:
+        equipement_data["prix_achat_usd"] = equipement_data.pop("purchase_price")
+    
+    # Ancien format: 'supplier' -> Nouveau format: 'fournisseur'
+    if "supplier" in equipement_data and "fournisseur" not in equipement_data:
+        equipement_data["fournisseur"] = equipement_data.pop("supplier")
+    
+    # Valeurs par défaut
+    equipement_data.setdefault("etat", "neuf")
+    
+    return equipement_data
+
+def normalize_mission(mission_data: dict) -> dict:
+    """Normalise les données mission de l'ancien vers le nouveau schéma."""
+    if not mission_data:
+        return mission_data
+    
+    # Convertir _id en id
+    if "_id" in mission_data:
+        mission_data["id"] = str(mission_data["_id"])
+        del mission_data["_id"]
+    
+    # Ancien format: 'title' -> Nouveau format: 'titre'
+    if "title" in mission_data and "titre" not in mission_data:
+        mission_data["titre"] = mission_data.pop("title")
+    
+    # Ancien format: 'status' -> Nouveau format: 'statut'
+    if "status" in mission_data and "statut" not in mission_data:
+        mission_data["statut"] = mission_data.pop("status")
+    
+    # Ancien format: 'start_date' -> Nouveau format: 'date_debut'
+    if "start_date" in mission_data and "date_debut" not in mission_data:
+        mission_data["date_debut"] = mission_data.pop("start_date")
+    
+    # Ancien format: 'end_date' -> Nouveau format: 'date_fin'
+    if "end_date" in mission_data and "date_fin" not in mission_data:
+        mission_data["date_fin"] = mission_data.pop("end_date")
+    
+    # Ancien format: 'technician_id' -> Nouveau format: 'technicien_id'
+    if "technician_id" in mission_data and "technicien_id" not in mission_data:
+        mission_data["technicien_id"] = mission_data.pop("technician_id")
+    
+    # Ancien format: 'technician_name' -> Nouveau format: 'technicien_nom'
+    if "technician_name" in mission_data and "technicien_nom" not in mission_data:
+        mission_data["technicien_nom"] = mission_data.pop("technician_name")
+    
+    # Valeurs par défaut
+    mission_data.setdefault("statut", "planifiee")
+    
+    return mission_data
+
+def normalize_devis(devis_data: dict) -> dict:
+    """Normalise les données devis de l'ancien vers le nouveau schéma."""
+    if not devis_data:
+        return devis_data
+    
+    # Convertir _id en id
+    if "_id" in devis_data:
+        devis_data["id"] = str(devis_data["_id"])
+        del devis_data["_id"]
+    
+    # Réutiliser la logique de facture car structure similaire
+    # Ancien format: 'quote_number' -> Nouveau format: 'numero_devis'
+    if "quote_number" in devis_data and "numero_devis" not in devis_data:
+        devis_data["numero_devis"] = devis_data.pop("quote_number")
+    
+    # Ancien format: 'customer_id' -> Nouveau format: 'client_id'
+    if "customer_id" in devis_data and "client_id" not in devis_data:
+        devis_data["client_id"] = devis_data.pop("customer_id")
+    
+    # Ancien format: 'items' -> Nouveau format: 'lignes'
+    if "items" in devis_data and "lignes" not in devis_data:
+        devis_data["lignes"] = [normalize_ligne_facture(item) for item in devis_data.pop("items")]
+    
+    # Ancien format: 'status' -> Nouveau format: 'statut'
+    if "status" in devis_data and "statut" not in devis_data:
+        devis_data["statut"] = devis_data.pop("status")
+    
+    # Valeurs par défaut
+    devis_data.setdefault("statut", "brouillon")
+    devis_data.setdefault("lignes", [])
+    
+    return devis_data
+
+def normalize_proforma(proforma_data: dict) -> dict:
+    """Normalise les données proforma de l'ancien vers le nouveau schéma."""
+    if not proforma_data:
+        return proforma_data
+    
+    # Convertir _id en id
+    if "_id" in proforma_data:
+        proforma_data["id"] = str(proforma_data["_id"])
+        del proforma_data["_id"]
+    
+    # Ancien format: 'proforma_number' -> Nouveau format: 'numero_proforma'
+    if "proforma_number" in proforma_data and "numero_proforma" not in proforma_data:
+        proforma_data["numero_proforma"] = proforma_data.pop("proforma_number")
+    
+    # Ancien format: 'customer_id' -> Nouveau format: 'client_id'
+    if "customer_id" in proforma_data and "client_id" not in proforma_data:
+        proforma_data["client_id"] = proforma_data.pop("customer_id")
+    
+    # Ancien format: 'items' -> Nouveau format: 'lignes'
+    if "items" in proforma_data and "lignes" not in proforma_data:
+        proforma_data["lignes"] = [normalize_ligne_facture(item) for item in proforma_data.pop("items")]
+    
+    # Ancien format: 'status' -> Nouveau format: 'statut'
+    if "status" in proforma_data and "statut" not in proforma_data:
+        proforma_data["statut"] = proforma_data.pop("status")
+    
+    # Valeurs par défaut
+    proforma_data.setdefault("statut", "brouillon")
+    proforma_data.setdefault("lignes", [])
+    
+    return proforma_data
+
+def normalize_entreprise_settings(settings_data: dict) -> dict:
+    """Normalise les paramètres d'entreprise de l'ancien vers le nouveau schéma."""
+    if not settings_data:
+        return settings_data
+    
+    # Convertir _id en id
+    if "_id" in settings_data:
+        settings_data["id"] = str(settings_data["_id"])
+        del settings_data["_id"]
+    
+    # Ancien format: 'company_name' -> Nouveau format: 'nom_entreprise'
+    if "company_name" in settings_data and "nom_entreprise" not in settings_data:
+        settings_data["nom_entreprise"] = settings_data.pop("company_name")
+    
+    # Ancien format: 'logo' -> Nouveau format: 'logo_url'
+    if "logo" in settings_data and "logo_url" not in settings_data:
+        settings_data["logo_url"] = settings_data.pop("logo")
+    
+    # Ancien format: 'phone' ou 'phone1' -> Nouveau format: 'telephone1'
+    if "phone" in settings_data and "telephone1" not in settings_data:
+        settings_data["telephone1"] = settings_data.pop("phone")
+    if "phone1" in settings_data and "telephone1" not in settings_data:
+        settings_data["telephone1"] = settings_data.pop("phone1")
+    
+    # Ancien format: 'address' -> Nouveau format: 'adresse'
+    if "address" in settings_data and "adresse" not in settings_data:
+        settings_data["adresse"] = settings_data.pop("address")
+    
+    # Valeurs par défaut
+    settings_data.setdefault("nom_entreprise", "EXD Services")
+    
+    return settings_data
+
+def normalize_user(user_data: dict) -> dict:
+    """Normalise les données utilisateur de l'ancien vers le nouveau schéma."""
+    if not user_data:
+        return user_data
+    
+    # Convertir _id en id
+    if "_id" in user_data:
+        user_data["id"] = str(user_data["_id"])
+        del user_data["_id"]
+    
+    # Ancien format: 'firstName' -> Nouveau format: 'prenom'
+    if "firstName" in user_data and "prenom" not in user_data:
+        user_data["prenom"] = user_data.pop("firstName")
+    
+    # Ancien format: 'lastName' -> Nouveau format: 'nom'
+    if "lastName" in user_data and "nom" not in user_data:
+        user_data["nom"] = user_data.pop("lastName")
+    
+    # Ancien format: 'phone' -> Nouveau format: 'telephone'
+    if "phone" in user_data and "telephone" not in user_data:
+        user_data["telephone"] = user_data.pop("phone")
+    
+    # Ancien format: 'password' -> Nouveau format: 'hashed_password'
+    if "password" in user_data and "hashed_password" not in user_data:
+        # Note: Ceci ne devrait pas arriver car les passwords doivent être hashés
+        user_data["hashed_password"] = user_data.pop("password")
+    
+    # Valeurs par défaut
+    user_data.setdefault("role", "user")
+    user_data.setdefault("actif", True)
+    
+    return user_data
+
+# ============================================================================
+# FIN DES FONCTIONS DE CONVERSION
+# ============================================================================
+
 # Models
 # Modèle pour un véhicule individuel
 class Vehicule(BaseModel):
