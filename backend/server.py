@@ -4648,10 +4648,13 @@ async def get_outils(current_user: dict = Depends(technicien_manager_admin())):
         outils = []
         cursor = db.outils.find({})
         async for outil in cursor:
-            outil["id"] = str(outil["_id"]) if "_id" in outil else outil.get("id")
-            if "_id" in outil:
-                del outil["_id"]
-            outils.append(Outil(**outil))
+            # Normaliser les données pour compatibilité ancien/nouveau schéma
+            outil = normalize_outil(dict(outil))
+            try:
+                outils.append(Outil(**outil))
+            except Exception as e:
+                print(f"Erreur normalisation outil {outil.get('id', 'unknown')}: {e}")
+                continue
         return outils
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération des outils: {str(e)}")
