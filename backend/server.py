@@ -2592,9 +2592,8 @@ async def get_services(current_user: dict = Depends(all_authenticated())):
     """Récupérer tous les produits - Tous les utilisateurs authentifiés"""
     produits = []
     async for service in db.services.find():
-        service["id"] = str(service["_id"]) if "_id" in service else service.get("id")
-        if "_id" in service:
-            del service["_id"]
+        # Normaliser les données pour compatibilité ancien/nouveau schéma
+        service = normalize_service(dict(service))
         
         # Assurer la compatibilité avec les anciens produits
         if "prix_usd" not in service and "prix" in service:
@@ -2610,8 +2609,12 @@ async def get_services(current_user: dict = Depends(all_authenticated())):
         # Assurer que prix_usd existe
         if "prix_usd" not in service:
             service["prix_usd"] = service.get("prix", 0)
-            
-        produits.append(Service(**service))
+        
+        try:
+            produits.append(Service(**service))
+        except Exception as e:
+            print(f"Erreur normalisation service {service.get('id', 'unknown')}: {e}")
+            continue
     return produits
 
 @app.get("/api/services/{service_id}", response_model=Service)
@@ -2621,9 +2624,8 @@ async def get_service(service_id: str, current_user: dict = Depends(all_authenti
     if not service:
         raise HTTPException(status_code=404, detail="Service non trouvé")
     
-    service["id"] = str(service["_id"]) if "_id" in service else service.get("id")
-    if "_id" in service:
-        del service["_id"]
+    # Normaliser les données pour compatibilité ancien/nouveau schéma
+    service = normalize_service(dict(service))
     
     # Assurer la compatibilité avec les anciens produits
     if "prix_usd" not in service and "prix" in service:
