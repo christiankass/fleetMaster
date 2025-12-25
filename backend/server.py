@@ -2863,10 +2863,13 @@ async def get_factures(current_user: dict = Depends(comptable_manager_admin())):
     """Récupérer toutes les factures - Comptable, Manager et Admin"""
     factures = []
     async for facture in db.factures.find().sort("date_creation", -1):
-        facture["id"] = str(facture["_id"]) if "_id" in facture else facture.get("id")
-        if "_id" in facture:
-            del facture["_id"]
-        factures.append(Facture(**facture))
+        # Normaliser les données pour compatibilité ancien/nouveau schéma
+        facture = normalize_facture(dict(facture))
+        try:
+            factures.append(Facture(**facture))
+        except Exception as e:
+            print(f"Erreur normalisation facture {facture.get('id', 'unknown')}: {e}")
+            continue
     return factures
 
 @app.get("/api/factures/{facture_id}", response_model=Facture)
@@ -2886,9 +2889,8 @@ async def get_facture(facture_id: str, current_user: dict = Depends(comptable_ma
     if not facture:
         raise HTTPException(status_code=404, detail="Facture non trouvée")
     
-    facture["id"] = str(facture["_id"]) if "_id" in facture else facture.get("id")
-    if "_id" in facture:
-        del facture["_id"]
+    # Normaliser les données pour compatibilité ancien/nouveau schéma
+    facture = normalize_facture(dict(facture))
     return Facture(**facture)
 
 @app.post("/api/factures", response_model=Facture)
