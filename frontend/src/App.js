@@ -153,6 +153,7 @@ const AppContent = () => {
   const [selectedSubscriptionTab, setSelectedSubscriptionTab] = useState('overview');
   const [showPlanManagement, setShowPlanManagement] = useState(false);
   const [selectedFactureTab, setSelectedFactureTab] = useState('factures'); // 'factures', 'devis' ou 'proformas'
+  const [selectedOutilTab, setSelectedOutilTab] = useState('outils'); // 'outils' ou 'equipements'
   const [editingPlan, setEditingPlan] = useState(null);
 
   // Form states
