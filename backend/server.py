@@ -3338,9 +3338,8 @@ async def get_devis(current_user: dict = Depends(manager_and_admin())):
     try:
         devis = []
         async for d in db.devis.find().sort("date_creation", -1):
-            d["id"] = str(d["_id"]) if "_id" in d else d.get("id")
-            if "_id" in d:
-                del d["_id"]
+            # Normaliser les données pour compatibilité ancien/nouveau schéma
+            d = normalize_devis(dict(d))
             # Validation des données avant création du modèle
             try:
                 devis.append(Devis(**d))
@@ -3367,9 +3366,8 @@ async def get_devis_by_id(devis_id: str, current_user: dict = Depends(manager_an
     if not devis:
         raise HTTPException(status_code=404, detail="Devis non trouvé")
     
-    devis["id"] = str(devis["_id"]) if "_id" in devis else devis.get("id")
-    if "_id" in devis:
-        del devis["_id"]
+    # Normaliser les données pour compatibilité ancien/nouveau schéma
+    devis = normalize_devis(dict(devis))
     return Devis(**devis)
 
 @app.post("/api/devis", response_model=Devis)
