@@ -3502,9 +3502,8 @@ async def get_proformas(current_user: dict = Depends(manager_and_admin())):
     try:
         proformas = []
         async for p in db.proformas.find().sort("date_creation", -1):
-            p["id"] = str(p["_id"]) if "_id" in p else p.get("id")
-            if "_id" in p:
-                del p["_id"]
+            # Normaliser les données pour compatibilité ancien/nouveau schéma
+            p = normalize_proforma(dict(p))
             try:
                 proformas.append(Proforma(**p))
             except Exception as validation_error:
@@ -3529,9 +3528,8 @@ async def get_proforma_by_id(proforma_id: str, current_user: dict = Depends(mana
     if not proforma:
         raise HTTPException(status_code=404, detail="Proforma non trouvé")
     
-    proforma["id"] = str(proforma["_id"]) if "_id" in proforma else proforma.get("id")
-    if "_id" in proforma:
-        del proforma["_id"]
+    # Normaliser les données pour compatibilité ancien/nouveau schéma
+    proforma = normalize_proforma(dict(proforma))
     return Proforma(**proforma)
 
 @app.post("/api/proformas", response_model=Proforma)
