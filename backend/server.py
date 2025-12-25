@@ -2498,10 +2498,13 @@ async def get_clients(current_user: dict = Depends(all_authenticated())):
     """Récupérer tous les clients - Tous les utilisateurs authentifiés"""
     clients = []
     async for client in db.clients.find():
-        client["id"] = str(client["_id"]) if "_id" in client else client.get("id")
-        if "_id" in client:
-            del client["_id"]
-        clients.append(Client(**client))
+        # Normaliser les données pour compatibilité ancien/nouveau schéma
+        client = normalize_client(dict(client))
+        try:
+            clients.append(Client(**client))
+        except Exception as e:
+            print(f"Erreur normalisation client {client.get('id', 'unknown')}: {e}")
+            continue
     return clients
 
 @app.get("/api/clients/{client_id}", response_model=Client)
@@ -2521,11 +2524,8 @@ async def get_client(client_id: str, current_user: dict = Depends(all_authentica
     if not client:
         raise HTTPException(status_code=404, detail="Client non trouvé")
     
-    # Nettoyer l'ID
-    if "id" not in client and "_id" in client:
-        client["id"] = str(client["_id"])
-    if "_id" in client:
-        del client["_id"]
+    # Normaliser les données pour compatibilité ancien/nouveau schéma
+    client = normalize_client(dict(client))
     
     return Client(**client)
 
