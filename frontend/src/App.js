@@ -3278,8 +3278,12 @@ const AppContent = () => {
 
   const renderToolsContent = () => (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h3 className="text-lg font-medium text-gray-900 dark:text-white">{t('tools.title')}</h3>
+      {/* En-tête avec titre et boutons */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h2 className="text-xl font-bold text-gray-900 dark:text-white">{t('tools.title')}</h2>
+          <p className="text-gray-500 dark:text-gray-400 text-sm">Gestion des outils et équipements</p>
+        </div>
         <div className="flex space-x-3">
           <button 
             onClick={() => {
@@ -3288,119 +3292,8 @@ const AppContent = () => {
             }}
             className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
           >
-            <span>🔧</span> {t('tools.newTool')}
+            <span>🔧</span> Nouvel Outil
           </button>
-        </div>
-      </div>
-
-      {/* Section Outils */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
-        <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-          <h4 className="text-lg font-medium text-gray-900 dark:text-white">{t('tools.toolList')}</h4>
-        </div>
-        <div className="p-6">
-          <div className="overflow-x-auto max-h-96 lg:max-h-full overflow-y-auto border rounded-lg">
-            <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-              <thead className="bg-gray-50 dark:bg-gray-700">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    Outil
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    Stock
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    Prix USD
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                {Array.isArray(outils) && outils.map((outil) => (
-                  <tr key={outil.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div>
-                        <div className="text-sm font-medium text-gray-900 dark:text-white">
-                          {outil.nom}
-                        </div>
-                        <div className="text-sm text-gray-500 dark:text-gray-400">
-                          Réf: {outil.reference}
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-900 dark:text-white">
-                        {outil.quantite_stock}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
-                      ${outil.prix_unitaire_usd}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                      <button
-                        onClick={() => {
-                          setEditingOutil(outil);
-                          setOutilForm({
-                            nom: outil.nom || '',
-                            description: outil.description || '',
-                            reference: outil.reference || '',
-                            quantite_stock: outil.quantite_stock || 0,
-                            prix_unitaire_usd: outil.prix_unitaire_usd || '',
-                            fournisseur: outil.fournisseur || '',
-                            date_achat: outil.date_achat || '',
-                            etat: outil.etat || 'neuf',
-                            localisation: outil.localisation || '',
-                            numero_serie: outil.numero_serie || ''
-                          });
-                          setShowOutilModal(true);
-                        }}
-                        className="text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300"
-                      >
-                        ✏️ Modifier
-                      </button>
-                      <button
-                        onClick={async () => {
-                          if (window.confirm('Êtes-vous sûr de vouloir supprimer cet outil ?')) {
-                            try {
-                              // Appeler l'API de suppression
-                              await apiCall('DELETE', `/api/outils/${outil.id}`);
-                              
-                              // Recharger la liste des outils
-                              const response = await apiCall('GET', '/api/outils');
-                              setOutils(response.data || []);
-                              
-                              showNotification('Outil supprimé avec succès', 'success');
-                            } catch (error) {
-                              console.error('Erreur lors de la suppression de l\'outil:', error);
-                              showNotification('Erreur lors de la suppression de l\'outil', 'error');
-                            }
-                          }
-                        }}
-                        className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
-                      >
-                        🗑️ {t('btn.delete')}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-                {Array.isArray(outils) && outils.length === 0 && (
-                  <tr>
-                    <td colSpan="5" className="px-6 py-4 text-center text-gray-500 dark:text-gray-400">
-                      Aucun outil enregistré
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-      {/* Section Équipements */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow mt-6">
-        <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
-          <h4 className="text-lg font-medium text-gray-900 dark:text-white">📦 Équipements d'installation</h4>
           <button 
             onClick={() => {
               closeAllModals();
@@ -3408,135 +3301,264 @@ const AppContent = () => {
             }}
             className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
           >
-            <span>📦</span> Nouvel équipement
+            <span>📦</span> Nouvel Équipement
           </button>
         </div>
-        <div className="p-6">
-          <div className="overflow-x-auto max-h-96 lg:max-h-full overflow-y-auto border rounded-lg">
-            <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-              <thead className="bg-gray-50 dark:bg-gray-700">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    Équipement
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    Type
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    Marque/Modèle
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    État
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    Localisation
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white dark:bg-gray-800 divide-y divide-y-200 dark:divide-gray-700">
-                {Array.isArray(equipements) && equipements.map((equipement) => (
-                  <tr key={equipement.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-medium text-gray-900 dark:text-white">
-                        {equipement.nom}
-                      </div>
-                      {equipement.numero_serie && (
-                        <div className="text-sm text-gray-500 dark:text-gray-400">
-                          S/N: {equipement.numero_serie}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
-                      {equipement.type_equipement || '-'}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-900 dark:text-white">
-                        {equipement.marque || '-'}
-                      </div>
-                      {equipement.modele && (
-                        <div className="text-sm text-gray-500 dark:text-gray-400">
-                          {equipement.modele}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                        equipement.etat === 'neuf' ? 'bg-green-100 text-green-800' :
-                        equipement.etat === 'bon' ? 'bg-blue-100 text-blue-800' :
-                        equipement.etat === 'use' ? 'bg-yellow-100 text-yellow-800' :
-                        'bg-red-100 text-red-800'
-                      }`}>
-                        {equipement.etat}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
-                      {equipement.localisation || '-'}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                      <button
-                        onClick={() => {
-                          setEditingEquipement(equipement);
-                          setEquipementForm({
-                            nom: equipement.nom || '',
-                            description: equipement.description || '',
-                            type_equipement: equipement.type_equipement || '',
-                            marque: equipement.marque || '',
-                            modele: equipement.modele || '',
-                            numero_serie: equipement.numero_serie || '',
-                            puissance: equipement.puissance || '',
-                            capacite: equipement.capacite || '',
-                            tension: equipement.tension || '',
-                            annee_fabrication: equipement.annee_fabrication || '',
-                            date_installation: equipement.date_installation || '',
-                            localisation: equipement.localisation || '',
-                            etat: equipement.etat || 'neuf',
-                            fournisseur: equipement.fournisseur || '',
-                            prix_achat_usd: equipement.prix_achat_usd || '',
-                            garantie_mois: equipement.garantie_mois || '',
-                            notes: equipement.notes || ''
-                          });
-                          setShowEquipementModal(true);
-                        }}
-                        className="text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300"
-                      >
-                        ✏️ Modifier
-                      </button>
-                      <button
-                        onClick={async () => {
-                          if (window.confirm('Supprimer cet équipement ?')) {
-                            try {
-                              await apiCall('DELETE', `/api/equipements/${equipement.id}`);
-                              const response = await apiCall('GET', '/api/equipements');
-                              setEquipements(response.data || []);
-                              showNotification('Équipement supprimé avec succès', 'success');
-                            } catch (error) {
-                              console.error('Erreur suppression équipement:', error);
-                              showNotification('Erreur lors de la suppression', 'error');
-                            }
-                          }
-                        }}
-                        className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
-                      >
-                        🗑️ Supprimer
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-                {Array.isArray(equipements) && equipements.length === 0 && (
+      </div>
+
+      {/* Onglets Outils / Équipements */}
+      <div className="flex space-x-4 border-b border-gray-200 dark:border-gray-700">
+        <button
+          onClick={() => setSelectedOutilTab('outils')}
+          className={`pb-4 px-2 font-medium text-sm transition-colors ${
+            selectedOutilTab === 'outils'
+              ? 'border-b-2 border-orange-500 text-orange-600 dark:text-orange-400'
+              : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+          }`}
+        >
+          🔧 Outils
+        </button>
+        <button
+          onClick={() => setSelectedOutilTab('equipements')}
+          className={`pb-4 px-2 font-medium text-sm transition-colors ${
+            selectedOutilTab === 'equipements'
+              ? 'border-b-2 border-blue-500 text-blue-600 dark:text-blue-400'
+              : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+          }`}
+        >
+          📦 Équipements
+        </button>
+      </div>
+
+      {/* Contenu selon l'onglet sélectionné */}
+      {selectedOutilTab === 'outils' && (
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
+          <div className="p-6">
+            <div className="overflow-x-auto max-h-96 lg:max-h-full overflow-y-auto border rounded-lg">
+              <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                <thead className="bg-gray-50 dark:bg-gray-700">
                   <tr>
-                    <td colSpan="6" className="px-6 py-4 text-center text-gray-500 dark:text-gray-400">
-                      Aucun équipement enregistré
-                    </td>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                      Outil
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                      Stock
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                      Prix USD
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                      Actions
+                    </th>
                   </tr>
-                )}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                  {Array.isArray(outils) && outils.map((outil) => (
+                    <tr key={outil.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div>
+                          <div className="text-sm font-medium text-gray-900 dark:text-white">
+                            {outil.nom}
+                          </div>
+                          <div className="text-sm text-gray-500 dark:text-gray-400">
+                            Réf: {outil.reference}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="text-sm text-gray-900 dark:text-white">
+                          {outil.quantite_stock}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
+                        ${outil.prix_unitaire_usd}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                        <button
+                          onClick={() => {
+                            setEditingOutil(outil);
+                            setOutilForm({
+                              nom: outil.nom || '',
+                              description: outil.description || '',
+                              reference: outil.reference || '',
+                              quantite_stock: outil.quantite_stock || 0,
+                              prix_unitaire_usd: outil.prix_unitaire_usd || '',
+                              fournisseur: outil.fournisseur || '',
+                              date_achat: outil.date_achat || '',
+                              etat: outil.etat || 'neuf',
+                              localisation: outil.localisation || '',
+                              numero_serie: outil.numero_serie || ''
+                            });
+                            setShowOutilModal(true);
+                          }}
+                          className="text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300"
+                        >
+                          ✏️ Modifier
+                        </button>
+                        <button
+                          onClick={async () => {
+                            if (window.confirm('Êtes-vous sûr de vouloir supprimer cet outil ?')) {
+                              try {
+                                await apiCall('DELETE', `/api/outils/${outil.id}`);
+                                const response = await apiCall('GET', '/api/outils');
+                                setOutils(response.data || []);
+                                showNotification('Outil supprimé avec succès', 'success');
+                              } catch (error) {
+                                console.error('Erreur lors de la suppression de l\'outil:', error);
+                                showNotification('Erreur lors de la suppression de l\'outil', 'error');
+                              }
+                            }
+                          }}
+                          className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
+                        >
+                          🗑️ {t('btn.delete')}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                  {Array.isArray(outils) && outils.length === 0 && (
+                    <tr>
+                      <td colSpan="4" className="px-6 py-4 text-center text-gray-500 dark:text-gray-400">
+                        Aucun outil enregistré
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
-      </div>
+      )}
+
+      {selectedOutilTab === 'equipements' && (
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
+          <div className="p-6">
+            <div className="overflow-x-auto max-h-96 lg:max-h-full overflow-y-auto border rounded-lg">
+              <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                <thead className="bg-gray-50 dark:bg-gray-700">
+                  <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                      Équipement
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                      Type
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                      Marque/Modèle
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                      État
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                      Localisation
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                  {Array.isArray(equipements) && equipements.map((equipement) => (
+                    <tr key={equipement.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="text-sm font-medium text-gray-900 dark:text-white">
+                          {equipement.nom}
+                        </div>
+                        {equipement.numero_serie && (
+                          <div className="text-sm text-gray-500 dark:text-gray-400">
+                            S/N: {equipement.numero_serie}
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
+                        {equipement.type_equipement || '-'}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="text-sm text-gray-900 dark:text-white">
+                          {equipement.marque || '-'}
+                        </div>
+                        {equipement.modele && (
+                          <div className="text-sm text-gray-500 dark:text-gray-400">
+                            {equipement.modele}
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                          equipement.etat === 'neuf' ? 'bg-green-100 text-green-800' :
+                          equipement.etat === 'bon' ? 'bg-blue-100 text-blue-800' :
+                          equipement.etat === 'use' ? 'bg-yellow-100 text-yellow-800' :
+                          'bg-red-100 text-red-800'
+                        }`}>
+                          {equipement.etat}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
+                        {equipement.localisation || '-'}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                        <button
+                          onClick={() => {
+                            setEditingEquipement(equipement);
+                            setEquipementForm({
+                              nom: equipement.nom || '',
+                              description: equipement.description || '',
+                              type_equipement: equipement.type_equipement || '',
+                              marque: equipement.marque || '',
+                              modele: equipement.modele || '',
+                              numero_serie: equipement.numero_serie || '',
+                              puissance: equipement.puissance || '',
+                              capacite: equipement.capacite || '',
+                              tension: equipement.tension || '',
+                              annee_fabrication: equipement.annee_fabrication || '',
+                              date_installation: equipement.date_installation || '',
+                              localisation: equipement.localisation || '',
+                              etat: equipement.etat || 'neuf',
+                              fournisseur: equipement.fournisseur || '',
+                              prix_achat_usd: equipement.prix_achat_usd || '',
+                              garantie_mois: equipement.garantie_mois || '',
+                              notes: equipement.notes || ''
+                            });
+                            setShowEquipementModal(true);
+                          }}
+                          className="text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300"
+                        >
+                          ✏️ Modifier
+                        </button>
+                        <button
+                          onClick={async () => {
+                            if (window.confirm('Supprimer cet équipement ?')) {
+                              try {
+                                await apiCall('DELETE', `/api/equipements/${equipement.id}`);
+                                const response = await apiCall('GET', '/api/equipements');
+                                setEquipements(response.data || []);
+                                showNotification('Équipement supprimé avec succès', 'success');
+                              } catch (error) {
+                                console.error('Erreur suppression équipement:', error);
+                                showNotification('Erreur lors de la suppression', 'error');
+                              }
+                            }
+                          }}
+                          className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
+                        >
+                          🗑️ Supprimer
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                  {Array.isArray(equipements) && equipements.length === 0 && (
+                    <tr>
+                      <td colSpan="6" className="px-6 py-4 text-center text-gray-500 dark:text-gray-400">
+                        Aucun équipement enregistré
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 
