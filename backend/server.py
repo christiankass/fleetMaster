@@ -4728,9 +4728,8 @@ async def get_outil(outil_id: str, current_user: dict = Depends(technicien_manag
         if not outil:
             raise HTTPException(status_code=404, detail="Outil non trouvé")
         
-        outil["id"] = str(outil["_id"]) if "_id" in outil else outil.get("id")
-        if "_id" in outil:
-            del outil["_id"]
+        # Normaliser les données pour compatibilité ancien/nouveau schéma
+        outil = normalize_outil(dict(outil))
         return Outil(**outil)
         
     except HTTPException:
