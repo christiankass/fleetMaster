@@ -7133,9 +7133,8 @@ async def get_missions(current_user: dict = Depends(get_current_user)):
             query = {}
         
         async for m in db.missions.find(query).sort("date_creation", -1):
-            m["id"] = str(m["_id"]) if "_id" in m else m.get("id")
-            if "_id" in m:
-                del m["_id"]
+            # Normaliser les données pour compatibilité ancien/nouveau schéma
+            m = normalize_mission(dict(m))
             try:
                 missions.append(Mission(**m))
             except Exception as validation_error:
@@ -7160,9 +7159,8 @@ async def get_mission_by_id(mission_id: str, current_user: dict = Depends(manage
     if not mission:
         raise HTTPException(status_code=404, detail="Mission non trouvée")
     
-    mission["id"] = str(mission["_id"]) if "_id" in mission else mission.get("id")
-    if "_id" in mission:
-        del mission["_id"]
+    # Normaliser les données pour compatibilité ancien/nouveau schéma
+    mission = normalize_mission(dict(mission))
     return Mission(**mission)
 
 @app.post("/api/missions", response_model=Mission)
