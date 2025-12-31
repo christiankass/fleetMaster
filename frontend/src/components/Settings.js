@@ -317,6 +317,92 @@ const Settings = () => {
     }
   };
 
+  // Fonctions d'export
+  const handleExportDatabase = async () => {
+    setExportingDb(true);
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API_URL}/api/export/database`, {
+        headers: { Authorization: `Bearer ${token}` },
+        responseType: 'blob'
+      });
+      
+      // Créer un lien de téléchargement
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `facturapp_database_${new Date().toISOString().split('T')[0]}.json`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      
+      setMessage('Base de données exportée avec succès !');
+      setTimeout(() => setMessage(''), 3000);
+    } catch (error) {
+      console.error('Erreur lors de l\'export de la base de données:', error);
+      setMessage('Erreur lors de l\'export de la base de données');
+    } finally {
+      setExportingDb(false);
+    }
+  };
+
+  const handleExportApp = async () => {
+    setExportingApp(true);
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API_URL}/api/export/application`, {
+        headers: { Authorization: `Bearer ${token}` },
+        responseType: 'blob'
+      });
+      
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `facturapp_source_${new Date().toISOString().split('T')[0]}.zip`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      
+      setMessage('Application exportée avec succès !');
+      setTimeout(() => setMessage(''), 3000);
+    } catch (error) {
+      console.error('Erreur lors de l\'export de l\'application:', error);
+      setMessage('Erreur lors de l\'export de l\'application');
+    } finally {
+      setExportingApp(false);
+    }
+  };
+
+  const handleGenerateDocumentation = async () => {
+    setGeneratingDocs(true);
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API_URL}/api/export/documentation`, {
+        headers: { Authorization: `Bearer ${token}` },
+        responseType: 'blob'
+      });
+      
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `facturapp_installation_guide.md`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      
+      setMessage('Documentation générée avec succès !');
+      setTimeout(() => setMessage(''), 3000);
+    } catch (error) {
+      console.error('Erreur lors de la génération de la documentation:', error);
+      setMessage('Erreur lors de la génération de la documentation');
+    } finally {
+      setGeneratingDocs(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex justify-center items-center h-64">
