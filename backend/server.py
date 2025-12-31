@@ -7272,6 +7272,235 @@ async def test_api():
         }
     }
 
+
+# ===== ROUTES EXPORT =====
+
+@app.get("/api/export/database")
+async def export_database(current_user: dict = Depends(admin_only())):
+    """Exporter toutes les données de la base de données - Admin uniquement"""
+    from fastapi.responses import Response
+    
+    try:
+        export_data = {
+            "export_date": datetime.now().isoformat(),
+            "export_by": current_user.get("email", "unknown"),
+            "database_name": "billing_app",
+            "collections": {}
+        }
+        
+        collections_to_export = [
+            "users", "clients", "services", "factures", "devis", "proformas",
+            "paiements", "missions", "outils", "equipements", "entreprise_settings",
+            "notifications", "abonnements"
+        ]
+        
+        for collection_name in collections_to_export:
+            try:
+                collection = db[collection_name]
+                documents = []
+                async for doc in collection.find():
+                    if "_id" in doc:
+                        doc["_id"] = str(doc["_id"])
+                    for key, value in list(doc.items()):
+                        if isinstance(value, datetime):
+                            doc[key] = value.isoformat()
+                    documents.append(doc)
+                export_data["collections"][collection_name] = {
+                    "count": len(documents),
+                    "data": documents
+                }
+            except Exception as e:
+                export_data["collections"][collection_name] = {
+                    "count": 0,
+                    "data": [],
+                    "error": str(e)
+                }
+        
+        json_content = json.dumps(export_data, indent=2, ensure_ascii=False, default=str)
+        filename = "facturapp_database_" + datetime.now().strftime("%Y%m%d_%H%M%S") + ".json"
+        
+        return Response(
+            content=json_content,
+            media_type="application/json",
+            headers={"Content-Disposition": f"attachment; filename={filename}"}
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de l'export: {str(e)}")
+
+
+@app.get("/api/export/application")
+async def export_application(current_user: dict = Depends(admin_only())):
+    """Exporter le code source de l'application - Admin uniquement"""
+    import zipfile
+    import io
+    from fastapi.responses import StreamingResponse
+    
+    try:
+        zip_buffer = io.BytesIO()
+        
+        with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zip_file:
+            base_path = "/app"
+            folders_to_export = ["backend", "frontend/src", "frontend/public"]
+            files_to_export = ["frontend/package.json", "frontend/tailwind.config.js"]
+            exclude_patterns = [".env", "node_modules", "__pycache__", ".git", "build", "dist", ".pyc", "uploads"]
+            
+            def should_exclude(path):
+                for pattern in exclude_patterns:
+                    if pattern in path:
+                        return True
+                return False
+            
+            for folder in folders_to_export:
+                folder_path = os.path.join(base_path, folder)
+                if os.path.exists(folder_path):
+                    for root, dirs, files in os.walk(folder_path):
+                        dirs[:] = [d for d in dirs if not should_exclude(d)]
+                        for file in files:
+                            file_path = os.path.join(root, file)
+                            if not should_exclude(file_path):
+                                arcname = os.path.relpath(file_path, base_path)
+                                try:
+                                    zip_file.write(file_path, arcname)
+                                except:
+                                    pass
+            
+            for file in files_to_export:
+                file_path = os.path.join(base_path, file)
+                if os.path.exists(file_path):
+                    try:
+                        zip_file.write(file_path, file)
+                    except:
+                        pass
+            
+            env_backend = "# Configuration Backend\nMONGO_URL=mongodb://localhost:27017\nDB_NAME=billing_app\nJWT_SECRET=votre_secret_jwt\nENVIRONMENT=production\n"
+            zip_file.writestr("backend/.env.example", env_backend)
+            
+            env_frontend = "# Configuration Frontend\nREACT_APP_BACKEND_URL=http://localhost:8001\n"
+            zip_file.writestr("frontend/.env.example", env_frontend)
+        
+        zip_buffer.seek(0)
+        
+        return StreamingResponse(
+            zip_buffer,
+            media_type="application/zip",
+            headers={"Content-Disposition": "attachment; filename=facturapp_source.zip"}
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de l'export: {str(e)}")
+
+
+@app.get("/api/export/documentation")
+async def export_documentation(current_user: dict = Depends(admin_only())):
+    """Générer la documentation d'installation - Admin uniquement"""
+    from fastapi.responses import Response
+    
+    doc_date = datetime.now().strftime("%Y-%m-%d")
+    
+    documentation = """# FacturApp - Guide d'Installation
+
+## Prérequis
+- Python 3.9+
+- Node.js 18+
+- MongoDB 5.0+
+
+## Installation MongoDB
+```bash
+sudo apt-get install -y mongodb-org
+sudo systemctl start mongod
+sudo systemctl enable mongod
+```
+
+## Installation Backend
+```bash
+cd backend
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+# Editez .env avec vos paramètres
+uvicorn server:app --host 0.0.0.0 --port 8001
+```
+
+## Installation Frontend
+```bash
+cd frontend
+npm install
+cp .env.example .env
+# Editez .env avec l'URL du backend
+npm run build
+```
+
+## Import des données
+```python
+import json
+from pymongo import MongoClient
+
+with open('facturapp_database.json', 'r') as f:
+    data = json.load(f)
+
+client = MongoClient('mongodb://localhost:27017')
+db = client['billing_app']
+
+for name, coll_data in data['collections'].items():
+    if coll_data['data']:
+        db[name].insert_many(coll_data['data'])
+```
+
+## Créer un admin
+```python
+from pymongo import MongoClient
+import bcrypt
+from uuid import uuid4
+
+client = MongoClient('mongodb://localhost:27017')
+db = client['billing_app']
+
+pwd = bcrypt.hashpw('admin123'.encode(), bcrypt.gensalt()).decode()
+db.users.insert_one({
+    "id": str(uuid4()),
+    "email": "admin@facturapp.com",
+    "hashed_password": pwd,
+    "role": "admin",
+    "actif": True
+})
+```
+
+## Production avec Supervisor
+```ini
+[program:facturapp]
+directory=/var/www/facturapp/backend
+command=/var/www/facturapp/backend/venv/bin/uvicorn server:app --host 0.0.0.0 --port 8001
+autostart=true
+autorestart=true
+```
+
+## Nginx
+```nginx
+server {
+    listen 80;
+    server_name example.com;
+    
+    location / {
+        root /var/www/facturapp/frontend/build;
+        try_files $uri /index.html;
+    }
+    
+    location /api {
+        proxy_pass http://127.0.0.1:8001;
+    }
+}
+```
+
+---
+Date: """ + doc_date
+    
+    return Response(
+        content=documentation,
+        media_type="text/markdown",
+        headers={"Content-Disposition": "attachment; filename=facturapp_installation_guide.md"}
+    )
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8001)
