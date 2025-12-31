@@ -870,6 +870,195 @@ const Settings = () => {
           </div>
         </div>
       )}
+
+      {/* Onglet Fichier externe */}
+      {activeTab === 'export' && (
+        <div className="space-y-6">
+          {/* En-tête */}
+          <div className="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-lg shadow p-6 text-white">
+            <h2 className="text-2xl font-bold mb-2">📁 Export & Documentation</h2>
+            <p className="opacity-90">Exportez votre application, base de données et obtenez la documentation d'installation</p>
+          </div>
+
+          {/* Export Base de données */}
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+            <div className="flex items-start gap-4">
+              <div className="p-3 bg-green-100 dark:bg-green-900 rounded-lg">
+                <span className="text-3xl">🗄️</span>
+              </div>
+              <div className="flex-1">
+                <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Exporter la base de données</h3>
+                <p className="text-gray-600 dark:text-gray-400 mb-4">
+                  Téléchargez toutes les données de votre application au format JSON. 
+                  Inclut : clients, factures, services, paiements, devis, proformas, missions, outils, équipements et paramètres.
+                </p>
+                <div className="flex flex-wrap gap-2 mb-4">
+                  <span className="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs text-gray-600 dark:text-gray-300">clients</span>
+                  <span className="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs text-gray-600 dark:text-gray-300">factures</span>
+                  <span className="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs text-gray-600 dark:text-gray-300">services</span>
+                  <span className="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs text-gray-600 dark:text-gray-300">paiements</span>
+                  <span className="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs text-gray-600 dark:text-gray-300">devis</span>
+                  <span className="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs text-gray-600 dark:text-gray-300">proformas</span>
+                  <span className="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs text-gray-600 dark:text-gray-300">missions</span>
+                  <span className="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs text-gray-600 dark:text-gray-300">outils</span>
+                  <span className="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs text-gray-600 dark:text-gray-300">equipements</span>
+                </div>
+                <button
+                  onClick={handleExportDatabase}
+                  disabled={exportingDb}
+                  className="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-lg font-medium transition disabled:opacity-50 flex items-center gap-2"
+                >
+                  {exportingDb ? (
+                    <>
+                      <svg className="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      Export en cours...
+                    </>
+                  ) : (
+                    <>⬇️ Télécharger la base de données (JSON)</>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Export Application */}
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+            <div className="flex items-start gap-4">
+              <div className="p-3 bg-blue-100 dark:bg-blue-900 rounded-lg">
+                <span className="text-3xl">📦</span>
+              </div>
+              <div className="flex-1">
+                <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Exporter le code source</h3>
+                <p className="text-gray-600 dark:text-gray-400 mb-4">
+                  Téléchargez l'ensemble du code source de l'application (frontend React + backend FastAPI).
+                  Idéal pour un déploiement sur votre propre serveur.
+                </p>
+                <div className="bg-yellow-50 dark:bg-yellow-900/30 border border-yellow-200 dark:border-yellow-700 rounded-lg p-3 mb-4">
+                  <p className="text-sm text-yellow-800 dark:text-yellow-200">
+                    <strong>⚠️ Note :</strong> L'archive ne contient pas les fichiers sensibles (.env). 
+                    Vous devrez configurer vos propres variables d'environnement.
+                  </p>
+                </div>
+                <button
+                  onClick={handleExportApp}
+                  disabled={exportingApp}
+                  className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-medium transition disabled:opacity-50 flex items-center gap-2"
+                >
+                  {exportingApp ? (
+                    <>
+                      <svg className="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      Export en cours...
+                    </>
+                  ) : (
+                    <>⬇️ Télécharger le code source (ZIP)</>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Documentation d'installation */}
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+            <div className="flex items-start gap-4">
+              <div className="p-3 bg-purple-100 dark:bg-purple-900 rounded-lg">
+                <span className="text-3xl">📖</span>
+              </div>
+              <div className="flex-1">
+                <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Documentation d'installation</h3>
+                <p className="text-gray-600 dark:text-gray-400 mb-4">
+                  Guide complet pour installer et configurer FacturApp sur un nouveau serveur.
+                  Inclut les prérequis, les étapes d'installation et la configuration.
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+                  <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+                    <span className="text-green-500">✓</span> Prérequis système
+                  </div>
+                  <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+                    <span className="text-green-500">✓</span> Installation MongoDB
+                  </div>
+                  <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+                    <span className="text-green-500">✓</span> Configuration .env
+                  </div>
+                  <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+                    <span className="text-green-500">✓</span> Lancement backend
+                  </div>
+                  <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+                    <span className="text-green-500">✓</span> Build frontend
+                  </div>
+                  <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+                    <span className="text-green-500">✓</span> Configuration Nginx
+                  </div>
+                </div>
+                <button
+                  onClick={handleGenerateDocumentation}
+                  disabled={generatingDocs}
+                  className="bg-purple-600 hover:bg-purple-700 text-white px-6 py-2 rounded-lg font-medium transition disabled:opacity-50 flex items-center gap-2"
+                >
+                  {generatingDocs ? (
+                    <>
+                      <svg className="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      Génération...
+                    </>
+                  ) : (
+                    <>⬇️ Télécharger le guide d'installation (Markdown)</>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Instructions rapides */}
+          <div className="bg-gray-50 dark:bg-gray-900 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+            <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4">🚀 Démarrage rapide</h3>
+            <div className="space-y-4">
+              <div className="flex items-start gap-3">
+                <span className="flex-shrink-0 w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center text-sm font-bold">1</span>
+                <div>
+                  <p className="font-medium text-gray-900 dark:text-white">Exporter les fichiers</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">Téléchargez le code source et la base de données</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <span className="flex-shrink-0 w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center text-sm font-bold">2</span>
+                <div>
+                  <p className="font-medium text-gray-900 dark:text-white">Préparer le serveur</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">Installez Node.js (18+), Python (3.9+) et MongoDB</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <span className="flex-shrink-0 w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center text-sm font-bold">3</span>
+                <div>
+                  <p className="font-medium text-gray-900 dark:text-white">Configurer l'environnement</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">Créez les fichiers .env avec vos paramètres</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <span className="flex-shrink-0 w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center text-sm font-bold">4</span>
+                <div>
+                  <p className="font-medium text-gray-900 dark:text-white">Importer les données</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">Utilisez mongoimport pour restaurer la base</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <span className="flex-shrink-0 w-8 h-8 bg-green-600 text-white rounded-full flex items-center justify-center text-sm font-bold">5</span>
+                <div>
+                  <p className="font-medium text-gray-900 dark:text-white">Démarrer l'application</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">Lancez le backend et le frontend</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
