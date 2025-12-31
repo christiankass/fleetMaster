@@ -122,6 +122,11 @@ const Settings = () => {
   const [newRole, setNewRole] = useState('');
   const [changingRole, setChangingRole] = useState(false);
 
+  // États pour l'export
+  const [exportingDb, setExportingDb] = useState(false);
+  const [exportingApp, setExportingApp] = useState(false);
+  const [generatingDocs, setGeneratingDocs] = useState(false);
+
   useEffect(() => {
     fetchSettings();
     fetchProfile();
