@@ -7391,108 +7391,523 @@ async def export_application(current_user: dict = Depends(admin_only())):
 
 @app.get("/api/export/documentation")
 async def export_documentation(current_user: dict = Depends(admin_only())):
-    """Générer la documentation d'installation - Admin uniquement"""
+    """Générer la documentation d'installation dynamique - Admin uniquement"""
     from fastapi.responses import Response
+    import inspect
     
-    doc_date = datetime.now().strftime("%Y-%m-%d")
+    doc_date = datetime.now().strftime("%Y-%m-%d %H:%M")
     
-    documentation = """# FacturApp - Guide d'Installation
+    # Collecter dynamiquement les informations sur les collections
+    collections_info = []
+    collections_to_check = [
+        ("users", "Utilisateurs du système"),
+        ("clients", "Clients de l'entreprise"),
+        ("services", "Services/Produits proposés"),
+        ("factures", "Factures émises"),
+        ("devis", "Devis clients"),
+        ("proformas", "Factures proforma"),
+        ("paiements", "Paiements reçus"),
+        ("missions", "Missions terrain"),
+        ("outils", "Outils disponibles"),
+        ("equipements", "Équipements d'installation"),
+        ("entreprise_settings", "Paramètres entreprise"),
+        ("notifications", "Notifications système"),
+        ("abonnements", "Abonnements clients")
+    ]
+    
+    for coll_name, description in collections_to_check:
+        try:
+            count = await db[coll_name].count_documents({})
+            collections_info.append(f"| {coll_name} | {description} | {count} |")
+        except:
+            collections_info.append(f"| {coll_name} | {description} | 0 |")
+    
+    collections_table = "\n".join(collections_info)
+    
+    # Collecter dynamiquement les routes API
+    api_routes = []
+    for route in app.routes:
+        if hasattr(route, 'path') and route.path.startswith('/api'):
+            methods = getattr(route, 'methods', {'GET'})
+            method_str = ', '.join(methods - {'HEAD', 'OPTIONS'}) if methods else 'GET'
+            if method_str:
+                api_routes.append(f"| `{method_str}` | `{route.path}` |")
+    
+    # Grouper les routes par catégorie
+    route_categories = {
+        "Authentification": [],
+        "Clients": [],
+        "Services": [],
+        "Factures": [],
+        "Devis": [],
+        "Proformas": [],
+        "Paiements": [],
+        "Missions": [],
+        "Outils": [],
+        "Equipements": [],
+        "Paramètres": [],
+        "Export": [],
+        "Autres": []
+    }
+    
+    for route in app.routes:
+        if hasattr(route, 'path') and route.path.startswith('/api'):
+            methods = getattr(route, 'methods', {'GET'})
+            method_str = ', '.join(methods - {'HEAD', 'OPTIONS'}) if methods else ''
+            if not method_str:
+                continue
+            
+            path = route.path
+            entry = f"| `{method_str}` | `{path}` |"
+            
+            if '/auth' in path:
+                route_categories["Authentification"].append(entry)
+            elif '/client' in path:
+                route_categories["Clients"].append(entry)
+            elif '/service' in path:
+                route_categories["Services"].append(entry)
+            elif '/facture' in path:
+                route_categories["Factures"].append(entry)
+            elif '/devis' in path:
+                route_categories["Devis"].append(entry)
+            elif '/proforma' in path:
+                route_categories["Proformas"].append(entry)
+            elif '/paiement' in path:
+                route_categories["Paiements"].append(entry)
+            elif '/mission' in path:
+                route_categories["Missions"].append(entry)
+            elif '/outil' in path:
+                route_categories["Outils"].append(entry)
+            elif '/equipement' in path:
+                route_categories["Equipements"].append(entry)
+            elif '/setting' in path:
+                route_categories["Paramètres"].append(entry)
+            elif '/export' in path:
+                route_categories["Export"].append(entry)
+            else:
+                route_categories["Autres"].append(entry)
+    
+    # Construire la section des routes
+    routes_section = ""
+    for category, routes in route_categories.items():
+        if routes:
+            routes_section += f"\n### {category}\n| Méthode | Endpoint |\n|---------|----------|\n"
+            routes_section += "\n".join(routes[:15])  # Limiter à 15 par catégorie
+            if len(routes) > 15:
+                routes_section += f"\n| ... | +{len(routes)-15} autres endpoints |"
+            routes_section += "\n"
+    
+    # Lire les dépendances Python
+    try:
+        with open('/app/backend/requirements.txt', 'r') as f:
+            python_deps = f.read().strip().split('\n')[:20]
+            python_deps_str = '\n'.join([f"- {dep}" for dep in python_deps if dep.strip()])
+    except:
+        python_deps_str = "- fastapi\n- uvicorn\n- motor\n- pydantic\n- python-jose\n- bcrypt"
+    
+    # Lire les dépendances Node
+    try:
+        with open('/app/frontend/package.json', 'r') as f:
+            pkg = json.load(f)
+            deps = list(pkg.get('dependencies', {}).keys())[:15]
+            node_deps_str = '\n'.join([f"- {dep}" for dep in deps])
+    except:
+        node_deps_str = "- react\n- axios\n- tailwindcss"
+    
+    documentation = f"""# FacturApp - Guide d'Installation Complet
 
-## Prérequis
-- Python 3.9+
-- Node.js 18+
-- MongoDB 5.0+
+> 📅 **Document généré automatiquement le**: {doc_date}
+> 
+> Ce document est mis à jour automatiquement à chaque export pour refléter l'état actuel de l'application.
 
-## Installation MongoDB
+---
+
+## 📋 Table des matières
+1. [Vue d'ensemble](#vue-densemble)
+2. [Prérequis](#prérequis)
+3. [Installation](#installation)
+4. [Configuration](#configuration)
+5. [Base de données](#base-de-données)
+6. [API Endpoints](#api-endpoints)
+7. [Déploiement Production](#déploiement-production)
+8. [Dépannage](#dépannage)
+
+---
+
+## 🎯 Vue d'ensemble
+
+**FacturApp** est une application de gestion de facturation complète comprenant:
+- Gestion des clients et contacts
+- Création de factures, devis et proformas
+- Suivi des paiements
+- Gestion des missions terrain
+- Inventaire d'outils et équipements
+- Système de notifications
+- Gestion des abonnements
+- Export de données et documentation
+
+### Architecture
+```
+┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
+│   Frontend      │────▶│    Backend      │────▶│   MongoDB       │
+│   React 18      │     │   FastAPI       │     │   Database      │
+│   Port 3000     │     │   Port 8001     │     │   Port 27017    │
+└─────────────────┘     └─────────────────┘     └─────────────────┘
+```
+
+---
+
+## 🔧 Prérequis
+
+### Système d'exploitation
+- Ubuntu 20.04+ / Debian 11+ / CentOS 8+
+- Windows 10+ avec WSL2
+- macOS 11+
+
+### Logiciels requis
+| Logiciel | Version minimum | Vérification |
+|----------|-----------------|--------------|
+| Python | 3.9+ | `python3 --version` |
+| Node.js | 18+ | `node --version` |
+| npm/yarn | 8+ / 1.22+ | `npm --version` |
+| MongoDB | 5.0+ | `mongod --version` |
+
+---
+
+## 📦 Installation
+
+### 1. Installation de MongoDB
+
+#### Ubuntu/Debian
 ```bash
+# Importer la clé GPG
+wget -qO - https://www.mongodb.org/static/pgp/server-6.0.asc | sudo apt-key add -
+
+# Ajouter le dépôt
+echo "deb [ arch=amd64,arm64 ] https://repo.mongodb.org/apt/ubuntu focal/mongodb-org/6.0 multiverse" | sudo tee /etc/apt/sources.list.d/mongodb-org-6.0.list
+
+# Installer
+sudo apt-get update
 sudo apt-get install -y mongodb-org
+
+# Démarrer et activer
 sudo systemctl start mongod
 sudo systemctl enable mongod
+
+# Vérifier
+mongosh --eval "db.runCommand({{ ping: 1 }})"
 ```
 
-## Installation Backend
+### 2. Installation du Backend
+
 ```bash
-cd backend
+# Extraire les fichiers
+unzip facturapp_source.zip -d /var/www/facturapp
+cd /var/www/facturapp/backend
+
+# Créer l'environnement virtuel
 python3 -m venv venv
 source venv/bin/activate
+
+# Installer les dépendances
+pip install --upgrade pip
 pip install -r requirements.txt
+
+# Configurer l'environnement
 cp .env.example .env
-# Editez .env avec vos paramètres
-uvicorn server:app --host 0.0.0.0 --port 8001
+nano .env
 ```
 
-## Installation Frontend
+### 3. Installation du Frontend
+
 ```bash
-cd frontend
+cd /var/www/facturapp/frontend
+
+# Installer les dépendances
 npm install
+# ou
+yarn install
+
+# Configurer l'environnement
 cp .env.example .env
-# Editez .env avec l'URL du backend
+nano .env
+
+# Build pour production
 npm run build
 ```
 
-## Import des données
+---
+
+## ⚙️ Configuration
+
+### Variables d'environnement Backend (.env)
+```bash
+# Base de données MongoDB
+MONGO_URL=mongodb://localhost:27017
+DB_NAME=billing_app
+
+# Sécurité JWT (générer avec: python3 -c "import secrets; print(secrets.token_hex(32))")
+JWT_SECRET=VOTRE_CLE_SECRETE_TRES_LONGUE_ET_UNIQUE
+
+# Environnement
+ENVIRONMENT=production
+```
+
+### Variables d'environnement Frontend (.env)
+```bash
+# URL du backend API
+REACT_APP_BACKEND_URL=http://votre-domaine.com/api
+# ou pour un serveur local
+REACT_APP_BACKEND_URL=http://localhost:8001
+```
+
+---
+
+## 🗄️ Base de données
+
+### Collections MongoDB (État actuel)
+
+| Collection | Description | Documents |
+|------------|-------------|-----------|
+{collections_table}
+
+### Import des données exportées
+
 ```python
 import json
 from pymongo import MongoClient
+from datetime import datetime
 
-with open('facturapp_database.json', 'r') as f:
+# Charger le fichier exporté
+with open('facturapp_database.json', 'r', encoding='utf-8') as f:
     data = json.load(f)
 
+print(f"Export du: {{data['export_date']}}")
+print(f"Exporté par: {{data['export_by']}}")
+
+# Connexion à MongoDB
 client = MongoClient('mongodb://localhost:27017')
 db = client['billing_app']
 
-for name, coll_data in data['collections'].items():
-    if coll_data['data']:
-        db[name].insert_many(coll_data['data'])
+# Importer chaque collection
+for collection_name, collection_data in data['collections'].items():
+    if collection_data['data']:
+        # Supprimer les données existantes (optionnel)
+        db[collection_name].delete_many({{}})
+        
+        # Importer les nouvelles données
+        db[collection_name].insert_many(collection_data['data'])
+        print(f"✓ {{collection_name}}: {{len(collection_data['data'])}} documents importés")
+
+print("\\n✅ Import terminé!")
+client.close()
 ```
 
-## Créer un admin
+### Créer un utilisateur administrateur
+
 ```python
 from pymongo import MongoClient
 import bcrypt
 from uuid import uuid4
+from datetime import datetime
 
 client = MongoClient('mongodb://localhost:27017')
 db = client['billing_app']
 
-pwd = bcrypt.hashpw('admin123'.encode(), bcrypt.gensalt()).decode()
-db.users.insert_one({
+# Générer le mot de passe hashé
+password = 'VotreMotDePasse123'
+hashed = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+
+# Créer l'admin
+admin = {{
     "id": str(uuid4()),
-    "email": "admin@facturapp.com",
-    "hashed_password": pwd,
+    "email": "admin@votreentreprise.com",
+    "nom": "Admin",
+    "prenom": "Super",
+    "hashed_password": hashed,
     "role": "admin",
-    "actif": True
-})
-```
+    "actif": True,
+    "date_creation": datetime.utcnow().isoformat()
+}}
 
-## Production avec Supervisor
-```ini
-[program:facturapp]
-directory=/var/www/facturapp/backend
-command=/var/www/facturapp/backend/venv/bin/uvicorn server:app --host 0.0.0.0 --port 8001
-autostart=true
-autorestart=true
-```
-
-## Nginx
-```nginx
-server {
-    listen 80;
-    server_name example.com;
-    
-    location / {
-        root /var/www/facturapp/frontend/build;
-        try_files $uri /index.html;
-    }
-    
-    location /api {
-        proxy_pass http://127.0.0.1:8001;
-    }
-}
+db.users.insert_one(admin)
+print("✅ Administrateur créé!")
+print(f"   Email: admin@votreentreprise.com")
+print(f"   Mot de passe: {{password}}")
+client.close()
 ```
 
 ---
-Date: """ + doc_date
+
+## 🔌 API Endpoints
+
+L'application expose les endpoints suivants (générés automatiquement):
+{routes_section}
+
+---
+
+## 🚀 Déploiement Production
+
+### Option 1: Supervisor (Recommandé)
+
+```bash
+sudo apt-get install supervisor
+sudo mkdir -p /var/log/facturapp
+```
+
+Créer `/etc/supervisor/conf.d/facturapp.conf`:
+```ini
+[program:facturapp-backend]
+directory=/var/www/facturapp/backend
+command=/var/www/facturapp/backend/venv/bin/uvicorn server:app --host 0.0.0.0 --port 8001
+user=www-data
+autostart=true
+autorestart=true
+stderr_logfile=/var/log/facturapp/backend.err.log
+stdout_logfile=/var/log/facturapp/backend.out.log
+environment=PYTHONUNBUFFERED="1"
+```
+
+```bash
+sudo supervisorctl reread
+sudo supervisorctl update
+sudo supervisorctl start facturapp-backend
+```
+
+### Option 2: Systemd
+
+Créer `/etc/systemd/system/facturapp.service`:
+```ini
+[Unit]
+Description=FacturApp Backend
+After=network.target mongodb.service
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/facturapp/backend
+Environment="PATH=/var/www/facturapp/backend/venv/bin"
+ExecStart=/var/www/facturapp/backend/venv/bin/uvicorn server:app --host 0.0.0.0 --port 8001
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable facturapp
+sudo systemctl start facturapp
+```
+
+### Configuration Nginx
+
+```nginx
+server {{
+    listen 80;
+    server_name votre-domaine.com;
+
+    # Frontend React
+    location / {{
+        root /var/www/facturapp/frontend/build;
+        index index.html;
+        try_files $uri $uri/ /index.html;
+    }}
+
+    # API Backend
+    location /api {{
+        proxy_pass http://127.0.0.1:8001;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_cache_bypass $http_upgrade;
+        proxy_read_timeout 86400;
+    }}
+
+    # Fichiers uploadés
+    location /api/uploads {{
+        proxy_pass http://127.0.0.1:8001/api/uploads;
+    }}
+}}
+```
+
+### SSL avec Certbot
+```bash
+sudo apt-get install certbot python3-certbot-nginx
+sudo certbot --nginx -d votre-domaine.com
+```
+
+---
+
+## 🐛 Dépannage
+
+### Le backend ne démarre pas
+```bash
+# Vérifier les logs
+tail -100 /var/log/facturapp/backend.err.log
+
+# Tester manuellement
+cd /var/www/facturapp/backend
+source venv/bin/activate
+python3 -c "import server; print('OK')"
+uvicorn server:app --host 0.0.0.0 --port 8001
+```
+
+### MongoDB ne répond pas
+```bash
+sudo systemctl status mongod
+sudo journalctl -u mongod -n 50
+```
+
+### Erreurs de permissions
+```bash
+sudo chown -R www-data:www-data /var/www/facturapp
+sudo chmod -R 755 /var/www/facturapp
+sudo chmod -R 777 /var/www/facturapp/backend/uploads
+```
+
+### Le frontend affiche une page blanche
+```bash
+# Vérifier le build
+ls -la /var/www/facturapp/frontend/build/
+
+# Reconstruire
+cd /var/www/facturapp/frontend
+npm run build
+```
+
+### Erreur CORS
+Vérifiez que `REACT_APP_BACKEND_URL` pointe vers la bonne URL.
+
+---
+
+## 📚 Dépendances
+
+### Backend Python
+{python_deps_str}
+
+### Frontend Node.js
+{node_deps_str}
+
+---
+
+## 📞 Informations
+
+- **Version**: 1.0.0
+- **Document généré**: {doc_date}
+- **Base de données**: billing_app
+- **Collections**: {len(collections_to_check)}
+- **Endpoints API**: {len([r for r in app.routes if hasattr(r, 'path') and r.path.startswith('/api')])}
+
+---
+
+*Ce document a été généré automatiquement par FacturApp.*
+"""
     
     return Response(
         content=documentation,
