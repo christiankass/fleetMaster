@@ -466,6 +466,16 @@ const Settings = () => {
         >
           🏢 Entreprise
         </button>
+        <button
+          onClick={() => setActiveTab('export')}
+          className={`pb-4 px-4 font-medium text-sm transition-colors ${
+            activeTab === 'export'
+              ? 'border-b-2 border-blue-500 text-blue-600 dark:text-blue-400'
+              : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+          }`}
+        >
+          📁 Fichier externe
+        </button>
       </div>
 
       {/* Onglet Profil */}
