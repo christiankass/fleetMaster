@@ -1377,25 +1377,38 @@ const AppContent = () => {
 
   // Rafraîchissement automatique des données toutes les minutes (en arrière-plan)
   useEffect(() => {
-    if (!user) return; // Ne pas démarrer si non connecté
+    if (!user) {
+      console.log('⏸️ Auto-refresh désactivé (non connecté)');
+      return;
+    }
+    
+    console.log('▶️ Auto-refresh activé pour', user.email);
     
     // Fonction de rafraîchissement silencieux (sans loading spinner)
     const refreshDataSilently = async () => {
       const storedToken = localStorage.getItem('accessToken');
-      if (!storedToken) return;
+      if (!storedToken) {
+        console.log('⚠️ Pas de token pour le rafraîchissement');
+        return;
+      }
       
       try {
+        console.log('🔄 Rafraîchissement des données en cours...');
+        
+        const baseURL = process.env.REACT_APP_BACKEND_URL;
+        const headers = { 'Authorization': `Bearer ${storedToken}` };
+        
         const [clientsRes, servicesRes, facturesRes, statsRes, paiementsRes, devisRes, proformasRes, missionsRes, outilsRes, equipementsRes] = await Promise.allSettled([
-          apiCall('GET', '/api/clients'),
-          apiCall('GET', '/api/services'), 
-          apiCall('GET', '/api/factures'),
-          apiCall('GET', '/api/stats'),
-          apiCall('GET', '/api/paiements'),
-          apiCall('GET', '/api/devis'),
-          apiCall('GET', '/api/proformas'),
-          apiCall('GET', '/api/missions'),
-          apiCall('GET', '/api/outils'),
-          apiCall('GET', '/api/equipements')
+          axios.get(`${baseURL}/api/clients`, { headers }),
+          axios.get(`${baseURL}/api/services`, { headers }), 
+          axios.get(`${baseURL}/api/factures`, { headers }),
+          axios.get(`${baseURL}/api/stats`, { headers }),
+          axios.get(`${baseURL}/api/paiements`, { headers }),
+          axios.get(`${baseURL}/api/devis`, { headers }),
+          axios.get(`${baseURL}/api/proformas`, { headers }),
+          axios.get(`${baseURL}/api/missions`, { headers }),
+          axios.get(`${baseURL}/api/outils`, { headers }),
+          axios.get(`${baseURL}/api/equipements`, { headers })
         ]);
 
         // Mise à jour silencieuse des données
@@ -1413,20 +1426,27 @@ const AppContent = () => {
         if (outilsRes.status === 'fulfilled') setOutils(outilsRes.value.data || []);
         if (equipementsRes.status === 'fulfilled') setEquipements(equipementsRes.value.data || []);
 
-        console.log('🔄 Données actualisées en arrière-plan -', new Date().toLocaleTimeString());
+        console.log('✅ Données actualisées -', new Date().toLocaleTimeString());
       } catch (error) {
-        console.error('Erreur rafraîchissement silencieux:', error);
+        console.error('❌ Erreur rafraîchissement:', error.message);
       }
     };
 
-    // Premier rafraîchissement après 5 secondes (pour laisser le temps au chargement initial)
-    const initialTimeout = setTimeout(refreshDataSilently, 5000);
+    // Premier rafraîchissement après 3 secondes
+    const initialTimeout = setTimeout(() => {
+      console.log('⏰ Premier rafraîchissement automatique...');
+      refreshDataSilently();
+    }, 3000);
     
     // Intervalle de rafraîchissement toutes les 60 secondes (1 minute)
-    const refreshInterval = setInterval(refreshDataSilently, 60000);
+    const refreshInterval = setInterval(() => {
+      console.log('⏰ Rafraîchissement périodique...');
+      refreshDataSilently();
+    }, 60000);
 
     // Nettoyage de l'intervalle lors du démontage du composant
     return () => {
+      console.log('⏹️ Auto-refresh arrêté');
       clearTimeout(initialTimeout);
       clearInterval(refreshInterval);
     };
