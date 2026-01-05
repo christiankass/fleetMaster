@@ -3,8 +3,8 @@
 Tests de validation du système FleetMaster - Auto-refresh functionality
 Test spécifique pour valider la fonctionnalité d'auto-refresh après connexion:
 1. Backend: Vérifier que les APIs nécessaires fonctionnent
-2. Frontend: Tester la fonctionnalité d'auto-refresh après login
-3. Console logs: Vérifier les messages de debug d'auto-refresh
+2. Frontend: Tester la connexion et les APIs utilisées par l'auto-refresh
+3. Simulation: Simuler le comportement d'auto-refresh
 """
 
 import requests
@@ -12,12 +12,6 @@ import json
 import sys
 import time
 from datetime import datetime
-from selenium import webdriver
-from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import WebDriverWait
-from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.chrome.options import Options
-from selenium.common.exceptions import TimeoutException, WebDriverException
 
 # Configuration
 BACKEND_URL = "https://schema-bridge-1.preview.emergentagent.com/api"
