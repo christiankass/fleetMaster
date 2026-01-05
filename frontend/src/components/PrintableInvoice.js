@@ -8,7 +8,7 @@ const PrintableInvoice = ({ facture, client, services, entreprise, onClose }) =>
 
   // Utiliser les paramètres d'entreprise transmis ou des valeurs par défaut
   const entrepriseInfo = entreprise || {
-    nom_entreprise: 'FacturApp',
+    nom_entreprise: 'FleetMaster',
     rccm: 'CD/KIN/RCCM/23-XXXXX',
     idnat: '01-XXXXX-N00000X',
     telephone1: '+243 XXX XXX XXX',

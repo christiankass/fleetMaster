@@ -7,7 +7,7 @@ const PrintableMission = ({ mission, client, entreprise, onClose }) => {
   };
 
   const entrepriseInfo = entreprise || {
-    nom_entreprise: 'FacturApp',
+    nom_entreprise: 'FleetMaster',
     telephone1: '+243 XXX XXX XXX',
     email: 'contact@facturapp.com',
     website: 'www.facturapp.com',

@@ -4500,7 +4500,7 @@ const AppContent = () => {
                      activeSection === 'services' ? 'Services' :
                      activeSection === 'factures' ? 'Factures' :
                      activeSection === 'payments' ? 'Paiements' :
-                     navigationItems.find(item => item.id === activeSection)?.label || 'FacturApp'}
+                     navigationItems.find(item => item.id === activeSection)?.label || 'FleetMaster'}
                   </h2>
                 </div>
                 
@@ -7073,7 +7073,7 @@ const AppContent = () => {
                         </head>
                         <body>
                           <div class="header">
-                            <h1>🏢 FacturApp - Garage Management</h1>
+                            <h1>🏢 FleetMaster - Garage Management</h1>
                             <h2>📋 Fiche Client Détaillée</h2>
                             <p>Généré le ${new Date().toLocaleDateString('fr-FR')} à ${new Date().toLocaleTimeString('fr-FR')}</p>
                           </div>
@@ -7493,7 +7493,7 @@ const AppContent = () => {
                         </head>
                         <body>
                           <div class="header">
-                            <h1>🏢 FacturApp - Garage Management</h1>
+                            <h1>🏢 FleetMaster - Garage Management</h1>
                             <h2>Facture #${factureNumber}</h2>
                             <p>Date d'impression: ${new Date().toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
                           </div>
@@ -7542,7 +7542,7 @@ const AppContent = () => {
                           ` : ''}
                           
                           <div class="footer">
-                            <p><strong>FacturApp - Système de Gestion Garage Automobile</strong></p>
+                            <p><strong>FleetMaster - Système de Gestion Garage Automobile</strong></p>
                             <p>Document généré automatiquement le ${new Date().toLocaleString('fr-FR')}</p>
                           </div>
                         </body>
@@ -7727,7 +7727,7 @@ const AppContent = () => {
                         </head>
                         <body>
                           <div class="header">
-                            <h1>🏢 FacturApp - Garage Management</h1>
+                            <h1>🏢 FleetMaster - Garage Management</h1>
                             <h2>Reçu de Paiement</h2>
                             <h3>#${selectedPaiementDetails.id}</h3>
                             <p>Date d'impression: ${new Date().toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
@@ -7773,9 +7773,9 @@ const AppContent = () => {
                           ` : ''}
                           
                           <div class="footer">
-                            <p><strong>FacturApp - Système de Gestion Garage Automobile</strong></p>
+                            <p><strong>FleetMaster - Système de Gestion Garage Automobile</strong></p>
                             <p>Reçu généré automatiquement le ${new Date().toLocaleString('fr-FR')}</p>
-                            <p>© ${new Date().getFullYear()} FacturApp - Tous droits réservés</p>
+                            <p>© ${new Date().getFullYear()} FleetMaster - Tous droits réservés</p>
                           </div>
                         </body>
                       </html>
@@ -7977,7 +7977,7 @@ const AppContent = () => {
                         </head>
                         <body>
                           <div class="header">
-                            <h1>🏢 FacturApp - Garage Management</h1>
+                            <h1>🏢 FleetMaster - Garage Management</h1>
                             <h2>Devis #${devisNumber}</h2>
                             <p>Date d'impression: ${new Date().toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
                           </div>
@@ -8027,9 +8027,9 @@ const AppContent = () => {
                           ` : ''}
                           
                           <div class="footer">
-                            <p><strong>FacturApp - Système de Gestion Garage Automobile</strong></p>
+                            <p><strong>FleetMaster - Système de Gestion Garage Automobile</strong></p>
                             <p>Devis généré automatiquement le ${new Date().toLocaleString('fr-FR')}</p>
-                            <p>© ${new Date().getFullYear()} FacturApp - Tous droits réservés</p>
+                            <p>© ${new Date().getFullYear()} FleetMaster - Tous droits réservés</p>
                           </div>
                         </body>
                       </html>
@@ -8219,7 +8219,7 @@ const AppContent = () => {
                         </head>
                         <body>
                           <div class="header">
-                            <h1>🏢 FacturApp - Garage Management</h1>
+                            <h1>🏢 FleetMaster - Garage Management</h1>
                             <h2>Rapport d'Opportunité</h2>
                             <h3>${selectedOpportuniteDetails.titre || 'Opportunité #' + selectedOpportuniteDetails.id}</h3>
                             <p>Date d'impression: ${new Date().toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
@@ -8270,9 +8270,9 @@ const AppContent = () => {
                           ` : ''}
                           
                           <div class="footer">
-                            <p><strong>FacturApp - Système de Gestion Garage Automobile</strong></p>
+                            <p><strong>FleetMaster - Système de Gestion Garage Automobile</strong></p>
                             <p>Rapport généré automatiquement le ${new Date().toLocaleString('fr-FR')}</p>
-                            <p>© ${new Date().getFullYear()} FacturApp - Tous droits réservés</p>
+                            <p>© ${new Date().getFullYear()} FleetMaster - Tous droits réservés</p>
                           </div>
                         </body>
                       </html>

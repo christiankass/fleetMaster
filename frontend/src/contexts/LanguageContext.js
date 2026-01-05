@@ -14,7 +14,7 @@ export const useLanguage = () => {
 const translations = {
   fr: {
     // Header
-    'app.title': 'FacturApp',
+    'app.title': 'FleetMaster',
     'app.description': 'Système de gestion de facturation professionnel',
     'user.logout': 'Déconnexion',
     'user.role.admin': 'Admin',
@@ -450,7 +450,7 @@ const translations = {
   },
   en: {
     // Header
-    'app.title': 'FacturApp',
+    'app.title': 'FleetMaster',
     'app.description': 'Professional billing management system',
     'user.logout': 'Logout',
     'user.role.admin': 'Admin',

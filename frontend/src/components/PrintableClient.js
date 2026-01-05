@@ -8,7 +8,7 @@ const PrintableClient = ({ client, entreprise, onClose }) => {
 
   // Utiliser les paramètres d'entreprise transmis ou des valeurs par défaut
   const entrepriseInfo = entreprise || {
-    nom_entreprise: 'FacturApp',
+    nom_entreprise: 'FleetMaster',
     telephone1: '+243 XXX XXX XXX',
     email: 'contact@facturapp.com',
     website: 'www.facturapp.com',

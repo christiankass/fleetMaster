@@ -5,7 +5,7 @@ const PrintableOutil = ({ outil, entreprise, onClose }) => {
   const handlePrint = () => { window.print(); };
   
   const entrepriseInfo = entreprise || { 
-    nom_entreprise: 'FacturApp', 
+    nom_entreprise: 'FleetMaster', 
     telephone1: '+243 XXX XXX XXX', 
     email: 'contact@facturapp.com',
     logo_url: null
