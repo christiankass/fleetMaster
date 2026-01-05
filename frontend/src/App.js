@@ -1377,10 +1377,12 @@ const AppContent = () => {
 
   // Rafraîchissement automatique des données toutes les minutes (en arrière-plan)
   useEffect(() => {
+    if (!user) return; // Ne pas démarrer si non connecté
+    
     // Fonction de rafraîchissement silencieux (sans loading spinner)
     const refreshDataSilently = async () => {
       const storedToken = localStorage.getItem('accessToken');
-      if (!user || !storedToken) return; // Ne pas rafraîchir si non connecté
+      if (!storedToken) return;
       
       try {
         const [clientsRes, servicesRes, facturesRes, statsRes, paiementsRes, devisRes, proformasRes, missionsRes, outilsRes, equipementsRes] = await Promise.allSettled([
@@ -1401,24 +1403,33 @@ const AppContent = () => {
         if (servicesRes.status === 'fulfilled') setServices(servicesRes.value.data || []);
         if (facturesRes.status === 'fulfilled') setFactures(facturesRes.value.data || []);
         if (statsRes.status === 'fulfilled') setStats(statsRes.value.data || {});
-        if (paiementsRes.status === 'fulfilled') setPaiements(paiementsRes.value.data || []);
+        if (paiementsRes.status === 'fulfilled') {
+          const paiementsData = paiementsRes.value.data;
+          setPaiements(paiementsData?.paiements || paiementsData || []);
+        }
         if (devisRes.status === 'fulfilled') setDevis(devisRes.value.data || []);
         if (proformasRes.status === 'fulfilled') setProformas(proformasRes.value.data || []);
         if (missionsRes.status === 'fulfilled') setMissions(missionsRes.value.data || []);
         if (outilsRes.status === 'fulfilled') setOutils(outilsRes.value.data || []);
         if (equipementsRes.status === 'fulfilled') setEquipements(equipementsRes.value.data || []);
 
-        console.log('🔄 Données actualisées en arrière-plan');
+        console.log('🔄 Données actualisées en arrière-plan -', new Date().toLocaleTimeString());
       } catch (error) {
         console.error('Erreur rafraîchissement silencieux:', error);
       }
     };
 
+    // Premier rafraîchissement après 5 secondes (pour laisser le temps au chargement initial)
+    const initialTimeout = setTimeout(refreshDataSilently, 5000);
+    
     // Intervalle de rafraîchissement toutes les 60 secondes (1 minute)
     const refreshInterval = setInterval(refreshDataSilently, 60000);
 
     // Nettoyage de l'intervalle lors du démontage du composant
-    return () => clearInterval(refreshInterval);
+    return () => {
+      clearTimeout(initialTimeout);
+      clearInterval(refreshInterval);
+    };
   }, [user]);
 
   // Protection globale contre ResizeObserver errors - Version améliorée
