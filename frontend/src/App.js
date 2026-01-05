@@ -4409,11 +4409,11 @@ const AppContent = () => {
         {/* Header du sidebar */}
         <div className="p-4 border-b border-gray-200 dark:border-gray-700">
           <div className="flex items-center space-x-3">
-            <div className="h-10 w-10 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg flex items-center justify-center shadow-sm">
+            <div className="h-10 w-10 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg flex items-center justify-center shadow-sm overflow-hidden">
               <img 
-                src={appConfig.logoUrl || '/logo.png'} 
+                src={appConfig.logoUrl?.startsWith('/api/') ? `${API_URL}${appConfig.logoUrl}` : (appConfig.logoUrl || '/logo.png')} 
                 alt="FacturApp Logo" 
-                className="h-8 w-8 object-cover rounded"
+                className="h-8 w-8 object-contain rounded"
                 onError={(e) => {
                   e.target.src = '/logo.png';
                 }}
