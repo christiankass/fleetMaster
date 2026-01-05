@@ -1,18 +1,19 @@
 import React from 'react';
 import ClientTemplate from './ClientTemplate';
 
-const PrintableClient = ({ client, onClose }) => {
+const PrintableClient = ({ client, entreprise, onClose }) => {
   const handlePrint = () => {
     window.print();
   };
 
-  // Informations entreprise par défaut (à personnaliser)
-  const entrepriseInfo = {
-    nom: 'FacturApp',
-    telephone: '+243 XXX XXX XXX',
+  // Utiliser les paramètres d'entreprise transmis ou des valeurs par défaut
+  const entrepriseInfo = entreprise || {
+    nom_entreprise: 'FacturApp',
+    telephone1: '+243 XXX XXX XXX',
     email: 'contact@facturapp.com',
     website: 'www.facturapp.com',
-    adresse: 'Kinshasa, RDC'
+    adresse: 'Kinshasa, RDC',
+    logo_url: null
   };
 
   return (
