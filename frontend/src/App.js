@@ -8928,6 +8928,7 @@ const AppContent = () => {
           facture={printFacture}
           client={clients.find(c => c.id === printFacture.client_id)}
           services={services}
+          entreprise={entrepriseSettings}
           onClose={() => {
             setShowPrintModal(false);
             setPrintFacture(null);
