@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 
-const Login = ({ logoUrl = '/logo.png', appName = 'FacturApp' }) => {
+const API_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
+
+const Login = ({ logoUrl, appName = 'FacturApp' }) => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
@@ -10,6 +12,14 @@ const Login = ({ logoUrl = '/logo.png', appName = 'FacturApp' }) => {
     const [error, setError] = useState('');
     const { login } = useAuth();
     const { t } = useLanguage();
+
+    // Construire l'URL du logo
+    const getLogoSrc = () => {
+        if (logoUrl && logoUrl.startsWith('/api/')) {
+            return `${API_URL}${logoUrl}`;
+        }
+        return logoUrl || '/logo.png';
+    };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -34,11 +44,11 @@ const Login = ({ logoUrl = '/logo.png', appName = 'FacturApp' }) => {
                 <div className="text-center">
                     <div className="mx-auto h-24 w-24 bg-white dark:bg-gray-800 rounded-xl flex items-center justify-center shadow-lg overflow-hidden p-2">
                         <img 
-                            src={logoUrl} 
+                            src={getLogoSrc()} 
                             alt={`${appName} Logo`} 
-                            className="h-20 w-20 object-cover rounded-lg"
+                            className="h-20 w-20 object-contain rounded-lg"
                             onError={(e) => {
-                                e.target.src = '/logo.png'; // Fallback si l'image ne charge pas
+                                e.target.src = '/logo.png';
                             }}
                         />
                     </div>
