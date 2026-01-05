@@ -8953,6 +8953,7 @@ const AppContent = () => {
         <PrintableMission
           mission={printMission}
           client={clients.find(c => c.id === printMission.client_id)}
+          entreprise={entrepriseSettings}
           onClose={() => {
             setShowPrintMissionModal(false);
             setPrintMission(null);
@@ -8964,6 +8965,7 @@ const AppContent = () => {
       {showPrintOutilModal && printOutil && (
         <PrintableOutil
           outil={printOutil}
+          entreprise={entrepriseSettings}
           onClose={() => {
             setShowPrintOutilModal(false);
             setPrintOutil(null);
@@ -8975,6 +8977,7 @@ const AppContent = () => {
       {showPrintEquipementModal && printEquipement && (
         <PrintableEquipement
           equipement={printEquipement}
+          entreprise={entrepriseSettings}
           onClose={() => {
             setShowPrintEquipementModal(false);
             setPrintEquipement(null);
