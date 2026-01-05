@@ -12,13 +12,13 @@ export const useTheme = () => {
 
 export const ThemeProvider = ({ children }) => {
   const [isDark, setIsDark] = useState(() => {
-    // Vérifier d'abord localStorage, sinon détecter la préférence système
+    // Vérifier d'abord localStorage, sinon utiliser le thème clair par défaut
     const savedTheme = localStorage.getItem('theme');
     if (savedTheme) {
       return savedTheme === 'dark';
     }
-    // Détecter la préférence système
-    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+    // Thème clair par défaut
+    return false;
   });
 
   const toggleTheme = () => {
