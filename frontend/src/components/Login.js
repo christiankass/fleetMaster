@@ -42,11 +42,11 @@ const Login = ({ logoUrl, appName = 'FleetMaster' }) => {
 
                 {/* Logo et titre */}
                 <div className="text-center">
-                    <div className="mx-auto h-24 w-24 bg-white dark:bg-gray-800 rounded-xl flex items-center justify-center shadow-lg overflow-hidden p-2">
+                    <div className="mx-auto h-40 w-40 bg-white dark:bg-gray-800 rounded-2xl flex items-center justify-center shadow-2xl overflow-hidden p-3">
                         <img 
                             src={getLogoSrc()} 
                             alt={`${appName} Logo`} 
-                            className="h-20 w-20 object-contain rounded-lg"
+                            className="h-36 w-36 object-contain rounded-xl"
                             onError={(e) => {
                                 e.target.src = '/logo.png';
                             }}
