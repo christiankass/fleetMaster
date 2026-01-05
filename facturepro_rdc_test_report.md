@@ -4,7 +4,7 @@
 
 Ce rapport présente les résultats des tests de performance et de robustesse effectués sur l'application FacturePro RDC. Les tests ont été réalisés pour évaluer la capacité de l'application à gérer des charges importantes, des données complexes, et pour vérifier la cohérence des fonctionnalités métier.
 
-**URL de l'application:** https://invoice-polish.preview.emergentagent.com
+**URL de l'application:** https://schema-bridge-1.preview.emergentagent.com
 
 **Résultat global:** ✅ L'application est prête pour la mise en production
 
