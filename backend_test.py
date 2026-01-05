@@ -67,16 +67,16 @@ class FleetMasterTester:
         print("=" * 60)
         
         apis_to_test = [
-            ('/api/clients', 'Clients'),
-            ('/api/services', 'Services'), 
-            ('/api/factures', 'Factures'),
-            ('/api/stats', 'Statistiques'),
-            ('/api/paiements', 'Paiements'),
-            ('/api/devis', 'Devis'),
-            ('/api/proformas', 'Proformas'),
-            ('/api/missions', 'Missions'),
-            ('/api/outils', 'Outils'),
-            ('/api/equipements', 'Équipements')
+            ('/clients', 'Clients'),
+            ('/services', 'Services'), 
+            ('/factures', 'Factures'),
+            ('/stats', 'Statistiques'),
+            ('/paiements', 'Paiements'),
+            ('/devis', 'Devis'),
+            ('/proformas', 'Proformas'),
+            ('/missions', 'Missions'),
+            ('/outils', 'Outils'),
+            ('/equipements', 'Équipements')
         ]
         
         results = {}
