@@ -4412,11 +4412,11 @@ const AppContent = () => {
         {/* Header du sidebar */}
         <div className="p-4 border-b border-gray-200 dark:border-gray-700">
           <div className="flex items-center space-x-3">
-            <div className="h-10 w-10 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg flex items-center justify-center shadow-sm overflow-hidden">
+            <div className="h-14 w-14 bg-white rounded-xl flex items-center justify-center shadow-md overflow-hidden p-1">
               <img 
                 src={appConfig.logoUrl?.startsWith('/api/') ? `${API_URL}${appConfig.logoUrl}` : (appConfig.logoUrl || '/logo.png')} 
                 alt="FleetMaster Logo" 
-                className="h-8 w-8 object-contain rounded"
+                className="h-12 w-12 object-contain rounded-lg"
                 onError={(e) => {
                   e.target.src = '/logo.png';
                 }}
