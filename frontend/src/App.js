@@ -390,7 +390,14 @@ const AppContent = () => {
       if (opportunitesRes.status === 'fulfilled') setOpportunites(opportunitesRes.value.data || []);
       if (outilsRes.status === 'fulfilled') setOutils(outilsRes.value.data || []);
       if (equipementsRes.status === 'fulfilled') setEquipements(equipementsRes.value.data || []);
-      if (settingsRes.status === 'fulfilled') setEntrepriseSettings(settingsRes.value.data || settingsRes.value || null);
+      if (settingsRes.status === 'fulfilled') {
+        const settings = settingsRes.value.data || settingsRes.value || null;
+        setEntrepriseSettings(settings);
+        // Mettre à jour le logo de l'application si disponible
+        if (settings?.logo_url) {
+          setAppConfig(prev => ({ ...prev, logoUrl: settings.logo_url }));
+        }
+      }
       if (tauxRes.status === 'fulfilled') {
         const taux = tauxRes.value.data;
         setTauxChange({ taux_change_actuel: taux.taux || taux.taux_change_actuel || 2800 });
