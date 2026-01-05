@@ -8940,6 +8940,7 @@ const AppContent = () => {
       {showPrintClientModal && printClient && (
         <PrintableClient
           client={printClient}
+          entreprise={entrepriseSettings}
           onClose={() => {
             setShowPrintClientModal(false);
             setPrintClient(null);
