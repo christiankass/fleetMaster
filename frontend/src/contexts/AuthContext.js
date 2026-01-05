@@ -63,15 +63,14 @@ export const AuthProvider = ({ children }) => {
             
             console.log('✅ Connexion réussie:', userData);
             
-            // Définir le token d'abord
+            // Définir le token et l'utilisateur
             setAccessToken(access_token);
             localStorage.setItem('accessToken', access_token);
             localStorage.setItem('user', JSON.stringify(userData));
             
-            // Délai avant de définir l'utilisateur pour éviter ResizeObserver errors
-            setTimeout(() => {
-                setUser(userData);
-            }, 300);
+            // Mise à jour immédiate de l'utilisateur pour déclencher les useEffect dépendants
+            setUser(userData);
+            console.log('👤 User state updated to:', userData.email);
             
             return { success: true, user: userData };
         } catch (error) {
