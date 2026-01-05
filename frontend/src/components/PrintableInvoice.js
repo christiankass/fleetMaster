@@ -1,26 +1,21 @@
 import React from 'react';
 import InvoiceTemplate from './InvoiceTemplate';
 
-const PrintableInvoice = ({ facture, client, services, onClose }) => {
+const PrintableInvoice = ({ facture, client, services, entreprise, onClose }) => {
   const handlePrint = () => {
     window.print();
   };
 
-  // Informations entreprise par défaut (à personnaliser)
-  const entrepriseInfo = {
-    nom: 'FacturApp',
+  // Utiliser les paramètres d'entreprise transmis ou des valeurs par défaut
+  const entrepriseInfo = entreprise || {
+    nom_entreprise: 'FacturApp',
     rccm: 'CD/KIN/RCCM/23-XXXXX',
     idnat: '01-XXXXX-N00000X',
-    telephone: '+243 XXX XXX XXX',
+    telephone1: '+243 XXX XXX XXX',
     email: 'contact@facturapp.com',
     website: 'www.facturapp.com',
     adresse: 'Kinshasa, RDC',
-    banque1: 'Equity BCDC',
-    compte1: 'USD - XXXXXXXXXXXX',
-    contact_nom: 'Contact Principal',
-    contact_titre: 'Responsable Commercial',
-    contact_tel: '+243 XXX XXX XXX',
-    contact_email: 'commercial@facturapp.com'
+    logo_url: null
   };
 
   return (
