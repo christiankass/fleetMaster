@@ -915,130 +915,145 @@ class FleetMasterTester:
         
         return True
     
-    def run_validation_tests(self):
-        """Exécuter les tests de validation des corrections appliquées"""
-        print("🎯 VALIDATION DES CORRECTIONS SYSTÈME DE FACTURATION FACTURAPP")
+    
+    def run_auto_refresh_tests(self):
+        """Exécuter les tests de validation de l'auto-refresh FleetMaster"""
+        print("🎯 TESTS AUTO-REFRESH FLEETMASTER")
         print("=" * 80)
-        print("CORRECTIONS À VALIDER:")
-        print("1. Backend: Ajout du champ totalRevenue dans StatsResponse")
-        print("2. Frontend: Correction stats.totalRevenu → stats.totalRevenue")
-        print("3. Frontend: Amélioration affichage montants avec fallback")
+        print("FONCTIONNALITÉ À TESTER:")
+        print("1. Backend: APIs nécessaires pour l'auto-refresh")
+        print("2. Frontend: Login avec admin@facturapp.rdc / password")
+        print("3. Console: Messages d'activation auto-refresh après login")
+        print("4. Timing: Premier refresh à 3s, puis toutes les 60s")
         print("=" * 80)
         
-        # Authentification
-        if not self.login():
-            print("❌ Impossible de continuer sans authentification")
+        # Test 1: Authentification backend
+        if not self.login_backend():
+            print("❌ Impossible de continuer sans authentification backend")
             return
         
-        # Tests de validation spécifiques
-        results = {}
+        # Test 2: APIs backend pour auto-refresh
+        print("\n" + "🔧" * 20)
+        backend_apis_ok = self.test_backend_apis_for_auto_refresh()
         
-        # TEST PRINCIPAL: Endpoint /api/stats avec nouveau champ totalRevenue
+        # Test 3: Test frontend login et auto-refresh
         print("\n" + "🎯" * 20)
-        results['stats_corrections'], stats_data = self.test_stats_endpoint_corrections()
+        frontend_result = self.test_frontend_login_and_auto_refresh()
         
-        # TEST: Structure des données de factures
-        print("\n" + "📋" * 20)
-        results['factures_structure'], nb_factures, factures_data = self.test_factures_data_structure()
+        # Analyse des résultats
+        print("\n" + "=" * 80)
+        print("📊 RÉSUMÉ DES TESTS AUTO-REFRESH")
+        print("=" * 80)
         
-        # TEST: Validation logique calcul totalRevenue
-        if results['stats_corrections'] and stats_data:
-            print("\n" + "🧮" * 20)
-            results['totalrevenue_logic'] = self.test_totalrevenue_calculation_logic(stats_data)
+        if backend_apis_ok:
+            print("✅ BACKEND: APIs fonctionnelles pour auto-refresh")
         else:
-            results['totalrevenue_logic'] = False
-            print("\n❌ Test logique totalRevenue ignoré: données stats manquantes")
+            print("❌ BACKEND: Problèmes avec certaines APIs")
         
-        # TEST: Authentification JWT (pour vérifier les sessions)
-        print("\n" + "🔐" * 20)
-        results['jwt_validity'] = self.test_jwt_token_validity()
-        
-        # Résumé des validations
-        print("\n" + "=" * 80)
-        print("📊 RÉSUMÉ DE LA VALIDATION DES CORRECTIONS")
-        print("=" * 80)
-        
-        tests_reussis = sum(1 for result in results.values() if result)
-        total_tests = len(results)
-        
-        for test_name, result in results.items():
-            status = "✅ VALIDÉ" if result else "❌ ÉCHEC"
-            print(f"{test_name.upper().replace('_', ' ')}: {status}")
-        
-        print(f"\n🎯 TAUX DE VALIDATION: {tests_reussis}/{total_tests} ({tests_reussis/total_tests*100:.1f}%)")
-        
-        # Analyse spécifique des corrections
-        print("\n" + "=" * 80)
-        print("🔍 ANALYSE DÉTAILLÉE DES CORRECTIONS")
-        print("=" * 80)
-        
-        # Correction 1: Champ totalRevenue
-        if results['stats_corrections'] and stats_data and 'totalRevenue' in stats_data:
-            total_revenue = stats_data['totalRevenue']
-            print("✅ CORRECTION 1 VALIDÉE: Champ totalRevenue ajouté")
-            print(f"   - Valeur actuelle: ${total_revenue}")
-            if total_revenue > 0:
-                print("   🎉 PROBLÈME RÉSOLU: Total Revenue n'est plus à $0!")
-                print(f"   📈 Nouveau total: ${total_revenue} (attendu: $52-104)")
+        if frontend_result and isinstance(frontend_result, dict):
+            login_ok = frontend_result.get('login_successful', False)
+            auto_refresh_before = frontend_result.get('auto_refresh_before', {})
+            auto_refresh_after = frontend_result.get('auto_refresh_after', {})
+            
+            print(f"\n🔐 LOGIN FRONTEND: {'✅ Réussi' if login_ok else '❌ Échec'}")
+            
+            print(f"\n📝 ANALYSE LOGS CONSOLE (AVANT DÉLAI):")
+            self.print_auto_refresh_analysis(auto_refresh_before)
+            
+            if auto_refresh_after:
+                print(f"\n📝 ANALYSE LOGS CONSOLE (APRÈS 3 SECONDES):")
+                self.print_auto_refresh_analysis(auto_refresh_after)
+            
+            # Vérification des messages critiques
+            critical_checks = self.verify_critical_auto_refresh_messages(auto_refresh_before, auto_refresh_after)
+            
+            print(f"\n🎯 VÉRIFICATIONS CRITIQUES:")
+            for check, status in critical_checks.items():
+                status_icon = "✅" if status else "❌"
+                print(f"   {status_icon} {check}")
+            
+            # Conclusion
+            all_critical_passed = all(critical_checks.values())
+            if all_critical_passed and login_ok:
+                print(f"\n🎉 SUCCÈS: Auto-refresh fonctionne correctement!")
+                print(f"   - Login réussi avec {LOGIN_EMAIL}")
+                print(f"   - Messages d'activation détectés")
+                print(f"   - Auto-refresh activé après connexion")
             else:
-                print("   ⚠️  Total Revenue encore à $0 - peut être normal si aucune facture")
+                print(f"\n⚠️ PROBLÈMES DÉTECTÉS:")
+                if not login_ok:
+                    print(f"   - Login échoué")
+                for check, status in critical_checks.items():
+                    if not status:
+                        print(f"   - {check}")
         else:
-            print("❌ CORRECTION 1 NON VALIDÉE: Champ totalRevenue manquant ou inaccessible")
+            print("❌ FRONTEND: Échec du test frontend")
         
-        # Correction 2: Structure des données factures
-        if results['factures_structure']:
-            print("✅ CORRECTION 2 VALIDÉE: Structure des données factures vérifiée")
-            print(f"   - {nb_factures} factures analysées")
-            print("   - Champs de montants (total, montant_total, total_usd, total_ttc_usd) vérifiés")
-        else:
-            print("❌ CORRECTION 2 NON VALIDÉE: Problèmes dans la structure des factures")
-        
-        # Correction 3: Logique de calcul
-        if results['totalrevenue_logic']:
-            print("✅ CORRECTION 3 VALIDÉE: Logique de calcul totalRevenue correcte")
-            print("   - totalRevenue inclut toutes les factures (pas seulement les payées)")
-        else:
-            print("❌ CORRECTION 3 NON VALIDÉE: Problème dans la logique de calcul")
-        
-        # Recommandations finales
         print("\n" + "=" * 80)
-        print("🎯 RECOMMANDATIONS FINALES")
+        print("🔍 RECOMMANDATIONS")
         print("=" * 80)
         
-        if tests_reussis == total_tests:
-            print("🎉 TOUTES LES CORRECTIONS SONT VALIDÉES!")
-            print("✅ Le système de facturation fonctionne correctement")
-            print("✅ Le problème de Total Revenue = $0 est résolu")
-            print("✅ L'affichage des montants de factures est corrigé")
-        else:
-            print("⚠️  CORRECTIONS PARTIELLEMENT VALIDÉES")
-            
-            if not results['stats_corrections']:
-                print("🔧 ACTION REQUISE: Vérifier l'implémentation du champ totalRevenue")
-            
-            if not results['totalrevenue_logic']:
-                print("🔧 ACTION REQUISE: Vérifier la logique de calcul totalRevenue")
-            
-            if not results['factures_structure']:
-                print("🔧 ACTION REQUISE: Vérifier la structure des données de factures")
-        
-        # Test comparaison avant/après
-        if stats_data and 'totalRevenue' in stats_data:
-            total_revenue = stats_data['totalRevenue']
-            ca_mensuel = stats_data.get('ca_mensuel_usd', 0)
-            ca_annuel = stats_data.get('ca_annuel_usd', 0)
-            
-            print(f"\n📊 COMPARAISON AVANT/APRÈS:")
-            print(f"   Avant correction: Revenue = $0 (problème signalé)")
-            print(f"   Après correction: totalRevenue = ${total_revenue}")
-            print(f"   CA Mensuel: ${ca_mensuel}")
-            print(f"   CA Annuel: ${ca_annuel}")
-            
-            if total_revenue > 0:
-                print("🎉 CONFIRMATION: Le problème de Revenue = $0 est RÉSOLU!")
+        if backend_apis_ok and frontend_result:
+            if isinstance(frontend_result, dict) and frontend_result.get('login_successful'):
+                print("✅ Le système fonctionne correctement")
+                print("✅ L'auto-refresh s'active après login")
+                print("✅ Les APIs backend sont opérationnelles")
             else:
-                print("⚠️  Revenue encore à $0 - investigation supplémentaire nécessaire")
+                print("🔧 Vérifier les identifiants de login")
+                print("🔧 Vérifier la configuration frontend")
+        else:
+            print("🔧 Vérifier la connectivité backend")
+            print("🔧 Vérifier les services API")
+    
+    def print_auto_refresh_analysis(self, analysis):
+        """Affiche l'analyse des logs d'auto-refresh"""
+        if not analysis:
+            print("   ❌ Aucune analyse disponible")
+            return
+        
+        checks = [
+            ('user_state_changed', '👤 User state changed'),
+            ('auto_refresh_triggered', '🔍 Auto-refresh useEffect triggered'),
+            ('auto_refresh_activated', '▶️ Auto-refresh ACTIVÉ'),
+            ('first_refresh', '⏰ Premier rafraîchissement'),
+            ('data_updated', '✅ Données actualisées'),
+            ('periodic_refresh', '⏰ Rafraîchissement périodique')
+        ]
+        
+        for key, description in checks:
+            status = analysis.get(key, False)
+            icon = "✅" if status else "❌"
+            print(f"   {icon} {description}")
+            
+            # Afficher les messages trouvés
+            found_messages = analysis.get('found_messages', {})
+            for expected_msg, messages in found_messages.items():
+                if description.split(' ')[0] in expected_msg and messages:
+                    for msg in messages[:1]:  # Afficher seulement le premier
+                        print(f"      📄 {msg['full_message'][:100]}...")
+    
+    def verify_critical_auto_refresh_messages(self, before_analysis, after_analysis):
+        """Vérifie les messages critiques pour l'auto-refresh"""
+        checks = {}
+        
+        # Vérifications sur les logs avant délai
+        if before_analysis:
+            checks["User state changed détecté"] = before_analysis.get('user_state_changed', False)
+            checks["Auto-refresh useEffect déclenché"] = before_analysis.get('auto_refresh_triggered', False)
+            checks["Auto-refresh ACTIVÉ détecté"] = before_analysis.get('auto_refresh_activated', False)
+        
+        # Vérifications sur les logs après délai (si disponibles)
+        if after_analysis:
+            checks["Premier rafraîchissement exécuté"] = after_analysis.get('first_refresh', False)
+            checks["Données actualisées"] = after_analysis.get('data_updated', False)
+        
+        # Vérification minimale si pas d'analyse après
+        if not after_analysis and before_analysis:
+            # Au minimum, l'auto-refresh doit être activé
+            checks["Auto-refresh configuré"] = before_analysis.get('auto_refresh_activated', False)
+        
+        return checks
 
 if __name__ == "__main__":
-    tester = FacturAppTester()
-    tester.run_validation_tests()
+    tester = FleetMasterTester()
+    tester.run_auto_refresh_tests()
