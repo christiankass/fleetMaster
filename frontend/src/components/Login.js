@@ -42,7 +42,7 @@ const Login = ({ logoUrl, appName = 'FleetMaster' }) => {
 
                 {/* Logo et titre */}
                 <div className="text-center">
-                    <div className="mx-auto w-48 h-auto bg-white dark:bg-gray-800 rounded-xl flex items-center justify-center shadow-lg overflow-hidden p-2">
+                    <div className="mx-auto w-32 h-auto bg-white dark:bg-gray-800 rounded-xl flex items-center justify-center shadow-lg overflow-hidden p-2">
                         <img 
                             src={getLogoSrc()} 
                             alt={`${appName} Logo`} 
