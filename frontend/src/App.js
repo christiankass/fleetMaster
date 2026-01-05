@@ -45,6 +45,11 @@ const AppContent = () => {
   const { t, language, changeLanguage } = useLanguage();
   const { theme, toggleTheme } = useTheme();
   
+  // Debug user state
+  useEffect(() => {
+    console.log('👤 User state changed:', user ? user.email : 'null');
+  }, [user]);
+  
   // États pour le menu latéral fixe et mobile
   const [activeSection, setActiveSection] = useState('dashboard');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
