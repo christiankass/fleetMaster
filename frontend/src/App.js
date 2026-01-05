@@ -16,6 +16,9 @@ import PrintableOutil from './components/PrintableOutil';
 import PrintableEquipement from './components/PrintableEquipement';
 import axios from 'axios';
 
+// URL de l'API Backend
+const API_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
+
 // Constantes pour l'automobile
 const MARQUES_AUTOMOBILES = [
   "Acura", "Alfa Romeo", "Aston Martin", "Audi", "Bentley", "BMW", "Bugatti", "Buick", 
