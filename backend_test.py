@@ -160,16 +160,16 @@ class FleetMasterTester:
         
         # Simuler les appels que fait l'auto-refresh
         auto_refresh_apis = [
-            ('/api/clients', 'Clients'),
-            ('/api/services', 'Services'), 
-            ('/api/factures', 'Factures'),
-            ('/api/stats', 'Statistiques'),
-            ('/api/paiements', 'Paiements'),
-            ('/api/devis', 'Devis'),
-            ('/api/proformas', 'Proformas'),
-            ('/api/missions', 'Missions'),
-            ('/api/outils', 'Outils'),
-            ('/api/equipements', 'Équipements')
+            ('/clients', 'Clients'),
+            ('/services', 'Services'), 
+            ('/factures', 'Factures'),
+            ('/stats', 'Statistiques'),
+            ('/paiements', 'Paiements'),
+            ('/devis', 'Devis'),
+            ('/proformas', 'Proformas'),
+            ('/missions', 'Missions'),
+            ('/outils', 'Outils'),
+            ('/equipements', 'Équipements')
         ]
         
         print("🔄 Simulation du premier rafraîchissement (3 secondes après login)...")
