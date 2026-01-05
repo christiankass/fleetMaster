@@ -4411,20 +4411,21 @@ const AppContent = () => {
       `}>
         {/* Header du sidebar */}
         <div className="p-4 border-b border-gray-200 dark:border-gray-700">
-          <div className="flex items-center space-x-3">
-            <div className="h-14 w-14 bg-white rounded-xl flex items-center justify-center shadow-md overflow-hidden p-1">
+          <div className="flex items-center justify-center">
+            <div className={`${sidebarCollapsed ? 'w-12 h-12' : 'w-48 h-auto'} bg-white rounded-xl flex items-center justify-center shadow-md overflow-hidden p-2 transition-all duration-300`}>
               <img 
                 src={appConfig.logoUrl?.startsWith('/api/') ? `${API_URL}${appConfig.logoUrl}` : (appConfig.logoUrl || '/logo.png')} 
                 alt="FleetMaster Logo" 
-                className="h-12 w-12 object-contain rounded-lg"
+                className="w-full h-auto object-contain"
                 onError={(e) => {
                   e.target.src = '/logo.png';
                 }}
               />
             </div>
-            {!sidebarCollapsed && (
-              <div className="flex-1">
-                <h1 className="text-lg font-bold text-gray-900 dark:text-white">{appConfig.appName || 'FleetMaster'}</h1>
+          </div>
+          {!sidebarCollapsed && (
+            <div className="mt-3 text-center">
+              <h1 className="text-lg font-bold text-gray-900 dark:text-white">{appConfig.appName || 'FleetMaster'}</h1>
                 <p className="text-xs text-gray-500 dark:text-gray-400">Garage Management</p>
               </div>
             )}
