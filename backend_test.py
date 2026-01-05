@@ -98,7 +98,242 @@ class FleetMasterTester:
             print(f"❌ Erreur authentification backend: {e}")
             return False
     
-    def test_factures_data_structure(self):
+    def test_backend_apis_for_auto_refresh(self):
+        """Test: APIs backend nécessaires pour l'auto-refresh"""
+        print("\n🔧 TEST: APIs backend pour auto-refresh")
+        print("=" * 60)
+        
+        apis_to_test = [
+            ('/api/clients', 'Clients'),
+            ('/api/services', 'Services'), 
+            ('/api/factures', 'Factures'),
+            ('/api/stats', 'Statistiques'),
+            ('/api/paiements', 'Paiements'),
+            ('/api/devis', 'Devis'),
+            ('/api/proformas', 'Proformas'),
+            ('/api/missions', 'Missions'),
+            ('/api/outils', 'Outils'),
+            ('/api/equipements', 'Équipements')
+        ]
+        
+        results = {}
+        
+        for endpoint, name in apis_to_test:
+            try:
+                response = self.session.get(f"{BACKEND_URL}{endpoint}", headers=self.headers)
+                
+                if response.status_code == 200:
+                    data = response.json()
+                    count = len(data) if isinstance(data, list) else len(data.get('data', [])) if isinstance(data, dict) and 'data' in data else 'N/A'
+                    print(f"✅ {name}: {response.status_code} - {count} éléments")
+                    results[endpoint] = True
+                else:
+                    print(f"❌ {name}: {response.status_code} - {response.text[:100]}")
+                    results[endpoint] = False
+                    
+            except Exception as e:
+                print(f"❌ {name}: Erreur - {e}")
+                results[endpoint] = False
+        
+        success_count = sum(1 for success in results.values() if success)
+        total_count = len(results)
+        
+        print(f"\n📊 Résumé APIs: {success_count}/{total_count} fonctionnelles")
+        
+        if success_count == total_count:
+            print("✅ Toutes les APIs nécessaires pour l'auto-refresh fonctionnent")
+            return True
+        else:
+            print(f"⚠️ {total_count - success_count} APIs ont des problèmes")
+            return False
+    
+    def test_frontend_login_and_auto_refresh(self):
+        """Test principal: Login frontend et vérification auto-refresh"""
+        print("\n🎯 TEST PRINCIPAL: Login frontend et auto-refresh")
+        print("=" * 60)
+        
+        if not self.setup_browser():
+            return False
+        
+        try:
+            # 1. Naviguer vers la page de login
+            print(f"🌐 Navigation vers {FRONTEND_URL}")
+            self.driver.get(FRONTEND_URL)
+            
+            # Attendre que la page se charge
+            WebDriverWait(self.driver, 10).until(
+                EC.presence_of_element_located((By.TAG_NAME, "body"))
+            )
+            print("✅ Page chargée")
+            
+            # 2. Vérifier si on est sur la page de login ou déjà connecté
+            time.sleep(2)  # Laisser le temps à React de se charger
+            
+            # Chercher les champs de login
+            try:
+                email_field = self.driver.find_element(By.CSS_SELECTOR, "input[type='email'], input[name='email'], input[placeholder*='email'], input[placeholder*='Email']")
+                password_field = self.driver.find_element(By.CSS_SELECTOR, "input[type='password'], input[name='password'], input[placeholder*='password'], input[placeholder*='Password']")
+                login_button = self.driver.find_element(By.CSS_SELECTOR, "button[type='submit'], button:contains('Login'), button:contains('Connexion'), .login-button")
+                
+                print("✅ Champs de login trouvés")
+                
+                # 3. Saisir les identifiants
+                email_field.clear()
+                email_field.send_keys(LOGIN_EMAIL)
+                password_field.clear()
+                password_field.send_keys(LOGIN_PASSWORD)
+                
+                print(f"✅ Identifiants saisis: {LOGIN_EMAIL} / {LOGIN_PASSWORD}")
+                
+                # 4. Activer la capture des logs console AVANT le login
+                print("📝 Activation capture logs console...")
+                
+                # 5. Cliquer sur login
+                login_button.click()
+                print("✅ Clic sur bouton de connexion")
+                
+                # 6. Attendre la redirection/connexion
+                time.sleep(3)
+                
+                # 7. Capturer les logs console après login
+                console_logs = self.capture_console_logs()
+                
+                # 8. Analyser les logs pour les messages d'auto-refresh
+                auto_refresh_analysis = self.analyze_auto_refresh_logs(console_logs)
+                
+                # 9. Attendre le premier rafraîchissement automatique (3 secondes selon le code)
+                print("⏰ Attente du premier rafraîchissement automatique (3 secondes)...")
+                time.sleep(4)
+                
+                # 10. Capturer les logs après le délai
+                console_logs_after = self.capture_console_logs()
+                auto_refresh_analysis_after = self.analyze_auto_refresh_logs(console_logs_after)
+                
+                # 11. Vérifier si l'utilisateur est connecté
+                is_logged_in = self.check_if_logged_in()
+                
+                return {
+                    'login_successful': is_logged_in,
+                    'console_logs': console_logs,
+                    'console_logs_after': console_logs_after,
+                    'auto_refresh_before': auto_refresh_analysis,
+                    'auto_refresh_after': auto_refresh_analysis_after
+                }
+                
+            except Exception as e:
+                print(f"❌ Erreur lors de la recherche des champs de login: {e}")
+                # Peut-être déjà connecté, vérifier les logs quand même
+                console_logs = self.capture_console_logs()
+                auto_refresh_analysis = self.analyze_auto_refresh_logs(console_logs)
+                is_logged_in = self.check_if_logged_in()
+                
+                return {
+                    'login_successful': is_logged_in,
+                    'console_logs': console_logs,
+                    'auto_refresh_before': auto_refresh_analysis,
+                    'already_logged_in': True
+                }
+                
+        except TimeoutException:
+            print("❌ Timeout lors du chargement de la page")
+            return False
+        except Exception as e:
+            print(f"❌ Erreur lors du test frontend: {e}")
+            return False
+        finally:
+            self.cleanup_browser()
+    
+    def capture_console_logs(self):
+        """Capture les logs de la console du navigateur"""
+        try:
+            logs = self.driver.get_log('browser')
+            console_messages = []
+            
+            for log in logs:
+                message = log.get('message', '')
+                level = log.get('level', 'INFO')
+                console_messages.append({
+                    'level': level,
+                    'message': message,
+                    'timestamp': log.get('timestamp', 0)
+                })
+            
+            print(f"📝 {len(console_messages)} messages console capturés")
+            return console_messages
+            
+        except Exception as e:
+            print(f"⚠️ Erreur capture logs console: {e}")
+            return []
+    
+    def analyze_auto_refresh_logs(self, console_logs):
+        """Analyse les logs console pour les messages d'auto-refresh"""
+        expected_messages = [
+            "👤 User state changed:",
+            "🔍 Auto-refresh useEffect triggered, user:",
+            "▶️ Auto-refresh ACTIVÉ pour",
+            "⏰ Premier rafraîchissement automatique...",
+            "✅ Données actualisées",
+            "⏰ Rafraîchissement périodique..."
+        ]
+        
+        found_messages = {}
+        
+        for expected in expected_messages:
+            found_messages[expected] = []
+            
+            for log in console_logs:
+                message = log.get('message', '')
+                if expected in message:
+                    found_messages[expected].append({
+                        'full_message': message,
+                        'timestamp': log.get('timestamp', 0),
+                        'level': log.get('level', 'INFO')
+                    })
+        
+        # Analyser les résultats
+        analysis = {
+            'user_state_changed': len(found_messages["👤 User state changed:"]) > 0,
+            'auto_refresh_triggered': len(found_messages["🔍 Auto-refresh useEffect triggered, user:"]) > 0,
+            'auto_refresh_activated': len(found_messages["▶️ Auto-refresh ACTIVÉ pour"]) > 0,
+            'first_refresh': len(found_messages["⏰ Premier rafraîchissement automatique..."]) > 0,
+            'data_updated': len(found_messages["✅ Données actualisées"]) > 0,
+            'periodic_refresh': len(found_messages["⏰ Rafraîchissement périodique..."]) > 0,
+            'found_messages': found_messages
+        }
+        
+        return analysis
+    
+    def check_if_logged_in(self):
+        """Vérifie si l'utilisateur est connecté en cherchant des éléments du dashboard"""
+        try:
+            # Chercher des éléments qui indiquent qu'on est connecté
+            dashboard_indicators = [
+                "dashboard", "Dashboard", "Tableau de bord",
+                "logout", "Logout", "Déconnexion", "Se déconnecter",
+                "nav", "navigation", "sidebar", "menu"
+            ]
+            
+            for indicator in dashboard_indicators:
+                try:
+                    elements = self.driver.find_elements(By.XPATH, f"//*[contains(text(), '{indicator}')]")
+                    if elements:
+                        print(f"✅ Indicateur de connexion trouvé: {indicator}")
+                        return True
+                except:
+                    continue
+            
+            # Vérifier l'URL
+            current_url = self.driver.current_url
+            if 'login' not in current_url.lower():
+                print(f"✅ URL indique connexion réussie: {current_url}")
+                return True
+            
+            print("❌ Aucun indicateur de connexion trouvé")
+            return False
+            
+        except Exception as e:
+            print(f"⚠️ Erreur vérification connexion: {e}")
+            return False
         """Test: Structure des données de factures - Validation des champs de montants"""
         print("\n📋 TEST: Structure des données de factures")
         print("=" * 60)
