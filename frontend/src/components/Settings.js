@@ -972,7 +972,7 @@ const Settings = () => {
               <div className="flex-1">
                 <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Documentation d'installation</h3>
                 <p className="text-gray-600 dark:text-gray-400 mb-4">
-                  Guide complet pour installer et configurer FacturApp sur un nouveau serveur.
+                  Guide complet pour installer et configurer FleetMaster sur un nouveau serveur.
                   Inclut les prérequis, les étapes d'installation et la configuration.
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">

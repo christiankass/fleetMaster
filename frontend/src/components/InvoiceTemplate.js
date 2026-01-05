@@ -246,7 +246,7 @@ const InvoiceTemplate = ({ facture, client, services, entreprise }) => {
             </div>
             
             <div style={{ fontSize: '8pt', fontStyle: 'italic', color: '#666' }}>
-              Facture générée par FacturApp
+              Facture générée par FleetMaster
             </div>
           </div>
 

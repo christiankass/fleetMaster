@@ -173,7 +173,7 @@ const EquipementTemplate = ({ equipement, entreprise }) => {
             <div style={{ marginBottom: '5px' }}><span style={{ fontWeight: 'bold' }}>Compte : </span><span>020001000010175120001 - USD</span></div>
             <div style={{ marginBottom: '5px' }}><span style={{ fontWeight: 'bold' }}>RCCM : </span><span>CD/KIN/RCCM/2007-B-21563</span><span style={{ margin: '0 5px' }}>•</span><span style={{ fontWeight: 'bold' }}>IDNAT : </span><span>A1622735F</span></div>
             <div style={{ marginBottom: '10px' }}><span style={{ fontWeight: 'bold' }}>Ecobank : </span><span>/000260000103009450130 - USD • EXAD sarl</span></div>
-            <div style={{ fontSize: '8pt', fontStyle: 'italic', color: '#666' }}>Fiche équipement générée par FacturApp</div>
+            <div style={{ fontSize: '8pt', fontStyle: 'italic', color: '#666' }}>Fiche équipement générée par FleetMaster</div>
           </div>
           <div style={{ width: '250px', textAlign: 'right' }}>
             <div style={{ fontWeight: 'bold', marginBottom: '5px', color: '#002654' }}>ISRAEL KANDA</div>

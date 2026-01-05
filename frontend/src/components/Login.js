@@ -4,7 +4,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
 
-const Login = ({ logoUrl, appName = 'FacturApp' }) => {
+const Login = ({ logoUrl, appName = 'FleetMaster' }) => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
