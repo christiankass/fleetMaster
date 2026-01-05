@@ -4426,10 +4426,9 @@ const AppContent = () => {
           {!sidebarCollapsed && (
             <div className="mt-3 text-center">
               <h1 className="text-lg font-bold text-gray-900 dark:text-white">{appConfig.appName || 'FleetMaster'}</h1>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Garage Management</p>
-              </div>
-            )}
-          </div>
+              <p className="text-xs text-gray-500 dark:text-gray-400">Garage Management</p>
+            </div>
+          )}
         </div>
 
         {/* Navigation - SCROLLABLE */}
