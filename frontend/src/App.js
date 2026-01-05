@@ -1382,12 +1382,14 @@ const AppContent = () => {
 
   // Rafraîchissement automatique des données toutes les minutes (en arrière-plan)
   useEffect(() => {
+    console.log('🔍 Auto-refresh useEffect triggered, user:', user ? user.email : 'null');
+    
     if (!user) {
       console.log('⏸️ Auto-refresh désactivé (non connecté)');
       return;
     }
     
-    console.log('▶️ Auto-refresh activé pour', user.email);
+    console.log('▶️ Auto-refresh ACTIVÉ pour', user.email);
     
     // Fonction de rafraîchissement silencieux (sans loading spinner)
     const refreshDataSilently = async () => {
