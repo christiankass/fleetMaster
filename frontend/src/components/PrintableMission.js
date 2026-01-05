@@ -1,17 +1,18 @@
 import React from 'react';
 import MissionTemplate from './MissionTemplate';
 
-const PrintableMission = ({ mission, client, onClose }) => {
+const PrintableMission = ({ mission, client, entreprise, onClose }) => {
   const handlePrint = () => {
     window.print();
   };
 
-  const entrepriseInfo = {
-    nom: 'FacturApp',
-    telephone: '+243 XXX XXX XXX',
+  const entrepriseInfo = entreprise || {
+    nom_entreprise: 'FacturApp',
+    telephone1: '+243 XXX XXX XXX',
     email: 'contact@facturapp.com',
     website: 'www.facturapp.com',
-    adresse: 'Kinshasa, RDC'
+    adresse: 'Kinshasa, RDC',
+    logo_url: null
   };
 
   return (
