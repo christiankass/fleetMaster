@@ -304,7 +304,7 @@ const AppContent = () => {
 
   // Configuration de l'app
   const [appConfig, setAppConfig] = useState({
-    appName: 'FacturApp',
+    appName: 'FleetMaster',
     logoUrl: '/logo.png',
     theme: 'light',
     language: 'fr'
@@ -1504,7 +1504,7 @@ const AppContent = () => {
   useEffect(() => {
     // Simple configuration pour le développement
     if (process.env.NODE_ENV === 'development') {
-      console.log('FacturApp - Mode développement activé');
+      console.log('FleetMaster - Mode développement activé');
     }
   }, []);
 
@@ -4415,7 +4415,7 @@ const AppContent = () => {
             <div className="h-10 w-10 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg flex items-center justify-center shadow-sm overflow-hidden">
               <img 
                 src={appConfig.logoUrl?.startsWith('/api/') ? `${API_URL}${appConfig.logoUrl}` : (appConfig.logoUrl || '/logo.png')} 
-                alt="FacturApp Logo" 
+                alt="FleetMaster Logo" 
                 className="h-8 w-8 object-contain rounded"
                 onError={(e) => {
                   e.target.src = '/logo.png';
@@ -4424,7 +4424,7 @@ const AppContent = () => {
             </div>
             {!sidebarCollapsed && (
               <div className="flex-1">
-                <h1 className="text-lg font-bold text-gray-900 dark:text-white">{appConfig.appName || 'FacturApp'}</h1>
+                <h1 className="text-lg font-bold text-gray-900 dark:text-white">{appConfig.appName || 'FleetMaster'}</h1>
                 <p className="text-xs text-gray-500 dark:text-gray-400">Garage Management</p>
               </div>
             )}
