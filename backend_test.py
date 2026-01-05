@@ -24,37 +24,6 @@ class FleetMasterTester:
         self.session = requests.Session()
         self.token = None
         self.headers = {}
-        self.driver = None
-        
-    def setup_browser(self):
-        """Configure le navigateur pour les tests frontend"""
-        try:
-            chrome_options = Options()
-            chrome_options.add_argument('--headless')
-            chrome_options.add_argument('--no-sandbox')
-            chrome_options.add_argument('--disable-dev-shm-usage')
-            chrome_options.add_argument('--disable-gpu')
-            chrome_options.add_argument('--window-size=1920,1080')
-            chrome_options.add_argument('--disable-extensions')
-            chrome_options.add_argument('--disable-logging')
-            chrome_options.add_argument('--log-level=3')
-            
-            self.driver = webdriver.Chrome(options=chrome_options)
-            self.driver.set_page_load_timeout(30)
-            print("✅ Navigateur configuré avec succès")
-            return True
-        except Exception as e:
-            print(f"❌ Erreur configuration navigateur: {e}")
-            return False
-    
-    def cleanup_browser(self):
-        """Nettoie les ressources du navigateur"""
-        if self.driver:
-            try:
-                self.driver.quit()
-                print("✅ Navigateur fermé")
-            except Exception as e:
-                print(f"⚠️ Erreur fermeture navigateur: {e}")
         
     def login_backend(self):
         """Authentification backend avec les identifiants fournis"""
