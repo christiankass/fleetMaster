@@ -1,21 +1,29 @@
 #!/usr/bin/env python3
 """
-Tests de validation des corrections du système de facturation FacturApp
-Test spécifique pour valider les corrections appliquées:
-1. Backend: Ajout du champ totalRevenue dans StatsResponse
-2. Frontend: Correction de la faute de frappe stats.totalRevenu → stats.totalRevenue
-3. Frontend: Amélioration de l'affichage des montants de factures
+Tests de validation du système FleetMaster - Auto-refresh functionality
+Test spécifique pour valider la fonctionnalité d'auto-refresh après connexion:
+1. Backend: Vérifier que les APIs nécessaires fonctionnent
+2. Frontend: Tester la fonctionnalité d'auto-refresh après login
+3. Console logs: Vérifier les messages de debug d'auto-refresh
 """
 
 import requests
 import json
 import sys
+import time
 from datetime import datetime
+from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.chrome.options import Options
+from selenium.common.exceptions import TimeoutException, WebDriverException
 
 # Configuration
 BACKEND_URL = "https://schema-bridge-1.preview.emergentagent.com/api"
-LOGIN_EMAIL = "test@admin.com"
-LOGIN_PASSWORD = "admin123"
+FRONTEND_URL = "https://schema-bridge-1.preview.emergentagent.com"
+LOGIN_EMAIL = "admin@facturapp.rdc"
+LOGIN_PASSWORD = "password"
 
 class FacturAppTester:
     def __init__(self):
