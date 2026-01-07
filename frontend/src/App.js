@@ -16,6 +16,10 @@ import PrintableOutil from './components/PrintableOutil';
 import PrintableEquipement from './components/PrintableEquipement';
 import axios from 'axios';
 
+// Composants refactorisés
+import { Sidebar, Header } from './components/layout';
+import { Dashboard } from './components/sections';
+
 // URL de l'API Backend
 const API_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
 
