@@ -18,7 +18,16 @@ import axios from 'axios';
 
 // Composants refactorisés
 import { Sidebar, Header } from './components/layout';
-import { Dashboard, ClientsSection, ServicesSection } from './components/sections';
+import { 
+  Dashboard, 
+  ClientsSection, 
+  ServicesSection,
+  MissionsSection,
+  PaymentsSection,
+  SalesSection,
+  ToolsSection,
+  ReportsSection
+} from './components/sections';
 
 // URL de l'API Backend
 const API_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
