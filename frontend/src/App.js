@@ -2402,29 +2402,7 @@ const AppContent = () => {
  
  
 
-      {/* Onglets Outils / Équipements */}
-      <div className="flex space-x-4 border-b border-gray-200 dark:border-gray-700">
-        <button
-          onClick={() => setSelectedOutilTab('outils')}
-          className={`pb-4 px-2 font-medium text-sm transition-colors ${
-            selectedOutilTab === 'outils'
-              ? 'border-b-2 border-orange-500 text-orange-600 dark:text-orange-400'
-              : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
-          }`}
-        >
-          🔧 Outils
-        </button>
-        <button
-          onClick={() => setSelectedOutilTab('equipements')}
-          className={`pb-4 px-2 font-medium text-sm transition-colors ${
-            selectedOutilTab === 'equipements'
-              ? 'border-b-2 border-blue-500 text-blue-600 dark:text-blue-400'
-              : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
-          }`}
-        >
-          📦 Équipements
-        </button>
-      </div>
+ 
 
       {/* Contenu selon l'onglet sélectionné */}
       {selectedOutilTab === 'outils' && (
