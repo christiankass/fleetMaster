@@ -1631,31 +1631,34 @@ const AppContent = () => {
       showNotification={showNotification}
     />
   );
-  const renderFacturesContent = () => {
-    // Filtrage des factures
-    const filteredFactures = Array.isArray(factures) ? factures.filter(facture => {
-      if (!searchFactures) return true;
-      const search = searchFactures.toLowerCase();
-      return (facture.numero && facture.numero.toLowerCase().includes(search)) || 
-             (facture.client_nom && facture.client_nom.toLowerCase().includes(search));
-    }) : [];
 
-    return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <h3 className="text-lg font-medium text-gray-900 dark:text-white">Gestion des factures, devis et proformas</h3>
-        <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-          {/* Barre de recherche */}
-          <div className="relative">
-            <input
-              type="text"
-              placeholder="Rechercher une facture..."
-              value={searchFactures}
-              onChange={(e) => setSearchFactures(e.target.value)}
-              className="w-full sm:w-64 px-4 py-2 pl-10 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-            />
-            <svg className="absolute left-3 top-2.5 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+  const renderFacturesContent = () => (
+    <FacturesSection
+      factures={factures}
+      devis={devis}
+      proformas={proformas}
+      searchFactures={searchFactures}
+      setSearchFactures={setSearchFactures}
+      selectedFactureTab={selectedFactureTab}
+      setSelectedFactureTab={setSelectedFactureTab}
+      t={t}
+      closeAllModals={closeAllModals}
+      setShowFactureModal={setShowFactureModal}
+      setShowDevisModal={setShowDevisModal}
+      setShowProformaModal={setShowProformaModal}
+      setPrintInvoice={setPrintInvoice}
+      setShowPrintModal={setShowPrintModal}
+      setSelectedFactureDetails={setSelectedFactureDetails}
+      setShowFactureDetailsModal={setShowFactureDetailsModal}
+      setSelectedDevisDetails={setSelectedDevisDetails}
+      setShowDevisDetailsModal={setShowDevisDetailsModal}
+      apiCall={apiCall}
+      setFactures={setFactures}
+      setDevis={setDevis}
+      setProformas={setProformas}
+      showNotification={showNotification}
+    />
+  );
             </svg>
           </div>
           <div className="flex space-x-3">
