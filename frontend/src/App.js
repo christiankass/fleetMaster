@@ -22,11 +22,13 @@ import {
   Dashboard, 
   ClientsSection, 
   ServicesSection,
+  FacturesSection,
   MissionsSection,
   PaymentsSection,
   SalesSection,
   ToolsSection,
-  ReportsSection
+  ReportsSection,
+  SubscriptionsSection
 } from './components/sections';
 
 // URL de l'API Backend
