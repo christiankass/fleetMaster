@@ -51,7 +51,7 @@ const FactureModal = ({
     <ModalWrapper
       isOpen={isOpen}
       onClose={onClose}
-      title="Nouvelle Facture"
+      title={editingFacture ? 'Modifier la Facture' : 'Nouvelle Facture'}
       subtitle="Créer une facture client"
       icon="📄"
       iconBg="bg-gradient-to-r from-purple-500 to-indigo-500"
