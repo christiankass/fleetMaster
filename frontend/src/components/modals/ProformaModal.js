@@ -11,34 +11,37 @@ const ProformaModal = ({
   t,
   onSubmit
 }) => {
-  const addLigne = () => {
+  // Support both 'items' (App.js structure) and 'lignes' (legacy structure)
+  const items = proformaForm.items || proformaForm.lignes || [];
+
+  const addItem = () => {
     setProformaForm({
       ...proformaForm,
-      lignes: [...proformaForm.lignes, { service_id: '', description: '', quantite: 1, prix_unitaire: 0 }]
+      items: [...items, { service_id: '', description: '', quantite: 1, prix_unitaire: 0 }]
     });
   };
 
-  const removeLigne = (index) => {
-    const newLignes = proformaForm.lignes.filter((_, i) => i !== index);
-    setProformaForm({ ...proformaForm, lignes: newLignes });
+  const removeItem = (index) => {
+    const newItems = items.filter((_, i) => i !== index);
+    setProformaForm({ ...proformaForm, items: newItems });
   };
 
-  const updateLigne = (index, field, value) => {
-    const newLignes = [...proformaForm.lignes];
-    newLignes[index] = { ...newLignes[index], [field]: value };
+  const updateItem = (index, field, value) => {
+    const newItems = [...items];
+    newItems[index] = { ...newItems[index], [field]: value };
     
     if (field === 'service_id' && value) {
       const service = services.find(s => s.id === value);
       if (service) {
-        newLignes[index].description = service.nom;
-        newLignes[index].prix_unitaire = service.prix_usd || 0;
+        newItems[index].description = service.nom;
+        newItems[index].prix_unitaire = service.prix_usd || 0;
       }
     }
-    setProformaForm({ ...proformaForm, lignes: newLignes });
+    setProformaForm({ ...proformaForm, items: newItems });
   };
 
   const calculateTotal = () => {
-    return proformaForm.lignes.reduce((total, ligne) => total + (ligne.quantite * ligne.prix_unitaire), 0);
+    return items.reduce((total, item) => total + ((item.quantite || 0) * (parseFloat(item.prix_unitaire) || 0)), 0);
   };
 
   return (
