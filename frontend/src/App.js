@@ -40,7 +40,13 @@ import {
   FactureModal,
   DevisModal,
   ProformaModal,
-  MissionModal
+  MissionModal,
+  MissionDetailsModal,
+  ClientDetailsModal,
+  FactureDetailsModal,
+  PaiementDetailsModal,
+  DevisDetailsModal,
+  OpportuniteDetailsModal
 } from './components/modals';
 
 // URL de l'API Backend
