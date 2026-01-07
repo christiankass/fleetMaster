@@ -726,6 +726,51 @@ const AppContent = () => {
     }
   };
 
+  // Fonctions CRUD Équipements
+  const saveEquipement = async (e) => {
+    e.preventDefault();
+    try {
+      const equipementData = {
+        ...equipementForm,
+        prix_achat_usd: parseFloat(equipementForm.prix_achat_usd) || 0,
+        garantie_mois: parseInt(equipementForm.garantie_mois) || 0
+      };
+
+      if (editingEquipement) {
+        await apiCall('PUT', `/api/equipements/${editingEquipement.id}`, equipementData);
+      } else {
+        await apiCall('POST', '/api/equipements', equipementData);
+      }
+
+      loadData();
+      setShowEquipementModal(false);
+      setEquipementForm({
+        nom: '',
+        description: '',
+        type_equipement: '',
+        marque: '',
+        modele: '',
+        numero_serie: '',
+        puissance: '',
+        capacite: '',
+        tension: '',
+        annee_fabrication: '',
+        date_installation: '',
+        localisation: '',
+        etat: 'neuf',
+        fournisseur: '',
+        prix_achat_usd: '',
+        garantie_mois: '',
+        notes: ''
+      });
+      setEditingEquipement(null);
+      showNotification(editingEquipement ? 'Équipement modifié avec succès' : 'Équipement créé avec succès');
+    } catch (error) {
+      console.error('Erreur sauvegarde équipement:', error);
+      showNotification('Erreur lors de la sauvegarde de l\'équipement', 'error');
+    }
+  };
+
   // Fonctions CRUD Entrepôts
   const saveCategory = async (e) => {
     e.preventDefault();
