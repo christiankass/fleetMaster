@@ -1936,111 +1936,20 @@ const AppContent = () => {
         </main>
       </div>
 
-      {/* Client Modal */}
-      {showClientModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center mb-6">
-              <div className="flex items-center space-x-3">
-                <div className="h-10 w-10 bg-gradient-to-r from-purple-500 to-pink-500 rounded-lg flex items-center justify-center">
-                  <span className="text-white text-lg">👥</span>
-                </div>
-                <div>
-                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                    {editingClient ? t('clients.form.title.edit') : t('clients.form.title.new')}
-                  </h2>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">
-                    {t('clients.form.subtitle')}
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => {
-                  setShowClientModal(false);
-                  setEditingClient(null);
-                  resetClientForm();
-                }}
-                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 text-2xl"
-              >
-                ×
-              </button>
-            </div>
-
-            <form onSubmit={saveClient} className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                    {t('clients.form.firstName')}
-                  </label>
-                  <input
-                    type="text"
-                    value={clientForm.nom}
-                    onChange={(e) => setClientForm({...clientForm, nom: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                    {t('clients.form.middleName')}
-                  </label>
-                  <input
-                    type="text"
-                    value={clientForm.postnom}
-                    onChange={(e) => setClientForm({...clientForm, postnom: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                    {t('clients.form.lastName')}
-                  </label>
-                  <input
-                    type="text"
-                    value={clientForm.prenom}
-                    onChange={(e) => setClientForm({...clientForm, prenom: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                    {t('clients.form.email')}
-                  </label>
-                  <input
-                    type="email"
-                    value={clientForm.email}
-                    onChange={(e) => setClientForm({...clientForm, email: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                    {t('clients.form.phone')}
-                  </label>
-                  <input
-                    type="tel"
-                    value={clientForm.telephone}
-                    onChange={(e) => setClientForm({...clientForm, telephone: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                  {t('clients.form.address')}
-                </label>
-                <input
-                  type="text"
-                  value={clientForm.adresse}
-                  onChange={(e) => setClientForm({...clientForm, adresse: e.target.value})}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
-                />
-              </div>
+      {/* Client Modal - Refactorisé */}
+      <ClientModal
+        isOpen={showClientModal}
+        onClose={() => {
+          setShowClientModal(false);
+          setEditingClient(null);
+          resetClientForm();
+        }}
+        clientForm={clientForm}
+        setClientForm={setClientForm}
+        editingClient={editingClient}
+        t={t}
+        onSubmit={saveClient}
+      />
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-2">
