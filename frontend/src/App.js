@@ -1289,6 +1289,25 @@ const AppContent = () => {
       currentSubscription.autoRenewal ? t('subscriptions.autoRenewalDisabled') : t('subscriptions.autoRenewalEnabled'));
   };
 
+  const handlePlanChange = (planId) => {
+    setCurrentSubscription(prev => ({
+      ...prev,
+      planId: planId
+    }));
+    showNotification('Plan mis à jour avec succès', 'success');
+  };
+
+  const handleSubscriptionRenewal = () => {
+    const today = new Date();
+    const nextYear = new Date(today.setFullYear(today.getFullYear() + 1));
+    setCurrentSubscription(prev => ({
+      ...prev,
+      endDate: nextYear.toISOString().split('T')[0],
+      status: 'active'
+    }));
+    showNotification('Abonnement renouvelé avec succès', 'success');
+  };
+
   // Générer le rapport au chargement et changement de type
   useEffect(() => {
     if (activeSection === 'reports') {
