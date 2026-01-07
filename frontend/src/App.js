@@ -2143,7 +2143,15 @@ const AppContent = () => {
         onSubmit={saveMission}
       />
 
-
+      {/* Mission Details Modal - Refactorisé */}
+      <MissionDetailsModal
+        isOpen={showMissionDetailsModal}
+        mission={selectedMissionDetails}
+        onClose={() => {
+          setShowMissionDetailsModal(false);
+          setSelectedMissionDetails(null);
+        }}
+      />
 
       {/* Paiement Modal - Refactorisé */}
       <PaiementModal
