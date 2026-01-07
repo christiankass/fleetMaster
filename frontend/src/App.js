@@ -46,7 +46,8 @@ import {
   FactureDetailsModal,
   PaiementDetailsModal,
   DevisDetailsModal,
-  OpportuniteDetailsModal
+  OpportuniteDetailsModal,
+  ParametresModal
 } from './components/modals';
 
 // URL de l'API Backend
