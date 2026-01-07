@@ -1991,6 +1991,26 @@ const AppContent = () => {
         onSubmit={saveFacture}
       />
 
+      {/* Devis Modal - Refactorisé */}
+      <DevisModal
+        isOpen={showDevisModal}
+        onClose={() => {
+          setShowDevisModal(false);
+          setDevisForm({ 
+            client_id: '', 
+            items: [{ service_id: '', quantite: 1, prix_unitaire: '', description: '' }], 
+            devise: 'USD', 
+            notes: '', 
+            validite_jours: 30 
+          });
+        }}
+        devisForm={devisForm}
+        setDevisForm={setDevisForm}
+        clients={clients}
+        services={services}
+        t={t}
+        onSubmit={saveDevis}
+      />
 
       {/* Proforma Modal */}
       {showProformaModal && (
