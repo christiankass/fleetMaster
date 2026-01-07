@@ -2187,27 +2187,87 @@ const AppContent = () => {
     </div>
   );
 
+  const renderMissionsContent = () => (
+    <MissionsSection
+      missions={missions}
+      users={users}
+      closeAllModals={closeAllModals}
+      setShowMissionModal={setShowMissionModal}
+      setSelectedMissionDetails={setSelectedMissionDetails}
+      setShowMissionDetailsModal={setShowMissionDetailsModal}
+      setPrintMission={setPrintMission}
+      setShowPrintMissionModal={setShowPrintMissionModal}
+      apiCall={apiCall}
+      setMissions={setMissions}
+      showNotification={showNotification}
+    />
+  );
 
-  const renderPaymentsContent = () => {
-    // Filtrage des paiements
-    const filteredPaiements = Array.isArray(paiements) ? paiements.filter(paiement => {
-      if (!searchPaiements) return true;
-      const search = searchPaiements.toLowerCase();
-      return (paiement.facture_numero && paiement.facture_numero.toLowerCase().includes(search)) || 
-             (paiement.client_nom && paiement.client_nom.toLowerCase().includes(search)) ||
-             (paiement.methode_paiement && paiement.methode_paiement.toLowerCase().includes(search));
-    }) : [];
+  const renderPaymentsContent = () => (
+    <PaymentsSection
+      paiements={paiements}
+      searchPaiements={searchPaiements}
+      setSearchPaiements={setSearchPaiements}
+      t={t}
+      closeAllModals={closeAllModals}
+      setShowPaiementModal={setShowPaiementModal}
+      setSelectedPaiementDetails={setSelectedPaiementDetails}
+      setShowPaiementDetailsModal={setShowPaiementDetailsModal}
+      apiCall={apiCall}
+      setPaiements={setPaiements}
+      showNotification={showNotification}
+    />
+  );
 
-    return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <h3 className="text-lg font-medium text-gray-900 dark:text-white">{t('payments.title2')}</h3>
-        <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-          {/* Barre de recherche */}
-          <div className="relative">
-            <input
-              type="text"
-              placeholder="Rechercher un paiement..."
+  const renderSalesContent = () => (
+    <SalesSection
+      opportunites={opportunites}
+      clients={clients}
+      t={t}
+      closeAllModals={closeAllModals}
+      setShowOpportuniteModal={setShowOpportuniteModal}
+      setSelectedOpportuniteDetails={setSelectedOpportuniteDetails}
+      setShowOpportuniteDetailsModal={setShowOpportuniteDetailsModal}
+      apiCall={apiCall}
+      setOpportunites={setOpportunites}
+      showNotification={showNotification}
+    />
+  );
+
+  const renderToolsContent = () => (
+    <ToolsSection
+      outils={outils}
+      equipements={equipements}
+      selectedOutilTab={selectedOutilTab}
+      setSelectedOutilTab={setSelectedOutilTab}
+      t={t}
+      closeAllModals={closeAllModals}
+      setShowOutilModal={setShowOutilModal}
+      setShowEquipementModal={setShowEquipementModal}
+      setEditingOutil={setEditingOutil}
+      setOutilForm={setOutilForm}
+      setEditingEquipement={setEditingEquipement}
+      setEquipementForm={setEquipementForm}
+      setPrintOutil={setPrintOutil}
+      setShowPrintOutilModal={setShowPrintOutilModal}
+      setPrintEquipement={setPrintEquipement}
+      setShowPrintEquipementModal={setShowPrintEquipementModal}
+      apiCall={apiCall}
+      setOutils={setOutils}
+      setEquipements={setEquipements}
+      showNotification={showNotification}
+    />
+  );
+
+  const renderReportsContent = () => (
+    <ReportsSection
+      stats={stats}
+      factures={factures}
+      paiements={paiements}
+      clients={clients}
+      t={t}
+    />
+  );
               value={searchPaiements}
               onChange={(e) => setSearchPaiements(e.target.value)}
               className="w-full sm:w-64 px-4 py-2 pl-10 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent"
