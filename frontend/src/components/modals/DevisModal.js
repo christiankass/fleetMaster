@@ -11,34 +11,37 @@ const DevisModal = ({
   t,
   onSubmit
 }) => {
-  const addLigne = () => {
+  // Support both 'items' (App.js structure) and 'lignes' (legacy structure)
+  const items = devisForm.items || devisForm.lignes || [];
+
+  const addItem = () => {
     setDevisForm({
       ...devisForm,
-      lignes: [...devisForm.lignes, { service_id: '', description: '', quantite: 1, prix_unitaire: 0 }]
+      items: [...items, { service_id: '', description: '', quantite: 1, prix_unitaire: 0 }]
     });
   };
 
-  const removeLigne = (index) => {
-    const newLignes = devisForm.lignes.filter((_, i) => i !== index);
-    setDevisForm({ ...devisForm, lignes: newLignes });
+  const removeItem = (index) => {
+    const newItems = items.filter((_, i) => i !== index);
+    setDevisForm({ ...devisForm, items: newItems });
   };
 
-  const updateLigne = (index, field, value) => {
-    const newLignes = [...devisForm.lignes];
-    newLignes[index] = { ...newLignes[index], [field]: value };
+  const updateItem = (index, field, value) => {
+    const newItems = [...items];
+    newItems[index] = { ...newItems[index], [field]: value };
     
     if (field === 'service_id' && value) {
       const service = services.find(s => s.id === value);
       if (service) {
-        newLignes[index].description = service.nom;
-        newLignes[index].prix_unitaire = service.prix_usd || 0;
+        newItems[index].description = service.nom;
+        newItems[index].prix_unitaire = service.prix_usd || 0;
       }
     }
-    setDevisForm({ ...devisForm, lignes: newLignes });
+    setDevisForm({ ...devisForm, items: newItems });
   };
 
   const calculateTotal = () => {
-    return devisForm.lignes.reduce((total, ligne) => total + (ligne.quantite * ligne.prix_unitaire), 0);
+    return items.reduce((total, item) => total + ((item.quantite || 0) * (parseFloat(item.prix_unitaire) || 0)), 0);
   };
 
   return (
