@@ -2012,8 +2012,26 @@ const AppContent = () => {
         onSubmit={saveDevis}
       />
 
-
-
+      {/* Proforma Modal - Refactorisé */}
+      <ProformaModal
+        isOpen={showProformaModal}
+        onClose={() => {
+          setShowProformaModal(false);
+          setProformaForm({ 
+            client_id: '', 
+            items: [{ service_id: '', quantite: 1, prix_unitaire: '', description: '' }], 
+            devise: 'USD', 
+            notes: '', 
+            validite_jours: 30 
+          });
+        }}
+        proformaForm={proformaForm}
+        setProformaForm={setProformaForm}
+        clients={clients}
+        services={services}
+        t={t}
+        onSubmit={saveProforma}
+      />
 
       {/* Mission Modal */}
       {showMissionModal && (
