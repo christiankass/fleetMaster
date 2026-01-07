@@ -2033,21 +2033,7 @@ const AppContent = () => {
     </div>
   );};
 
-
-  const renderMissionsContent = () => (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h3 className="text-lg font-medium text-gray-900 dark:text-white">Gestion des Missions</h3>
-        <button 
-          onClick={() => {
-            closeAllModals();
-            setShowMissionModal(true);
-          }}
-          className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
-        >
-          <span>🎯</span> + Nouvelle mission
-        </button>
-      </div>
+ 
 
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
         <div className="p-6">
