@@ -6,40 +6,44 @@ const FactureModal = ({
   onClose,
   factureForm,
   setFactureForm,
+  editingFacture,
   clients,
   services,
   t,
   onSubmit
 }) => {
-  const addLigne = () => {
+  // Support both 'items' (App.js structure) and 'lignes' (legacy structure)
+  const items = factureForm.items || factureForm.lignes || [];
+
+  const addItem = () => {
     setFactureForm({
       ...factureForm,
-      lignes: [...factureForm.lignes, { service_id: '', description: '', quantite: 1, prix_unitaire: 0 }]
+      items: [...items, { service_id: '', description: '', quantite: 1, prix_unitaire: 0 }]
     });
   };
 
-  const removeLigne = (index) => {
-    const newLignes = factureForm.lignes.filter((_, i) => i !== index);
-    setFactureForm({ ...factureForm, lignes: newLignes });
+  const removeItem = (index) => {
+    const newItems = items.filter((_, i) => i !== index);
+    setFactureForm({ ...factureForm, items: newItems });
   };
 
-  const updateLigne = (index, field, value) => {
-    const newLignes = [...factureForm.lignes];
-    newLignes[index] = { ...newLignes[index], [field]: value };
+  const updateItem = (index, field, value) => {
+    const newItems = [...items];
+    newItems[index] = { ...newItems[index], [field]: value };
     
     if (field === 'service_id' && value) {
       const service = services.find(s => s.id === value);
       if (service) {
-        newLignes[index].description = service.nom;
-        newLignes[index].prix_unitaire = service.prix_usd || 0;
+        newItems[index].description = service.nom;
+        newItems[index].prix_unitaire = service.prix_usd || 0;
       }
     }
-    setFactureForm({ ...factureForm, lignes: newLignes });
+    setFactureForm({ ...factureForm, items: newItems });
   };
 
   const calculateTotal = () => {
-    return factureForm.lignes.reduce((total, ligne) => {
-      return total + (ligne.quantite * ligne.prix_unitaire);
+    return items.reduce((total, item) => {
+      return total + ((item.quantite || 0) * (parseFloat(item.prix_unitaire) || 0));
     }, 0);
   };
 
