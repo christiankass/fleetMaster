@@ -2388,6 +2388,18 @@ const AppContent = () => {
         }}
       />
 
+      {/* Opportunite Details Modal - Refactorisé */}
+      <OpportuniteDetailsModal
+        isOpen={showOpportuniteDetailsModal}
+        opportunite={selectedOpportuniteDetails}
+        onClose={() => setShowOpportuniteDetailsModal(false)}
+        onEdit={(opp) => {
+          setOpportuniteForm(opp);
+          setEditingOpportunite(opp);
+          setShowOpportuniteDetailsModal(false);
+          setShowOpportuniteModal(true);
+        }}
+      />
 
       {/* Modal Paramètres */}
       {showParametresModal && (
