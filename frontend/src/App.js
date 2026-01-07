@@ -5515,39 +5515,40 @@ const AppContent = () => {
       {/* Spacing pour éviter que le contenu soit caché par la navigation bottom */}
       <div className="lg:hidden h-16"></div>
 
-      {/* Modal Équipement */}
-      {showEquipementModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                {editingEquipement ? '✏️ Modifier l\'équipement' : '📦 Nouvel équipement'}
-              </h2>
-              <button
-                onClick={() => {
-                  setShowEquipementModal(false);
-                  setEditingEquipement(null);
-                  setEquipementForm({
-                    nom: '',
-                    description: '',
-                    type_equipement: '',
-                    marque: '',
-                    modele: '',
-                    numero_serie: '',
-                    puissance: '',
-                    capacite: '',
-                    tension: '',
-                    annee_fabrication: '',
-                    date_installation: '',
-                    localisation: '',
-                    etat: 'neuf',
-                    fournisseur: '',
-                    prix_achat_usd: '',
-                    garantie_mois: '',
-                    notes: ''
-                  });
-                }}
-                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 text-2xl"
+      {/* Modal Équipement - Refactorisé */}
+      <EquipementModal
+        isOpen={showEquipementModal}
+        onClose={() => {
+          setShowEquipementModal(false);
+          setEditingEquipement(null);
+          setEquipementForm({
+            nom: '',
+            description: '',
+            type_equipement: '',
+            marque: '',
+            modele: '',
+            numero_serie: '',
+            puissance: '',
+            capacite: '',
+            tension: '',
+            annee_fabrication: '',
+            date_installation: '',
+            localisation: '',
+            etat: 'neuf',
+            fournisseur: '',
+            prix_achat_usd: '',
+            garantie_mois: '',
+            notes: ''
+          });
+        }}
+        equipementForm={equipementForm}
+        setEquipementForm={setEquipementForm}
+        editingEquipement={editingEquipement}
+        onSubmit={saveEquipement}
+      />
+
+      {/* Print Modal */}
+      {showPrintModal && printFacture && (
               >
                 ×
               </button>
