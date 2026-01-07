@@ -2340,7 +2340,17 @@ const AppContent = () => {
         </div>
       )}
       
-      
+      {/* Client Details Modal - Refactorisé */}
+      <ClientDetailsModal
+        isOpen={showClientDetailsModal}
+        client={selectedClientDetails}
+        onClose={() => setShowClientDetailsModal(false)}
+        onPrint={(client) => {
+          setPrintClient(client);
+          setShowPrintClientModal(true);
+        }}
+      />
+
       {/* Modal détails de la facture */}
       {showFactureDetailsModal && selectedFactureDetails && (
         <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
