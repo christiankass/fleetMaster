@@ -20,7 +20,7 @@ function ensureBuild() {
         stdio: 'inherit',
         env: { 
           ...process.env, 
-          REACT_APP_BACKEND_URL: 'https://schema-bridge-1.preview.emergentagent.com'
+          REACT_APP_BACKEND_URL: 'https://code-modularize-6.preview.emergentagent.com'
         }
       });
       console.log('✅ Build reconstruit par le watchdog');
