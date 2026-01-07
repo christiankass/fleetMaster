@@ -2351,6 +2351,16 @@ const AppContent = () => {
         }}
       />
 
+      {/* Facture Details Modal - Refactorisé */}
+      <FactureDetailsModal
+        isOpen={showFactureDetailsModal}
+        facture={selectedFactureDetails}
+        onClose={() => setShowFactureDetailsModal(false)}
+        onPrint={(facture) => {
+          setFactureToPrint(facture);
+          setShowPrintModal(true);
+        }}
+      />
 
       {/* Modal détails du paiement */}
       {showPaiementDetailsModal && selectedPaiementDetails && (
