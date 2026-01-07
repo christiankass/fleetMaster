@@ -1646,7 +1646,7 @@ const AppContent = () => {
       setShowFactureModal={setShowFactureModal}
       setShowDevisModal={setShowDevisModal}
       setShowProformaModal={setShowProformaModal}
-      setPrintInvoice={setPrintInvoice}
+      setPrintInvoice={setPrintFacture}
       setShowPrintModal={setShowPrintModal}
       setSelectedFactureDetails={setSelectedFactureDetails}
       setShowFactureDetailsModal={setShowFactureDetailsModal}
