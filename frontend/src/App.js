@@ -2362,6 +2362,12 @@ const AppContent = () => {
         }}
       />
 
+      {/* Paiement Details Modal - Refactorisé */}
+      <PaiementDetailsModal
+        isOpen={showPaiementDetailsModal}
+        paiement={selectedPaiementDetails}
+        onClose={() => setShowPaiementDetailsModal(false)}
+      />
 
       {/* Modal détails du devis */}
       {showDevisDetailsModal && selectedDevisDetails && (
