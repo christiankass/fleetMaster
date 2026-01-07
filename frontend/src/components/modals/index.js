@@ -17,3 +17,5 @@ export { default as FactureDetailsModal } from './FactureDetailsModal';
 export { default as PaiementDetailsModal } from './PaiementDetailsModal';
 export { default as DevisDetailsModal } from './DevisDetailsModal';
 export { default as OpportuniteDetailsModal } from './OpportuniteDetailsModal';
+// Modal Paramètres
+export { default as ParametresModal } from './ParametresModal';
