@@ -1749,25 +1749,21 @@ const AppContent = () => {
     </div>
   );
 
-  const renderSubscriptionsContent = () => {
-    const currentPlan = subscriptionPlans.find(p => p.id === currentSubscription.planId);
-    const vehicleCount = clients.reduce((total, client) => total + (client.vehicules?.length || 0), 0);
-    const daysUntilExpiry = Math.ceil((new Date(currentSubscription.endDate) - new Date()) / (1000 * 60 * 60 * 24));
-
-    const tabs = [
-      { id: 'overview', name: t('subscriptions.tabs.overview'), icon: '📊' },
-      { id: 'plans', name: t('subscriptions.tabs.plans'), icon: '📋' },
-      { id: 'history', name: t('subscriptions.tabs.history'), icon: '📄' }
-    ];
-
-    if (user?.role === 'admin') {
-      tabs.push({ id: 'management', name: t('subscriptions.tabs.management'), icon: '⚙️' });
-    }
-
-    return (
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+  const renderSubscriptionsContent = () => (
+    <SubscriptionsSection
+      clients={clients}
+      user={user}
+      t={t}
+      subscriptionPlans={subscriptionPlans}
+      currentSubscription={currentSubscription}
+      selectedSubscriptionTab={selectedSubscriptionTab}
+      setSelectedSubscriptionTab={setSelectedSubscriptionTab}
+      toggleAutoRenewal={toggleAutoRenewal}
+      handlePlanChange={handlePlanChange}
+      handleSubscriptionRenewal={handleSubscriptionRenewal}
+      showNotification={showNotification}
+    />
+  );
           <div>
             <h3 className="text-2xl font-bold text-gray-900 dark:text-white">
               {t('subscriptions.title')}
