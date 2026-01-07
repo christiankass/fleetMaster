@@ -2400,27 +2400,7 @@ const AppContent = () => {
  
 
  
-        <div className="flex space-x-3">
-          <button 
-            onClick={() => {
-              closeAllModals();
-              setShowOutilModal(true);
-            }}
-            className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
-          >
-            <span>🔧</span> Nouvel Outil
-          </button>
-          <button 
-            onClick={() => {
-              closeAllModals();
-              setShowEquipementModal(true);
-            }}
-            className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
-          >
-            <span>📦</span> Nouvel Équipement
-          </button>
-        </div>
-      </div>
+ 
 
       {/* Onglets Outils / Équipements */}
       <div className="flex space-x-4 border-b border-gray-200 dark:border-gray-700">
