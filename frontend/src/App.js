@@ -3661,33 +3661,28 @@ const AppContent = () => {
       )}
 
 
-      {/* Paiement Modal */}
-      {showPaiementModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-2xl w-full mx-4">
-            <div className="flex justify-between items-center mb-6">
-              <div className="flex items-center space-x-3">
-                <div className="h-10 w-10 bg-gradient-to-r from-green-500 to-blue-500 rounded-lg flex items-center justify-center">
-                  <span className="text-white text-lg">💳</span>
-                </div>
-                <div>
-                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                    Nouveau Paiement
-                  </h2>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">
-                    Enregistrer un paiement pour une facture
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => {
-                  setShowPaiementModal(false);
-                  setPaiementForm({
-                    facture_id: '',
-                    montant: '',
-                    devise: 'USD', 
-                    methode_paiement: 'especes',
-                    reference_transaction: '',
+      {/* Paiement Modal - Refactorisé */}
+      <PaiementModal
+        isOpen={showPaiementModal}
+        onClose={() => {
+          setShowPaiementModal(false);
+          setPaiementForm({
+            facture_id: '',
+            montant: '',
+            devise: 'USD', 
+            methode_paiement: 'especes',
+            reference_transaction: '',
+            notes: ''
+          });
+        }}
+        paiementForm={paiementForm}
+        setPaiementForm={setPaiementForm}
+        factures={factures}
+        t={t}
+        onSubmit={savePaiement}
+      />
+
+      {/* Notifications discrètes - non-bloquantes */}
                     notes: ''
                   });
                 }}
