@@ -10,3 +10,10 @@ export { default as FactureModal } from './FactureModal';
 export { default as DevisModal } from './DevisModal';
 export { default as ProformaModal } from './ProformaModal';
 export { default as DetailsModal } from './DetailsModal';
+// Modaux de détails
+export { default as MissionDetailsModal } from './MissionDetailsModal';
+export { default as ClientDetailsModal } from './ClientDetailsModal';
+export { default as FactureDetailsModal } from './FactureDetailsModal';
+export { default as PaiementDetailsModal } from './PaiementDetailsModal';
+export { default as DevisDetailsModal } from './DevisDetailsModal';
+export { default as OpportuniteDetailsModal } from './OpportuniteDetailsModal';
