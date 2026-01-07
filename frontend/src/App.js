@@ -1586,28 +1586,40 @@ const AppContent = () => {
     />
   );
 
-  const renderClientsContent = () => {
-    // Filtrage des clients
-    const filteredClients = Array.isArray(clients) ? clients.filter(client => {
-      if (!searchClients) return true;
-      const search = searchClients.toLowerCase();
-      const fullName = `${client.prenom || ''} ${client.nom || ''} ${client.postnom || ''}`.toLowerCase();
-      return fullName.includes(search) || 
-             (client.email && client.email.toLowerCase().includes(search)) ||
-             (client.telephone && client.telephone.includes(search));
-    }) : [];
+  const renderClientsContent = () => (
+    <ClientsSection
+      clients={clients}
+      searchClients={searchClients}
+      setSearchClients={setSearchClients}
+      t={t}
+      closeAllModals={closeAllModals}
+      resetClientForm={resetClientForm}
+      setShowClientModal={setShowClientModal}
+      setPrintClient={setPrintClient}
+      setShowPrintClientModal={setShowPrintClientModal}
+      apiCall={apiCall}
+      setClients={setClients}
+      showNotification={showNotification}
+    />
+  );
 
-    return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <h3 className="text-lg font-medium text-gray-900 dark:text-white">Gestion des clients</h3>
-        <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-          {/* Barre de recherche */}
-          <div className="relative">
-            <input
-              type="text"
-              placeholder="Rechercher un client..."
-              value={searchClients}
+  const renderServicesContent = () => (
+    <ServicesSection
+      services={services}
+      searchServices={searchServices}
+      setSearchServices={setSearchServices}
+      t={t}
+      closeAllModals={closeAllModals}
+      setShowServiceModal={setShowServiceModal}
+      setShowCategoriesListModal={setShowCategoriesListModal}
+      setCategories={setCategories}
+      setEditingService={setEditingService}
+      setServiceForm={setServiceForm}
+      apiCall={apiCall}
+      setServices={setServices}
+      showNotification={showNotification}
+    />
+  );
               onChange={(e) => setSearchClients(e.target.value)}
               className="w-full sm:w-64 px-4 py-2 pl-10 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent"
             />
