@@ -30,6 +30,13 @@ import {
   ReportsSection,
   SubscriptionsSection
 } from './components/sections';
+import {
+  ServiceModal,
+  OutilModal,
+  EquipementModal,
+  PaiementModal,
+  CategoriesListModal
+} from './components/modals';
 
 // URL de l'API Backend
 const API_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
