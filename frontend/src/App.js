@@ -2036,19 +2036,7 @@ const AppContent = () => {
  
 
  
-              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                {Array.isArray(missions) && missions.map((mission) => (
-                  <tr key={mission.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-medium text-gray-900 dark:text-white">
-                        {mission.titre}
-                      </div>
-                      {mission.client_nom && (
-                        <div className="text-xs text-gray-500 dark:text-gray-400">
-                          Client: {mission.client_nom}
-                        </div>
-                      )}
-                    </td>
+ 
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900 dark:text-white">
                         {mission.pays}
