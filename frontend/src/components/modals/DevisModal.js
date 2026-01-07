@@ -102,29 +102,29 @@ const DevisModal = ({
         <div className="space-y-4">
           <div className="flex justify-between items-center">
             <h3 className="text-lg font-medium text-gray-900 dark:text-white">Lignes du devis</h3>
-            <button type="button" onClick={addLigne} className="px-3 py-1 bg-blue-500 text-white rounded-lg hover:bg-blue-600 text-sm">+ Ajouter</button>
+            <button type="button" onClick={addItem} className="px-3 py-1 bg-blue-500 text-white rounded-lg hover:bg-blue-600 text-sm">+ Ajouter</button>
           </div>
 
-          {devisForm.lignes.map((ligne, index) => (
+          {items.map((item, index) => (
             <div key={index} className="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg space-y-3">
               <div className="flex justify-between items-center">
                 <span className="font-medium text-gray-900 dark:text-white">Ligne {index + 1}</span>
-                {devisForm.lignes.length > 1 && (
-                  <button type="button" onClick={() => removeLigne(index)} className="text-red-500 hover:text-red-700">🗑️</button>
+                {items.length > 1 && (
+                  <button type="button" onClick={() => removeItem(index)} className="text-red-500 hover:text-red-700">🗑️</button>
                 )}
               </div>
               <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                 <select
-                  value={ligne.service_id}
-                  onChange={(e) => updateLigne(index, 'service_id', e.target.value)}
+                  value={item.service_id}
+                  onChange={(e) => updateItem(index, 'service_id', e.target.value)}
                   className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-600 dark:text-white"
                 >
                   <option value="">Service</option>
                   {services.map(s => <option key={s.id} value={s.id}>{s.nom} (${s.prix_usd})</option>)}
                 </select>
-                <input type="text" placeholder="Description" value={ligne.description} onChange={(e) => updateLigne(index, 'description', e.target.value)} className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-600 dark:text-white" />
-                <input type="number" placeholder="Qté" value={ligne.quantite} onChange={(e) => updateLigne(index, 'quantite', parseInt(e.target.value) || 1)} className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-600 dark:text-white" min="1" />
-                <input type="number" placeholder="Prix" value={ligne.prix_unitaire} onChange={(e) => updateLigne(index, 'prix_unitaire', parseFloat(e.target.value) || 0)} className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-600 dark:text-white" step="0.01" />
+                <input type="text" placeholder="Description" value={item.description} onChange={(e) => updateItem(index, 'description', e.target.value)} className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-600 dark:text-white" />
+                <input type="number" placeholder="Qté" value={item.quantite} onChange={(e) => updateItem(index, 'quantite', parseInt(e.target.value) || 1)} className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-600 dark:text-white" min="1" />
+                <input type="number" placeholder="Prix" value={item.prix_unitaire} onChange={(e) => updateItem(index, 'prix_unitaire', parseFloat(e.target.value) || 0)} className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-600 dark:text-white" step="0.01" />
               </div>
             </div>
           ))}
