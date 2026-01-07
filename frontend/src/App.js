@@ -661,6 +661,76 @@ const AppContent = () => {
     }
   };
 
+  // Fonctions CRUD Proformas
+  const saveProforma = async (e) => {
+    e.preventDefault();
+    try {
+      const proformaData = {
+        ...proformaForm,
+        items: proformaForm.items.filter(item => item.service_id && item.quantite > 0),
+        validite_jours: parseInt(proformaForm.validite_jours)
+      };
+
+      await apiCall('POST', '/api/proformas', proformaData);
+
+      loadData();
+      setShowProformaModal(false);
+      setProformaForm({ 
+        client_id: '', 
+        items: [{ service_id: '', quantite: 1, prix_unitaire: '', description: '' }], 
+        devise: 'USD', 
+        notes: '', 
+        validite_jours: 30 
+      });
+      showNotification('Proforma créé avec succès');
+    } catch (error) {
+      console.error('Erreur sauvegarde proforma:', error);
+      showNotification('Erreur lors de la sauvegarde du proforma', 'error');
+    }
+  };
+
+  // Fonctions CRUD Missions
+  const saveMission = async (e) => {
+    e.preventDefault();
+    try {
+      const missionData = {
+        ...missionForm,
+        nombre_jours: parseInt(missionForm.nombre_jours) || 1
+      };
+
+      if (editingMission) {
+        await apiCall('PUT', `/api/missions/${editingMission.id}`, missionData);
+      } else {
+        await apiCall('POST', '/api/missions', missionData);
+      }
+
+      loadData();
+      setShowMissionModal(false);
+      setMissionForm({
+        titre: '',
+        province: '',
+        pays: '',
+        nombre_jours: 1,
+        installation: '',
+        equipement: '',
+        vehicule: '',
+        moto: '',
+        rapport_installation: '',
+        rapport_mission: '',
+        outil_installation: '',
+        autres: '',
+        client_id: '',
+        technicien_id: '',
+        statut: 'planifiee'
+      });
+      setEditingMission(null);
+      showNotification(editingMission ? 'Mission modifiée avec succès' : 'Mission créée avec succès');
+    } catch (error) {
+      console.error('Erreur sauvegarde mission:', error);
+      showNotification('Erreur lors de la sauvegarde de la mission', 'error');
+    }
+  };
+
   // Fonctions CRUD Opportunités
   const saveOpportunite = async (e) => {
     e.preventDefault();
