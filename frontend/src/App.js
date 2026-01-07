@@ -2103,8 +2103,39 @@ const AppContent = () => {
         onSubmit={saveProforma}
       />
 
-
-
+      {/* Mission Modal - Refactorisé */}
+      <MissionModal
+        isOpen={showMissionModal}
+        onClose={() => {
+          setShowMissionModal(false);
+          setEditingMission(null);
+          setMissionForm({
+            titre: '',
+            province: '',
+            pays: '',
+            nombre_jours: 1,
+            installation: '',
+            equipement: '',
+            vehicule: '',
+            moto: '',
+            rapport_installation: '',
+            rapport_mission: '',
+            outil_installation: '',
+            autres: '',
+            client_id: '',
+            technicien_id: '',
+            statut: 'planifiee'
+          });
+        }}
+        missionForm={missionForm}
+        setMissionForm={setMissionForm}
+        editingMission={editingMission}
+        clients={clients}
+        users={users}
+        outils={mesOutils}
+        t={t}
+        onSubmit={saveMission}
+      />
 
       {/* Mission Details Modal */}
       {showMissionDetailsModal && selectedMissionDetails && (
