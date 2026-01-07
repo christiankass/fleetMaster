@@ -2369,6 +2369,24 @@ const AppContent = () => {
         onClose={() => setShowPaiementDetailsModal(false)}
       />
 
+      {/* Devis Details Modal - Refactorisé */}
+      <DevisDetailsModal
+        isOpen={showDevisDetailsModal}
+        devis={selectedDevisDetails}
+        onClose={() => setShowDevisDetailsModal(false)}
+        onConvertToProforma={(devis) => {
+          // Logique pour convertir le devis en proforma
+          setProformaForm({
+            client_id: devis.client_id,
+            items: devis.items || devis.lignes || [],
+            devise: devis.devise || 'USD',
+            notes: devis.notes || '',
+            validite_jours: 30
+          });
+          setShowDevisDetailsModal(false);
+          setShowProformaModal(true);
+        }}
+      />
 
       {/* Modal détails de l'opportunité */}
       {showOpportuniteDetailsModal && selectedOpportuniteDetails && (
