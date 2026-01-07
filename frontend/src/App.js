@@ -2402,6 +2402,16 @@ const AppContent = () => {
         }}
       />
 
+      {/* Paramètres Modal - Refactorisé */}
+      <ParametresModal
+        isOpen={showParametresModal}
+        onClose={() => setShowParametresModal(false)}
+        theme={theme}
+        toggleTheme={toggleTheme}
+        language={language}
+        changeLanguage={changeLanguage}
+        user={user}
+      />
 
       {/* Navigation mobile bottom - FIXE EN BAS */}
       <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-800 border-t-2 border-blue-200 dark:border-blue-700 z-50 shadow-lg mobile-nav-phone-only">
