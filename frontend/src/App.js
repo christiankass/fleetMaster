@@ -1565,19 +1565,26 @@ const AppContent = () => {
 
   // Fonctions de rendu des sections
   const renderDashboardContent = () => (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
-        {/* Stats cards */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4 lg:p-6">
-          <div className="flex items-center">
-            <div className="flex-shrink-0">
-              <div className="w-10 h-10 lg:w-12 lg:h-12 bg-blue-500 rounded-md flex items-center justify-center">
-                <span className="text-white text-lg lg:text-xl font-bold">👥</span>
-              </div>
-            </div>
-            <div className="ml-3 lg:ml-5 w-0 flex-1">
-              <dl>
-                <dt className="text-xs lg:text-sm font-medium text-gray-500 dark:text-gray-400 truncate">
+    <Dashboard
+      stats={stats}
+      clients={clients}
+      services={services}
+      factures={factures}
+      missions={missions}
+      mesOutils={mesOutils}
+      missionStats={missionStats}
+      tauxChange={tauxChange}
+      user={user}
+      t={t}
+      setActiveSection={setActiveSection}
+      setSelectedFactureTab={setSelectedFactureTab}
+      setShowFactureModal={setShowFactureModal}
+      setShowDevisModal={setShowDevisModal}
+      setShowOutilModal={setShowOutilModal}
+      setSelectedMissionDetails={setSelectedMissionDetails}
+      setShowMissionDetailsModal={setShowMissionDetailsModal}
+    />
+  );
                   {t('dashboard.stats.totalClients')}
                 </dt>
                 <dd className="text-lg lg:text-xl font-bold text-gray-900 dark:text-white">
