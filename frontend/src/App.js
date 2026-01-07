@@ -1968,6 +1968,28 @@ const AppContent = () => {
         onSubmit={saveService}
       />
 
+      {/* Facture Modal - Refactorisé */}
+      <FactureModal
+        isOpen={showFactureModal}
+        onClose={() => {
+          setShowFactureModal(false);
+          setEditingFacture(null);
+          setFactureForm({ 
+            client_id: '', 
+            items: [{ service_id: '', quantite: 1, prix_unitaire: '', description: '' }], 
+            devise: 'USD', 
+            notes: '', 
+            numero: '' 
+          });
+        }}
+        factureForm={factureForm}
+        setFactureForm={setFactureForm}
+        editingFacture={editingFacture}
+        clients={clients}
+        services={services}
+        t={t}
+        onSubmit={saveFacture}
+      />
 
       {/* Devis Modal */}
       {showDevisModal && (
