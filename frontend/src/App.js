@@ -2399,14 +2399,7 @@ const AppContent = () => {
 
  
 
-  const renderToolsContent = () => (
-    <div className="space-y-6">
-      {/* En-tête avec titre et boutons */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-gray-900 dark:text-white">{t('tools.title')}</h2>
-          <p className="text-gray-500 dark:text-gray-400 text-sm">Gestion des outils et équipements</p>
-        </div>
+ 
         <div className="flex space-x-3">
           <button 
             onClick={() => {
