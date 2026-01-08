@@ -15,6 +15,9 @@ import axios from 'axios';
 // Services et Hooks
 import { api } from './services';
 
+// Constantes
+import { MARQUES_AUTOMOBILES, MODELES_POPULAIRES, FORMULES_SERVICE, getNavigationItems } from './constants';
+
 // Composants refactorisés
 import { Sidebar, Header } from './components/layout';
 import { 
