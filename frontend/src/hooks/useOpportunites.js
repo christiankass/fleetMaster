@@ -10,7 +10,7 @@ export const useOpportunites = ({
   editingOpportunite,
   setEditingOpportunite,
   setShowOpportuniteModal,
-  loadData,
+  onSuccess,
   showNotification
 }) => {
 
@@ -29,7 +29,7 @@ export const useOpportunites = ({
         await api.post('/api/opportunites', opportuniteData);
       }
 
-      loadData();
+      onSuccess && onSuccess();
       setShowOpportuniteModal(false);
       setOpportuniteForm({
         titre: '',
@@ -46,7 +46,7 @@ export const useOpportunites = ({
       console.error('Erreur sauvegarde opportunité:', error);
       showNotification('Erreur lors de la sauvegarde', 'error');
     }
-  }, [opportuniteForm, editingOpportunite, setShowOpportuniteModal, setOpportuniteForm, setEditingOpportunite, loadData, showNotification]);
+  }, [opportuniteForm, editingOpportunite, setShowOpportuniteModal, setOpportuniteForm, setEditingOpportunite, onSuccess, showNotification]);
 
   return { saveOpportunite };
 };

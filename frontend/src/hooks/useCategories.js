@@ -8,7 +8,7 @@ export const useCategories = ({
   categoryForm,
   setCategoryForm,
   setShowCategoryModal,
-  loadData,
+  onSuccess,
   showNotification
 }) => {
 
@@ -16,7 +16,7 @@ export const useCategories = ({
     e.preventDefault();
     try {
       await api.post('/api/categories', categoryForm);
-      loadData();
+      onSuccess && onSuccess();
       setShowCategoryModal(false);
       setCategoryForm({ nom: '', description: '' });
       showNotification('Catégorie créée avec succès');
@@ -24,18 +24,18 @@ export const useCategories = ({
       console.error('Erreur sauvegarde catégorie:', error);
       showNotification('Erreur lors de la sauvegarde', 'error');
     }
-  }, [categoryForm, setShowCategoryModal, setCategoryForm, loadData, showNotification]);
+  }, [categoryForm, setShowCategoryModal, setCategoryForm, onSuccess, showNotification]);
 
   const deleteCategory = useCallback(async (categoryId) => {
     try {
       await api.delete(`/api/categories/${categoryId}`);
-      loadData();
+      onSuccess && onSuccess();
       showNotification('Catégorie supprimée');
     } catch (error) {
       console.error('Erreur suppression catégorie:', error);
       showNotification('Erreur lors de la suppression', 'error');
     }
-  }, [loadData, showNotification]);
+  }, [onSuccess, showNotification]);
 
   return { saveCategory, deleteCategory };
 };

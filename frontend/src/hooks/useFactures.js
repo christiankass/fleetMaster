@@ -10,7 +10,7 @@ export const useFactures = ({
   editingFacture,
   setEditingFacture,
   setShowFactureModal,
-  loadData,
+  onSuccess,
   showNotification
 }) => {
 
@@ -28,7 +28,7 @@ export const useFactures = ({
         await api.post('/api/factures', factureData);
       }
 
-      loadData();
+      onSuccess && onSuccess();
       setShowFactureModal(false);
       setFactureForm({ 
         client_id: '', 
@@ -43,7 +43,7 @@ export const useFactures = ({
       console.error('Erreur sauvegarde facture:', error);
       showNotification('Erreur lors de la sauvegarde', 'error');
     }
-  }, [factureForm, editingFacture, setShowFactureModal, setFactureForm, setEditingFacture, loadData, showNotification]);
+  }, [factureForm, editingFacture, setShowFactureModal, setFactureForm, setEditingFacture, onSuccess, showNotification]);
 
   return { saveFacture };
 };
@@ -52,7 +52,7 @@ export const useDevis = ({
   devisForm,
   setDevisForm,
   setShowDevisModal,
-  loadData,
+  onSuccess,
   showNotification
 }) => {
 
@@ -67,7 +67,7 @@ export const useDevis = ({
 
       await api.post('/api/devis', devisData);
 
-      loadData();
+      onSuccess && onSuccess();
       setShowDevisModal(false);
       setDevisForm({ 
         client_id: '', 
@@ -81,7 +81,7 @@ export const useDevis = ({
       console.error('Erreur sauvegarde devis:', error);
       showNotification('Erreur lors de la sauvegarde du devis', 'error');
     }
-  }, [devisForm, setShowDevisModal, setDevisForm, loadData, showNotification]);
+  }, [devisForm, setShowDevisModal, setDevisForm, onSuccess, showNotification]);
 
   return { saveDevis };
 };
@@ -90,7 +90,7 @@ export const useProformas = ({
   proformaForm,
   setProformaForm,
   setShowProformaModal,
-  loadData,
+  onSuccess,
   showNotification
 }) => {
 
@@ -105,7 +105,7 @@ export const useProformas = ({
 
       await api.post('/api/proformas', proformaData);
 
-      loadData();
+      onSuccess && onSuccess();
       setShowProformaModal(false);
       setProformaForm({ 
         client_id: '', 
@@ -119,7 +119,7 @@ export const useProformas = ({
       console.error('Erreur sauvegarde proforma:', error);
       showNotification('Erreur lors de la sauvegarde du proforma', 'error');
     }
-  }, [proformaForm, setShowProformaModal, setProformaForm, loadData, showNotification]);
+  }, [proformaForm, setShowProformaModal, setProformaForm, onSuccess, showNotification]);
 
   return { saveProforma };
 };

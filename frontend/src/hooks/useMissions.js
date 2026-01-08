@@ -10,7 +10,7 @@ export const useMissions = ({
   editingMission,
   setEditingMission,
   setShowMissionModal,
-  loadData,
+  onSuccess,
   showNotification
 }) => {
 
@@ -28,7 +28,7 @@ export const useMissions = ({
         await api.post('/api/missions', missionData);
       }
 
-      loadData();
+      onSuccess && onSuccess();
       setShowMissionModal(false);
       setMissionForm({
         titre: '',
@@ -53,7 +53,7 @@ export const useMissions = ({
       console.error('Erreur sauvegarde mission:', error);
       showNotification('Erreur lors de la sauvegarde de la mission', 'error');
     }
-  }, [missionForm, editingMission, setShowMissionModal, setMissionForm, setEditingMission, loadData, showNotification]);
+  }, [missionForm, editingMission, setShowMissionModal, setMissionForm, setEditingMission, onSuccess, showNotification]);
 
   return { saveMission };
 };

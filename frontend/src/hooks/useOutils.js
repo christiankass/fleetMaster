@@ -10,7 +10,7 @@ export const useOutils = ({
   editingOutil,
   setEditingOutil,
   setShowOutilModal,
-  loadData,
+  onSuccess,
   showNotification,
   user
 }) => {
@@ -30,7 +30,7 @@ export const useOutils = ({
         await api.post('/api/outils', outilData);
       }
 
-      loadData();
+      onSuccess && onSuccess();
       setShowOutilModal(false);
       setOutilForm({
         nom: '',
@@ -48,7 +48,7 @@ export const useOutils = ({
       console.error('Erreur sauvegarde outil:', error);
       showNotification('Erreur lors de la sauvegarde', 'error');
     }
-  }, [outilForm, editingOutil, setShowOutilModal, setOutilForm, setEditingOutil, loadData, showNotification, user]);
+  }, [outilForm, editingOutil, setShowOutilModal, setOutilForm, setEditingOutil, onSuccess, showNotification, user]);
 
   return { saveOutil };
 };
@@ -59,7 +59,7 @@ export const useEquipements = ({
   editingEquipement,
   setEditingEquipement,
   setShowEquipementModal,
-  loadData,
+  onSuccess,
   showNotification
 }) => {
 
@@ -77,7 +77,7 @@ export const useEquipements = ({
         await api.post('/api/equipements', equipementData);
       }
 
-      loadData();
+      onSuccess && onSuccess();
       setShowEquipementModal(false);
       setEquipementForm({
         nom: '',
@@ -95,7 +95,7 @@ export const useEquipements = ({
       console.error('Erreur sauvegarde équipement:', error);
       showNotification('Erreur lors de la sauvegarde', 'error');
     }
-  }, [equipementForm, editingEquipement, setShowEquipementModal, setEquipementForm, setEditingEquipement, loadData, showNotification]);
+  }, [equipementForm, editingEquipement, setShowEquipementModal, setEquipementForm, setEditingEquipement, onSuccess, showNotification]);
 
   return { saveEquipement };
 };

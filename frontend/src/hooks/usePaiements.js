@@ -8,7 +8,7 @@ export const usePaiements = ({
   paiementForm,
   setPaiementForm,
   setShowPaiementModal,
-  loadData,
+  onSuccess,
   showNotification
 }) => {
 
@@ -17,7 +17,7 @@ export const usePaiements = ({
     try {
       await api.post('/api/paiements', paiementForm);
 
-      loadData();
+      onSuccess && onSuccess();
       setShowPaiementModal(false);
       setPaiementForm({
         facture_id: '',
@@ -32,7 +32,7 @@ export const usePaiements = ({
       console.error('Erreur sauvegarde paiement:', error);
       showNotification('Erreur lors de l\'enregistrement du paiement', 'error');
     }
-  }, [paiementForm, setShowPaiementModal, setPaiementForm, loadData, showNotification]);
+  }, [paiementForm, setShowPaiementModal, setPaiementForm, onSuccess, showNotification]);
 
   return { savePaiement };
 };
