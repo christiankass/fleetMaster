@@ -131,214 +131,29 @@ const AppContent = () => {
     console.log('👤 User state changed:', user ? user.email : 'null');
   }, [user]);
 
-  // ===== RENDU DES SECTIONS =====
-  const renderDashboardContent = () => (
-    <Dashboard
-      stats={stats}
-      clients={clients}
-      services={services}
-      factures={factures}
-      missions={missions}
-      mesOutils={mesOutils}
-      missionStats={missionStats}
-      tauxChange={tauxChange}
-      user={user}
-      t={t}
-      setActiveSection={setActiveSection}
-      setSelectedFactureTab={setSelectedFactureTab}
-      setShowFactureModal={setShowFactureModal}
-      setShowDevisModal={setShowDevisModal}
-      setShowOutilModal={setShowOutilModal}
-      setSelectedMissionDetails={setSelectedMissionDetails}
-      setShowMissionDetailsModal={setShowMissionDetailsModal}
-    />
-  );
-
-  const renderClientsContent = () => (
-    <ClientsSection
-      clients={clients}
-      searchClients={searchClients}
-      setSearchClients={setSearchClients}
-      t={t}
-      closeAllModals={closeAllModals}
-      resetClientForm={resetClientForm}
-      setShowClientModal={setShowClientModal}
-      setPrintClient={setPrintClient}
-      setShowPrintClientModal={setShowPrintClientModal}
-      apiCall={apiCall}
-      setClients={setClients}
-      showNotification={showNotification}
-    />
-  );
-
-  const renderServicesContent = () => (
-    <ServicesSection
-      services={services}
-      searchServices={searchServices}
-      setSearchServices={setSearchServices}
-      t={t}
-      closeAllModals={closeAllModals}
-      setShowServiceModal={setShowServiceModal}
-      setShowCategoriesListModal={setShowCategoriesListModal}
-      setCategories={setCategories}
-      setEditingService={setEditingService}
-      setServiceForm={setServiceForm}
-      apiCall={apiCall}
-      setServices={setServices}
-      showNotification={showNotification}
-    />
-  );
-
-  const renderFacturesContent = () => (
-    <FacturesSection
-      factures={factures}
-      devis={devis}
-      proformas={proformas}
-      searchFactures={searchFactures}
-      setSearchFactures={setSearchFactures}
-      selectedFactureTab={selectedFactureTab}
-      setSelectedFactureTab={setSelectedFactureTab}
-      t={t}
-      closeAllModals={closeAllModals}
-      setShowFactureModal={setShowFactureModal}
-      setShowDevisModal={setShowDevisModal}
-      setShowProformaModal={setShowProformaModal}
-      setPrintInvoice={setPrintFacture}
-      setShowPrintModal={setShowPrintModal}
-      setSelectedFactureDetails={setSelectedFactureDetails}
-      setShowFactureDetailsModal={setShowFactureDetailsModal}
-      setSelectedDevisDetails={setSelectedDevisDetails}
-      setShowDevisDetailsModal={setShowDevisDetailsModal}
-      apiCall={apiCall}
-      setFactures={setFactures}
-      setDevis={setDevis}
-      setProformas={setProformas}
-      showNotification={showNotification}
-    />
-  );
-
-  const renderMissionsContent = () => (
-    <MissionsSection
-      missions={missions}
-      users={users}
-      closeAllModals={closeAllModals}
-      setShowMissionModal={setShowMissionModal}
-      setSelectedMissionDetails={setSelectedMissionDetails}
-      setShowMissionDetailsModal={setShowMissionDetailsModal}
-      setPrintMission={setPrintMission}
-      setShowPrintMissionModal={setShowPrintMissionModal}
-      apiCall={apiCall}
-      setMissions={setMissions}
-      showNotification={showNotification}
-    />
-  );
-
-  const renderPaymentsContent = () => (
-    <PaymentsSection
-      paiements={paiements}
-      searchPaiements={searchPaiements}
-      setSearchPaiements={setSearchPaiements}
-      t={t}
-      closeAllModals={closeAllModals}
-      setShowPaiementModal={setShowPaiementModal}
-      setSelectedPaiementDetails={setSelectedPaiementDetails}
-      setShowPaiementDetailsModal={setShowPaiementDetailsModal}
-      apiCall={apiCall}
-      setPaiements={setPaiements}
-      showNotification={showNotification}
-    />
-  );
-
-  const renderSalesContent = () => (
-    <SalesSection
-      opportunites={opportunites}
-      clients={clients}
-      t={t}
-      closeAllModals={closeAllModals}
-      setShowOpportuniteModal={setShowOpportuniteModal}
-      setSelectedOpportuniteDetails={setSelectedOpportuniteDetails}
-      setShowOpportuniteDetailsModal={setShowOpportuniteDetailsModal}
-      apiCall={apiCall}
-      setOpportunites={setOpportunites}
-      showNotification={showNotification}
-    />
-  );
-
-  const renderToolsContent = () => (
-    <ToolsSection
-      outils={outils}
-      equipements={equipements}
-      selectedOutilTab={selectedOutilTab}
-      setSelectedOutilTab={setSelectedOutilTab}
-      t={t}
-      closeAllModals={closeAllModals}
-      setShowOutilModal={setShowOutilModal}
-      setShowEquipementModal={setShowEquipementModal}
-      setEditingOutil={setEditingOutil}
-      setOutilForm={setOutilForm}
-      setEditingEquipement={setEditingEquipement}
-      setEquipementForm={setEquipementForm}
-      setPrintOutil={setPrintOutil}
-      setShowPrintOutilModal={setShowPrintOutilModal}
-      setPrintEquipement={setPrintEquipement}
-      setShowPrintEquipementModal={setShowPrintEquipementModal}
-      apiCall={apiCall}
-      setOutils={setOutils}
-      setEquipements={setEquipements}
-      showNotification={showNotification}
-    />
-  );
-
-  const renderReportsContent = () => (
-    <ReportsSection
-      stats={stats}
-      factures={factures}
-      paiements={paiements}
-      clients={clients}
-      t={t}
-    />
-  );
-
-  const renderUsersContent = () => (
-    <div className="space-y-6">
-      <h3 className="text-lg font-medium text-gray-900 dark:text-white">{t('users.title')}</h3>
-      <div className="bg-white dark:bg-gray-800 rounded-lg p-6">
-        <UserManagement />
-      </div>
-    </div>
-  );
-
-  const renderSubscriptionsContent = () => (
-    <SubscriptionsSection
-      clients={clients}
-      user={user}
-      t={t}
-      subscriptionPlans={subscriptionPlans}
-      currentSubscription={currentSubscription}
-      selectedSubscriptionTab={selectedSubscriptionTab}
-      setSelectedSubscriptionTab={setSelectedSubscriptionTab}
-      toggleAutoRenewal={toggleAutoRenewal}
-      handlePlanChange={handlePlanChange}
-      handleSubscriptionRenewal={handleSubscriptionRenewal}
-      showNotification={showNotification}
-    />
-  );
-
+  // ===== RENDU DES SECTIONS (Simplifié - les composants utilisent useApp() directement) =====
   const renderContent = () => {
     switch (activeSection) {
-      case 'dashboard': return renderDashboardContent();
-      case 'clients': return renderClientsContent();
-      case 'services': return renderServicesContent();
-      case 'factures': return renderFacturesContent();
-      case 'missions': return renderMissionsContent();
-      case 'payments': return renderPaymentsContent();
-      case 'sales': return renderSalesContent();
-      case 'tools': return renderToolsContent();
-      case 'users': return renderUsersContent();
-      case 'reports': return renderReportsContent();
+      case 'dashboard': return <Dashboard />;
+      case 'clients': return <ClientsSection />;
+      case 'services': return <ServicesSection />;
+      case 'factures': return <FacturesSection />;
+      case 'missions': return <MissionsSection />;
+      case 'payments': return <PaymentsSection />;
+      case 'sales': return <SalesSection />;
+      case 'tools': return <ToolsSection />;
+      case 'users': return (
+        <div className="space-y-6">
+          <h3 className="text-lg font-medium text-gray-900 dark:text-white">{t('users.title')}</h3>
+          <div className="bg-white dark:bg-gray-800 rounded-lg p-6">
+            <UserManagement />
+          </div>
+        </div>
+      );
+      case 'reports': return <ReportsSection />;
       case 'settings': return <Settings />;
-      case 'subscriptions': return renderSubscriptionsContent();
-      default: return renderDashboardContent();
+      case 'subscriptions': return <SubscriptionsSection />;
+      default: return <Dashboard />;
     }
   };
 
