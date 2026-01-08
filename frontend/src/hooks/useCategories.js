@@ -16,7 +16,7 @@ export const useCategories = ({
     e.preventDefault();
     try {
       await api.post('/api/categories', categoryForm);
-      onSuccess && onSuccess();
+      if (onSuccess) onSuccess();
       setShowCategoryModal(false);
       setCategoryForm({ nom: '', description: '' });
       showNotification('Catégorie créée avec succès');
@@ -29,7 +29,7 @@ export const useCategories = ({
   const deleteCategory = useCallback(async (categoryId) => {
     try {
       await api.delete(`/api/categories/${categoryId}`);
-      onSuccess && onSuccess();
+      if (onSuccess) onSuccess();
       showNotification('Catégorie supprimée');
     } catch (error) {
       console.error('Erreur suppression catégorie:', error);

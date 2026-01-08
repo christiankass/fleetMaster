@@ -14,6 +14,27 @@ export const useMissions = ({
   showNotification
 }) => {
 
+  const resetMissionForm = useCallback(() => {
+    setMissionForm({
+      titre: '',
+      province: '',
+      pays: '',
+      nombre_jours: 1,
+      installation: '',
+      equipement: '',
+      vehicule: '',
+      moto: '',
+      rapport_installation: '',
+      rapport_mission: '',
+      outil_installation: '',
+      autres: '',
+      client_id: '',
+      technicien_id: '',
+      statut: 'planifiee',
+      outils_assignes: []
+    });
+  }, [setMissionForm]);
+
   const saveMission = useCallback(async (e) => {
     e.preventDefault();
     try {
@@ -28,34 +49,18 @@ export const useMissions = ({
         await api.post('/api/missions', missionData);
       }
 
-      onSuccess && onSuccess();
+      if (onSuccess) onSuccess();
       setShowMissionModal(false);
-      setMissionForm({
-        titre: '',
-        province: '',
-        pays: '',
-        nombre_jours: 1,
-        installation: '',
-        equipement: '',
-        vehicule: '',
-        moto: '',
-        rapport_installation: '',
-        rapport_mission: '',
-        outil_installation: '',
-        autres: '',
-        client_id: '',
-        technicien_id: '',
-        statut: 'planifiee'
-      });
+      resetMissionForm();
       setEditingMission(null);
       showNotification(editingMission ? 'Mission modifiée avec succès' : 'Mission créée avec succès');
     } catch (error) {
       console.error('Erreur sauvegarde mission:', error);
       showNotification('Erreur lors de la sauvegarde de la mission', 'error');
     }
-  }, [missionForm, editingMission, setShowMissionModal, setMissionForm, setEditingMission, onSuccess, showNotification]);
+  }, [missionForm, editingMission, setShowMissionModal, resetMissionForm, setEditingMission, onSuccess, showNotification]);
 
-  return { saveMission };
+  return { saveMission, resetMissionForm };
 };
 
 export default useMissions;

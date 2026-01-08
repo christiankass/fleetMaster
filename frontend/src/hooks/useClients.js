@@ -1,6 +1,8 @@
 import { useCallback } from 'react';
 import { api } from '../services/api';
 
+const API_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
+
 /**
  * Hook pour les opérations CRUD sur les clients
  */
@@ -11,9 +13,9 @@ export const useClients = ({
   setEditingClient,
   setShowClientModal,
   setClients,
+  onSuccess,
   showNotification,
   addNotification,
-  fetchClientSubscriptions,
   t
 }) => {
   
@@ -40,7 +42,7 @@ export const useClients = ({
         ) || [];
         
         if (vehiculesWithFormules.length > 0) {
-          const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/clients/with-proforma`, {
+          const response = await fetch(`${API_URL}/api/clients/with-proforma`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -64,30 +66,25 @@ export const useClients = ({
       resetClientForm();
       setEditingClient(null);
       
-      setTimeout(async () => {
-        try {
-          const response = await api.get('/api/clients');
-          setClients(response.data || []);
-          
-          if (savedClient?.id && fetchClientSubscriptions) {
-            await fetchClientSubscriptions(savedClient.id);
-          }
-        } catch (error) {
-          console.error('Erreur rechargement clients:', error);
-        }
-        
+      // Recharger les données
+      if (onSuccess) {
         setTimeout(() => {
+          onSuccess();
           showNotification(
-            t('msg.clientCreated', { name: `${clientForm.nom} ${clientForm.prenom}` })
+            editingClient 
+              ? t('msg.clientUpdated', { name: `${clientForm.nom} ${clientForm.prenom}` })
+              : t('msg.clientCreated', { name: `${clientForm.nom} ${clientForm.prenom}` })
           );
-        }, 100);
-      }, 300);
+        }, 300);
+      }
       
     } catch (error) {
       console.error('Erreur sauvegarde client:', error);
-      addNotification('error', 'Erreur', 'Erreur lors de la sauvegarde du client');
+      if (addNotification) {
+        addNotification('error', 'Erreur', 'Erreur lors de la sauvegarde du client');
+      }
     }
-  }, [clientForm, editingClient, setShowClientModal, resetClientForm, setEditingClient, setClients, fetchClientSubscriptions, showNotification, addNotification, t]);
+  }, [clientForm, editingClient, setShowClientModal, resetClientForm, setEditingClient, onSuccess, showNotification, addNotification, t]);
 
   return {
     saveClient,

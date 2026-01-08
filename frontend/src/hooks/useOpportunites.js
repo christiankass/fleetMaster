@@ -29,7 +29,7 @@ export const useOpportunites = ({
         await api.post('/api/opportunites', opportuniteData);
       }
 
-      onSuccess && onSuccess();
+      if (onSuccess) onSuccess();
       setShowOpportuniteModal(false);
       setOpportuniteForm({
         titre: '',

@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { api } from '../services/api';
 
 /**
- * Hook pour les opérations CRUD sur les outils et équipements
+ * Hook pour les opérations CRUD sur les outils
  */
 export const useOutils = ({
   outilForm,
@@ -21,6 +21,7 @@ export const useOutils = ({
       const outilData = {
         ...outilForm,
         quantite_stock: parseInt(outilForm.quantite_stock) || 0,
+        prix_unitaire_usd: parseFloat(outilForm.prix_unitaire_usd) || 0,
         user_id: user?.id
       };
 
@@ -30,7 +31,7 @@ export const useOutils = ({
         await api.post('/api/outils', outilData);
       }
 
-      onSuccess && onSuccess();
+      if (onSuccess) onSuccess();
       setShowOutilModal(false);
       setOutilForm({
         nom: '',
@@ -53,6 +54,9 @@ export const useOutils = ({
   return { saveOutil };
 };
 
+/**
+ * Hook pour les opérations CRUD sur les équipements
+ */
 export const useEquipements = ({
   equipementForm,
   setEquipementForm,
@@ -68,7 +72,8 @@ export const useEquipements = ({
     try {
       const equipementData = {
         ...equipementForm,
-        quantite_stock: parseInt(equipementForm.quantite_stock) || 0
+        quantite_stock: parseInt(equipementForm.quantite_stock) || 0,
+        prix_unitaire_usd: parseFloat(equipementForm.prix_unitaire_usd) || 0
       };
 
       if (editingEquipement) {
@@ -77,7 +82,7 @@ export const useEquipements = ({
         await api.post('/api/equipements', equipementData);
       }
 
-      onSuccess && onSuccess();
+      if (onSuccess) onSuccess();
       setShowEquipementModal(false);
       setEquipementForm({
         nom: '',

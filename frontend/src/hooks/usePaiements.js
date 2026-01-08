@@ -17,7 +17,7 @@ export const usePaiements = ({
     try {
       await api.post('/api/paiements', paiementForm);
 
-      onSuccess && onSuccess();
+      if (onSuccess) onSuccess();
       setShowPaiementModal(false);
       setPaiementForm({
         facture_id: '',

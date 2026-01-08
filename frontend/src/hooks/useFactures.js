@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { api } from '../services/api';
 
 /**
- * Hook pour les opérations CRUD sur les factures, devis et proformas
+ * Hook pour les opérations CRUD sur les factures
  */
 export const useFactures = ({
   factureForm,
@@ -28,7 +28,7 @@ export const useFactures = ({
         await api.post('/api/factures', factureData);
       }
 
-      onSuccess && onSuccess();
+      if (onSuccess) onSuccess();
       setShowFactureModal(false);
       setFactureForm({ 
         client_id: '', 
@@ -48,6 +48,9 @@ export const useFactures = ({
   return { saveFacture };
 };
 
+/**
+ * Hook pour les opérations CRUD sur les devis
+ */
 export const useDevis = ({
   devisForm,
   setDevisForm,
@@ -62,12 +65,12 @@ export const useDevis = ({
       const devisData = {
         ...devisForm,
         items: devisForm.items.filter(item => item.service_id && item.quantite > 0),
-        validite_jours: parseInt(devisForm.validite_jours)
+        validite_jours: parseInt(devisForm.validite_jours) || 30
       };
 
       await api.post('/api/devis', devisData);
 
-      onSuccess && onSuccess();
+      if (onSuccess) onSuccess();
       setShowDevisModal(false);
       setDevisForm({ 
         client_id: '', 
@@ -86,6 +89,9 @@ export const useDevis = ({
   return { saveDevis };
 };
 
+/**
+ * Hook pour les opérations CRUD sur les proformas
+ */
 export const useProformas = ({
   proformaForm,
   setProformaForm,
@@ -100,12 +106,12 @@ export const useProformas = ({
       const proformaData = {
         ...proformaForm,
         items: proformaForm.items.filter(item => item.service_id && item.quantite > 0),
-        validite_jours: parseInt(proformaForm.validite_jours)
+        validite_jours: parseInt(proformaForm.validite_jours) || 30
       };
 
       await api.post('/api/proformas', proformaData);
 
-      onSuccess && onSuccess();
+      if (onSuccess) onSuccess();
       setShowProformaModal(false);
       setProformaForm({ 
         client_id: '', 
