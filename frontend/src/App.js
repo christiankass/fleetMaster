@@ -2479,68 +2479,32 @@ const AppContent = () => {
         onSubmit={saveEquipement}
       />
 
-      {/* Print Modal */}
-      {showPrintModal && printFacture && (
-        <PrintableInvoice
-          facture={printFacture}
-          client={clients.find(c => c.id === printFacture.client_id)}
-          services={services}
-          entreprise={entrepriseSettings}
-          onClose={() => {
-            setShowPrintModal(false);
-            setPrintFacture(null);
-          }}
-        />
-      )}
-
-      {/* Modal d'impression de fiche client */}
-      {showPrintClientModal && printClient && (
-        <PrintableClient
-          client={printClient}
-          entreprise={entrepriseSettings}
-          onClose={() => {
-            setShowPrintClientModal(false);
-            setPrintClient(null);
-          }}
-        />
-      )}
-
-      {/* Modal d'impression de mission */}
-      {showPrintMissionModal && printMission && (
-        <PrintableMission
-          mission={printMission}
-          client={clients.find(c => c.id === printMission.client_id)}
-          entreprise={entrepriseSettings}
-          onClose={() => {
-            setShowPrintMissionModal(false);
-            setPrintMission(null);
-          }}
-        />
-      )}
-
-      {/* Modal d'impression d'outil */}
-      {showPrintOutilModal && printOutil && (
-        <PrintableOutil
-          outil={printOutil}
-          entreprise={entrepriseSettings}
-          onClose={() => {
-            setShowPrintOutilModal(false);
-            setPrintOutil(null);
-          }}
-        />
-      )}
-
-      {/* Modal d'impression d'équipement */}
-      {showPrintEquipementModal && printEquipement && (
-        <PrintableEquipement
-          equipement={printEquipement}
-          entreprise={entrepriseSettings}
-          onClose={() => {
-            setShowPrintEquipementModal(false);
-            setPrintEquipement(null);
-          }}
-        />
-      )}
+      {/* Print Modals - Refactorisé */}
+      <PrintModals
+        showPrintModal={showPrintModal}
+        printFacture={printFacture}
+        setShowPrintModal={setShowPrintModal}
+        setPrintFacture={setPrintFacture}
+        clients={clients}
+        services={services}
+        entrepriseSettings={entrepriseSettings}
+        showPrintClientModal={showPrintClientModal}
+        printClient={printClient}
+        setShowPrintClientModal={setShowPrintClientModal}
+        setPrintClient={setPrintClient}
+        showPrintMissionModal={showPrintMissionModal}
+        printMission={printMission}
+        setShowPrintMissionModal={setShowPrintMissionModal}
+        setPrintMission={setPrintMission}
+        showPrintOutilModal={showPrintOutilModal}
+        printOutil={printOutil}
+        setShowPrintOutilModal={setShowPrintOutilModal}
+        setPrintOutil={setPrintOutil}
+        showPrintEquipementModal={showPrintEquipementModal}
+        printEquipement={printEquipement}
+        setShowPrintEquipementModal={setShowPrintEquipementModal}
+        setPrintEquipement={setPrintEquipement}
+      />
     </div>
   );
 };
