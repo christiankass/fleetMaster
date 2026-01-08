@@ -714,7 +714,7 @@ const AppContent = () => {
                     Aucune notification
                   </h3>
                   <p className="text-gray-500 dark:text-gray-400">
-                    Vous n'avez aucune notification pour le moment.
+                    Vous n&apos;avez aucune notification pour le moment.
                   </p>
                 </div>
               ) : (
