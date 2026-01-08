@@ -1,3 +1,12 @@
 export { useApi, useCrud } from './useApi';
 export { useDataLoader } from './useDataLoader';
 export { useNotifications } from './useNotifications';
+export { useClients } from './useClients';
+export { useServices } from './useServices';
+export { useFactures, useDevis, useProformas } from './useFactures';
+export { useMissions } from './useMissions';
+export { usePaiements } from './usePaiements';
+export { useOutils, useEquipements } from './useOutils';
+export { useOpportunites } from './useOpportunites';
+export { useCategories } from './useCategories';
+export { useSubscriptions } from './useSubscriptions';
