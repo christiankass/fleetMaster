@@ -368,30 +368,9 @@ const AppContent = () => {
     return section.roles.includes(user?.role);
   };
 
-  // Fonctions API simplifiées
+  // Fonctions API simplifiées - Utilise le service API centralisé
   const apiCall = async (method, url, data = null) => {
-    const baseURL = process.env.REACT_APP_BACKEND_URL;
-    const config = {
-      method,
-      url: `${baseURL}${url}`,
-      headers: {}
-    };
-
-    // Récupérer le token depuis le context OU localStorage comme fallback
-    const token = accessToken || localStorage.getItem('accessToken');
-    
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    } else {
-      console.warn('Aucun token d\'authentification trouvé pour', method, url);
-    }
-
-    if (data && (method === 'POST' || method === 'PUT')) {
-      config.data = data;
-      config.headers['Content-Type'] = 'application/json';
-    }
-
-    return axios(config);
+    return api.call(method, url, data);
   };
 
   // Chargement des données
