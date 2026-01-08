@@ -427,6 +427,138 @@ const AppContent = () => {
     }
   };
 
+  // ===== HOOKS CRUD =====
+  
+  // Hook Clients
+  const { saveClient, resetClientForm } = useClients({
+    clientForm,
+    setClientForm,
+    editingClient,
+    setEditingClient,
+    setShowClientModal,
+    setClients,
+    showNotification,
+    addNotification,
+    fetchClientSubscriptions: async (clientId) => {
+      try {
+        const response = await fetch(`${API_URL}/api/clients/${clientId}/subscriptions`, {
+          headers: { 'Authorization': `Bearer ${localStorage.getItem('accessToken')}` }
+        });
+        if (response.ok) {
+          const data = await response.json();
+          setClientSubscriptions(prev => ({ ...prev, [clientId]: data }));
+        }
+      } catch (error) {
+        console.error('Erreur fetch subscriptions:', error);
+      }
+    },
+    t
+  });
+
+  // Hook Services
+  const { saveService } = useServices({
+    serviceForm,
+    setServiceForm,
+    editingService,
+    setEditingService,
+    setShowServiceModal,
+    loadData,
+    showNotification
+  });
+
+  // Hook Factures
+  const { saveFacture } = useFactures({
+    factureForm,
+    setFactureForm,
+    editingFacture,
+    setEditingFacture,
+    setShowFactureModal,
+    loadData,
+    showNotification
+  });
+
+  // Hook Devis
+  const { saveDevis } = useDevis({
+    devisForm,
+    setDevisForm,
+    setShowDevisModal,
+    loadData,
+    showNotification
+  });
+
+  // Hook Proformas
+  const { saveProforma } = useProformas({
+    proformaForm,
+    setProformaForm,
+    setShowProformaModal,
+    loadData,
+    showNotification
+  });
+
+  // Hook Missions
+  const { saveMission } = useMissions({
+    missionForm,
+    setMissionForm,
+    editingMission,
+    setEditingMission,
+    setShowMissionModal,
+    loadData,
+    showNotification
+  });
+
+  // Hook Paiements
+  const { savePaiement } = usePaiements({
+    paiementForm,
+    setPaiementForm,
+    setShowPaiementModal,
+    loadData,
+    showNotification
+  });
+
+  // Hook Outils
+  const { saveOutil } = useOutils({
+    outilForm,
+    setOutilForm,
+    editingOutil,
+    setEditingOutil,
+    setShowOutilModal,
+    loadData,
+    showNotification,
+    user
+  });
+
+  // Hook Equipements
+  const { saveEquipement } = useEquipements({
+    equipementForm,
+    setEquipementForm,
+    editingEquipement,
+    setEditingEquipement,
+    setShowEquipementModal,
+    loadData,
+    showNotification
+  });
+
+  // Hook Opportunites
+  const { saveOpportunite } = useOpportunites({
+    opportuniteForm,
+    setOpportuniteForm,
+    editingOpportunite,
+    setEditingOpportunite,
+    setShowOpportuniteModal,
+    loadData,
+    showNotification
+  });
+
+  // Hook Categories
+  const { saveCategory, deleteCategory } = useCategories({
+    categoryForm,
+    setCategoryForm,
+    setShowCategoryModal,
+    loadData,
+    showNotification
+  });
+
+  // ===== FIN HOOKS CRUD =====
 
   // Fonction pour fermer tous les modals
   // Générer les données du rapport
