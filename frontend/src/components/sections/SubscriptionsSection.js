@@ -1,18 +1,23 @@
 import React from 'react';
+import { useApp } from '../../contexts/AppContext';
+import { useAuth } from '../../contexts/AuthContext';
+import { useLanguage } from '../../contexts/LanguageContext';
 
-const SubscriptionsSection = ({
-  clients,
-  user,
-  t,
-  subscriptionPlans,
-  currentSubscription,
-  selectedSubscriptionTab,
-  setSelectedSubscriptionTab,
-  toggleAutoRenewal,
-  handlePlanChange,
-  handleSubscriptionRenewal,
-  showNotification
-}) => {
+const SubscriptionsSection = () => {
+  const { t } = useLanguage();
+  const { user } = useAuth();
+  const {
+    clients,
+    subscriptionPlans,
+    currentSubscription,
+    selectedSubscriptionTab,
+    setSelectedSubscriptionTab,
+    toggleAutoRenewal,
+    handlePlanChange,
+    handleSubscriptionRenewal,
+    showNotification
+  } = useApp();
+
   const currentPlan = subscriptionPlans.find(p => p.id === currentSubscription.planId);
   const vehicleCount = clients.reduce((total, client) => total + (client.vehicules?.length || 0), 0);
   const daysUntilExpiry = Math.ceil((new Date(currentSubscription.endDate) - new Date()) / (1000 * 60 * 60 * 24));
@@ -257,7 +262,7 @@ const SubscriptionsSection = ({
             Gestion des abonnements
           </h4>
           <p className="text-gray-600 dark:text-gray-300 mb-4">
-            En tant qu'administrateur, vous pouvez gérer les plans d'abonnement et les paramètres.
+            En tant qu&apos;administrateur, vous pouvez gérer les plans d&apos;abonnement et les paramètres.
           </p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">

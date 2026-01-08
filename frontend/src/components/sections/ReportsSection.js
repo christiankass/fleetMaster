@@ -1,12 +1,14 @@
 import React from 'react';
+import { useApp } from '../../contexts/AppContext';
 
-const ReportsSection = ({
-  stats,
-  factures,
-  paiements,
-  clients,
-  t
-}) => {
+const ReportsSection = () => {
+  const {
+    stats,
+    factures,
+    paiements,
+    clients
+  } = useApp();
+
   // Calcul des statistiques
   const totalFactures = Array.isArray(factures) ? factures.length : 0;
   const facturesPayees = Array.isArray(factures) ? factures.filter(f => f.statut === 'payee').length : 0;
