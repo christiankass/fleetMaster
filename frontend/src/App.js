@@ -429,6 +429,14 @@ const AppContent = () => {
     }
   };
 
+  // Mettre à jour la ref avec loadData
+  loadDataRef.current = loadData;
+  
+  // Fonction stable pour être passée aux hooks
+  const triggerLoadData = useCallback(() => {
+    if (loadDataRef.current) loadDataRef.current();
+  }, []);
+
   // ===== HOOKS CRUD - Intégration complète =====
   
   // Hook Clients
@@ -439,7 +447,7 @@ const AppContent = () => {
     setEditingClient,
     setShowClientModal,
     setClients,
-    onSuccess: loadData,
+    onSuccess: triggerLoadData,
     showNotification,
     addNotification,
     t
