@@ -681,6 +681,78 @@ const AppContent = () => {
     }, 2000);
   };
 
+  // Hook Subscriptions
+  const {
+    subscriptionLoading,
+    subscriptionError,
+    fetchBackendSubscriptionPlans,
+    fetchClientSubscriptions,
+    fetchAllClientSubscriptions,
+    createVehicleSubscription,
+    updateVehicleSubscription,
+    toggleVehicleAutoRenewal,
+    synchronizeSubscriptions,
+    createVehicleSubscriptionForVehicle,
+    generateProformaForExistingClient,
+    calculateClientSubscriptionTotal
+  } = useSubscriptions({
+    clients,
+    backendSubscriptionPlans,
+    setBackendSubscriptionPlans,
+    subscriptionPlans,
+    setSubscriptionPlans,
+    clientSubscriptions,
+    setClientSubscriptions,
+    addNotification,
+    user
+  });
+
+  // Fonctions UI pour les abonnements (non déplacées dans le hook)
+  const updatePlanPrice = (planId, newPrice) => {
+    setSubscriptionPlans(plans => 
+      plans.map(plan => plan.id === planId ? { ...plan, price: newPrice } : plan)
+    );
+    addNotification('success', t('subscriptions.success'), t('subscriptions.priceUpdated'));
+  };
+
+  const changePlan = (newPlanId) => {
+    const newPlan = subscriptionPlans.find(p => p.id === newPlanId);
+    const vehicleCount = clients.reduce((total, client) => total + (client.vehicules?.length || 0), 0);
+    
+    if (newPlan?.vehicleLimit && vehicleCount > newPlan.vehicleLimit) {
+      addNotification('error', t('subscriptions.error'), 
+        t('subscriptions.vehicleLimitExceeded', { limit: newPlan.vehicleLimit, current: vehicleCount }));
+      return;
+    }
+
+    setCurrentSubscription(prev => ({ ...prev, planId: newPlanId, vehicleCount }));
+    addNotification('success', t('subscriptions.success'), t('subscriptions.planChanged', { plan: newPlan?.name }));
+  };
+
+  const toggleAutoRenewal = () => {
+    setCurrentSubscription(prev => ({ ...prev, autoRenewal: !prev.autoRenewal }));
+    addNotification('success', t('subscriptions.success'), 
+      currentSubscription.autoRenewal ? t('subscriptions.autoRenewalDisabled') : t('subscriptions.autoRenewalEnabled'));
+  };
+
+  const handlePlanChange = (planId) => {
+    setCurrentSubscription(prev => ({ ...prev, planId }));
+    showNotification('Plan mis à jour avec succès', 'success');
+  };
+
+  const changeVehicleSubscription = (clientId, vehicleIndex, currentSubscription) => {
+    const newPlanId = window.prompt(
+      `Plans disponibles:\n${backendSubscriptionPlans.map(p => `${p.name} - $${p.price_usd}/an`).join('\n')}\n\nEntrez le nom du nouveau plan:`
+    );
+    if (!newPlanId) return;
+    const selectedPlan = backendSubscriptionPlans.find(p => p.name.toLowerCase() === newPlanId.toLowerCase());
+    if (!selectedPlan) {
+      addNotification('error', 'Erreur', 'Plan non trouvé');
+      return;
+    }
+    updateVehicleSubscription(clientId, vehicleIndex, selectedPlan.id, currentSubscription.id);
+  };
+
   // Générer le rapport au chargement et changement de type
   useEffect(() => {
     if (activeSection === 'reports') {
