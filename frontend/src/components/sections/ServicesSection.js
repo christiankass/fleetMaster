@@ -1,20 +1,24 @@
 import React from 'react';
+import { useApp } from '../../contexts/AppContext';
+import { useLanguage } from '../../contexts/LanguageContext';
 
-const ServicesSection = ({
-  services,
-  searchServices,
-  setSearchServices,
-  t,
-  closeAllModals,
-  setShowServiceModal,
-  setShowCategoriesListModal,
-  setCategories,
-  setEditingService,
-  setServiceForm,
-  apiCall,
-  setServices,
-  showNotification
-}) => {
+const ServicesSection = () => {
+  const { t } = useLanguage();
+  const {
+    services,
+    searchServices,
+    setSearchServices,
+    closeAllModals,
+    setShowServiceModal,
+    setShowCategoriesListModal,
+    setCategories,
+    setEditingService,
+    setServiceForm,
+    apiCall,
+    setServices,
+    showNotification
+  } = useApp();
+
   // Filtrage des services
   const filteredServices = Array.isArray(services) ? services.filter(service => {
     if (!searchServices) return true;

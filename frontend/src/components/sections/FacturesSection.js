@@ -1,30 +1,32 @@
 import React from 'react';
+import { useApp } from '../../contexts/AppContext';
 
-const FacturesSection = ({
-  factures,
-  devis,
-  proformas,
-  searchFactures,
-  setSearchFactures,
-  selectedFactureTab,
-  setSelectedFactureTab,
-  t,
-  closeAllModals,
-  setShowFactureModal,
-  setShowDevisModal,
-  setShowProformaModal,
-  setPrintInvoice,
-  setShowPrintModal,
-  setSelectedFactureDetails,
-  setShowFactureDetailsModal,
-  setSelectedDevisDetails,
-  setShowDevisDetailsModal,
-  apiCall,
-  setFactures,
-  setDevis,
-  setProformas,
-  showNotification
-}) => {
+const FacturesSection = () => {
+  const {
+    factures,
+    devis,
+    proformas,
+    searchFactures,
+    setSearchFactures,
+    selectedFactureTab,
+    setSelectedFactureTab,
+    closeAllModals,
+    setShowFactureModal,
+    setShowDevisModal,
+    setShowProformaModal,
+    setPrintFacture,
+    setShowPrintModal,
+    setSelectedFactureDetails,
+    setShowFactureDetailsModal,
+    setSelectedDevisDetails,
+    setShowDevisDetailsModal,
+    apiCall,
+    setFactures,
+    setDevis,
+    setProformas,
+    showNotification
+  } = useApp();
+
   // Filtrage des factures
   const filteredFactures = Array.isArray(factures) ? factures.filter(facture => {
     if (!searchFactures) return true;
@@ -218,7 +220,7 @@ const FacturesSection = ({
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
                       <button onClick={() => { setSelectedFactureDetails(facture); setShowFactureDetailsModal(true); }} className="text-blue-600 hover:text-blue-900 dark:text-blue-400">👁️</button>
-                      <button onClick={() => { setPrintInvoice(facture); setShowPrintModal(true); }} className="text-green-600 hover:text-green-900 dark:text-green-400">🖨️</button>
+                      <button onClick={() => { setPrintFacture(facture); setShowPrintModal(true); }} className="text-green-600 hover:text-green-900 dark:text-green-400">🖨️</button>
                       <button onClick={() => handleDeleteFacture(facture)} className="text-red-600 hover:text-red-900 dark:text-red-400">🗑️</button>
                     </td>
                   </tr>
@@ -267,7 +269,7 @@ const FacturesSection = ({
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
                       <button onClick={() => { setSelectedDevisDetails(devisItem); setShowDevisDetailsModal(true); }} className="text-blue-600 hover:text-blue-900 dark:text-blue-400">👁️</button>
-                      <button onClick={() => { setPrintInvoice(devisItem); setShowPrintModal(true); }} className="text-green-600 hover:text-green-900 dark:text-green-400">🖨️</button>
+                      <button onClick={() => { setPrintFacture(devisItem); setShowPrintModal(true); }} className="text-green-600 hover:text-green-900 dark:text-green-400">🖨️</button>
                       <button onClick={() => handleDeleteDevis(devisItem)} className="text-red-600 hover:text-red-900 dark:text-red-400">🗑️</button>
                     </td>
                   </tr>
@@ -315,7 +317,7 @@ const FacturesSection = ({
                       {proforma.date_emission ? new Date(proforma.date_emission).toLocaleDateString('fr-FR') : 'N/A'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                      <button onClick={() => { setPrintInvoice(proforma); setShowPrintModal(true); }} className="text-green-600 hover:text-green-900 dark:text-green-400">🖨️</button>
+                      <button onClick={() => { setPrintFacture(proforma); setShowPrintModal(true); }} className="text-green-600 hover:text-green-900 dark:text-green-400">🖨️</button>
                       <button onClick={() => handleDeleteProforma(proforma)} className="text-red-600 hover:text-red-900 dark:text-red-400">🗑️</button>
                     </td>
                   </tr>

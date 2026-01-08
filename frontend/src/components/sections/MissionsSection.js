@@ -1,18 +1,20 @@
 import React from 'react';
+import { useApp } from '../../contexts/AppContext';
 
-const MissionsSection = ({
-  missions,
-  users,
-  closeAllModals,
-  setShowMissionModal,
-  setSelectedMissionDetails,
-  setShowMissionDetailsModal,
-  setPrintMission,
-  setShowPrintMissionModal,
-  apiCall,
-  setMissions,
-  showNotification
-}) => {
+const MissionsSection = () => {
+  const {
+    missions,
+    closeAllModals,
+    setShowMissionModal,
+    setSelectedMissionDetails,
+    setShowMissionDetailsModal,
+    setPrintMission,
+    setShowPrintMissionModal,
+    apiCall,
+    setMissions,
+    showNotification
+  } = useApp();
+
   const handleDeleteMission = async (mission) => {
     if (window.confirm('Êtes-vous sûr de vouloir supprimer cette mission ?')) {
       try {
