@@ -74,6 +74,9 @@ const AppContent = () => {
   const { t, language, changeLanguage } = useLanguage();
   const { theme, toggleTheme } = useTheme();
   
+  // Ref pour loadData (permet aux hooks d'y accéder avant sa définition)
+  const loadDataRef = useRef(null);
+  
   // Debug user state
   useEffect(() => {
     console.log('👤 User state changed:', user ? user.email : 'null');
