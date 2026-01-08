@@ -330,20 +330,8 @@ const AppContent = () => {
     language: 'fr'
   });
 
-  // Navigation items
-  const navigationItems = [
-    { id: 'dashboard', label: t('nav.dashboard'), icon: '📊', roles: [] },
-    { id: 'clients', label: t('nav.clients'), icon: '👥', roles: [] },
-    { id: 'services', label: t('nav.products'), icon: '⚙️', roles: ['admin', 'manager', 'comptable'] },
-    { id: 'factures', label: t('nav.invoices'), icon: '📄', roles: [] },
-    { id: 'missions', label: 'Missions', icon: '🎯', roles: [] },
-    { id: 'payments', label: t('nav.payments'), icon: '💳', roles: [] },
-    { id: 'sales', label: t('nav.sales'), icon: '💰', roles: [] },
-    { id: 'subscriptions', label: t('nav.subscriptions'), icon: '📋', roles: [] },
-    { id: 'tools', label: t('nav.tools'), icon: '🔧', roles: ['admin', 'manager', 'technicien'] },
-    { id: 'users', label: t('nav.users'), icon: '👤', roles: ['admin', 'manager'] },
-    { id: 'reports', label: t('nav.reports'), icon: '📈', roles: ['admin', 'manager', 'comptable'] },
-  ];
+  // Navigation items - Importé depuis constants
+  const navigationItems = getNavigationItems(t);
 
   const canAccessSection = (section) => {
     if (section.roles.length === 0) return true;
