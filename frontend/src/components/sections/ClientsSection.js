@@ -1,19 +1,23 @@
 import React from 'react';
+import { useApp } from '../../contexts/AppContext';
+import { useLanguage } from '../../contexts/LanguageContext';
 
-const ClientsSection = ({
-  clients,
-  searchClients,
-  setSearchClients,
-  t,
-  closeAllModals,
-  resetClientForm,
-  setShowClientModal,
-  setPrintClient,
-  setShowPrintClientModal,
-  apiCall,
-  setClients,
-  showNotification
-}) => {
+const ClientsSection = () => {
+  const { t } = useLanguage();
+  const {
+    clients,
+    searchClients,
+    setSearchClients,
+    closeAllModals,
+    resetClientForm,
+    setShowClientModal,
+    setPrintClient,
+    setShowPrintClientModal,
+    apiCall,
+    setClients,
+    showNotification
+  } = useApp();
+
   // Filtrage des clients
   const filteredClients = Array.isArray(clients) ? clients.filter(client => {
     if (!searchClients) return true;
