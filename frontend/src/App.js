@@ -558,6 +558,32 @@ const AppContent = () => {
     showNotification
   });
 
+  // Hook Subscriptions
+  const {
+    subscriptionLoading,
+    subscriptionError,
+    fetchBackendSubscriptionPlans,
+    fetchClientSubscriptions,
+    fetchAllClientSubscriptions,
+    createVehicleSubscription,
+    updateVehicleSubscription,
+    toggleVehicleAutoRenewal,
+    synchronizeSubscriptions,
+    createVehicleSubscriptionForVehicle,
+    generateProformaForExistingClient,
+    calculateClientSubscriptionTotal
+  } = useSubscriptions({
+    clients,
+    backendSubscriptionPlans,
+    setBackendSubscriptionPlans,
+    subscriptionPlans,
+    setSubscriptionPlans,
+    clientSubscriptions,
+    setClientSubscriptions,
+    addNotification,
+    user
+  });
+
   // ===== FIN HOOKS CRUD =====
 
   // Fonction pour fermer tous les modals
