@@ -460,7 +460,7 @@ const AppContent = () => {
     editingService,
     setEditingService,
     setShowServiceModal,
-    onSuccess: loadData,
+    onSuccess: triggerLoadData,
     showNotification
   });
 
@@ -471,7 +471,7 @@ const AppContent = () => {
     editingFacture,
     setEditingFacture,
     setShowFactureModal,
-    onSuccess: loadData,
+    onSuccess: triggerLoadData,
     showNotification
   });
 
@@ -480,7 +480,7 @@ const AppContent = () => {
     devisForm,
     setDevisForm,
     setShowDevisModal,
-    onSuccess: loadData,
+    onSuccess: triggerLoadData,
     showNotification
   });
 
@@ -489,7 +489,7 @@ const AppContent = () => {
     proformaForm,
     setProformaForm,
     setShowProformaModal,
-    onSuccess: loadData,
+    onSuccess: triggerLoadData,
     showNotification
   });
 
@@ -500,7 +500,7 @@ const AppContent = () => {
     editingMission,
     setEditingMission,
     setShowMissionModal,
-    onSuccess: loadData,
+    onSuccess: triggerLoadData,
     showNotification
   });
 
@@ -509,7 +509,7 @@ const AppContent = () => {
     paiementForm,
     setPaiementForm,
     setShowPaiementModal,
-    onSuccess: loadData,
+    onSuccess: triggerLoadData,
     showNotification
   });
 
@@ -520,7 +520,7 @@ const AppContent = () => {
     editingOutil,
     setEditingOutil,
     setShowOutilModal,
-    onSuccess: loadData,
+    onSuccess: triggerLoadData,
     showNotification,
     user
   });
@@ -532,7 +532,7 @@ const AppContent = () => {
     editingEquipement,
     setEditingEquipement,
     setShowEquipementModal,
-    onSuccess: loadData,
+    onSuccess: triggerLoadData,
     showNotification
   });
 
@@ -543,7 +543,7 @@ const AppContent = () => {
     editingOpportunite,
     setEditingOpportunite,
     setShowOpportuniteModal,
-    onSuccess: loadData,
+    onSuccess: triggerLoadData,
     showNotification
   });
 
@@ -552,7 +552,7 @@ const AppContent = () => {
     categoryForm,
     setCategoryForm,
     setShowCategoryModal,
-    onSuccess: loadData,
+    onSuccess: triggerLoadData,
     showNotification
   });
 
