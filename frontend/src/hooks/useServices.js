@@ -10,7 +10,7 @@ export const useServices = ({
   editingService,
   setEditingService,
   setShowServiceModal,
-  loadData,
+  onSuccess,
   showNotification
 }) => {
 
@@ -23,7 +23,7 @@ export const useServices = ({
         await api.post('/api/services', serviceForm);
       }
 
-      loadData();
+      if (onSuccess) onSuccess();
       setShowServiceModal(false);
       setServiceForm({ nom: '', description: '', prix_usd: '', categorie_id: '' });
       setEditingService(null);
@@ -31,7 +31,7 @@ export const useServices = ({
     } catch (error) {
       console.error('Erreur sauvegarde service:', error);
     }
-  }, [serviceForm, editingService, setShowServiceModal, setServiceForm, setEditingService, loadData, showNotification]);
+  }, [serviceForm, editingService, setShowServiceModal, setServiceForm, setEditingService, onSuccess, showNotification]);
 
   return { saveService };
 };
