@@ -1,5 +1,6 @@
 import React from 'react';
-import { API_URL } from '../../constants';
+
+const API_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
 
 const Sidebar = ({
   appConfig,
