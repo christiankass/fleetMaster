@@ -14,8 +14,8 @@ import time
 from datetime import datetime
 
 # Configuration
-BACKEND_URL = "https://code-modularize-6.preview.emergentagent.com/api"
-FRONTEND_URL = "https://code-modularize-6.preview.emergentagent.com"
+BACKEND_URL = "https://legacy-schema-app.preview.emergentagent.com/api"
+FRONTEND_URL = "https://legacy-schema-app.preview.emergentagent.com"
 LOGIN_EMAIL = "admin@facturapp.rdc"
 LOGIN_PASSWORD = "password"
 
