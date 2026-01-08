@@ -9,12 +9,11 @@ import UserManagement from './components/UserManagement';
 import Settings from './components/Settings';
 import ThemeToggle from './components/ThemeToggle';
 import LanguageSelector from './components/LanguageSelector';
-import PrintableInvoice from './components/PrintableInvoice';
-import PrintableClient from './components/PrintableClient';
-import PrintableMission from './components/PrintableMission';
-import PrintableOutil from './components/PrintableOutil';
-import PrintableEquipement from './components/PrintableEquipement';
+import PrintModals from './components/PrintModals';
 import axios from 'axios';
+
+// Services et Hooks
+import { api } from './services';
 
 // Composants refactorisés
 import { Sidebar, Header } from './components/layout';
