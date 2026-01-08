@@ -1,18 +1,20 @@
 import React from 'react';
+import { useApp } from '../../contexts/AppContext';
 
-const PaymentsSection = ({
-  paiements,
-  searchPaiements,
-  setSearchPaiements,
-  t,
-  closeAllModals,
-  setShowPaiementModal,
-  setSelectedPaiementDetails,
-  setShowPaiementDetailsModal,
-  apiCall,
-  setPaiements,
-  showNotification
-}) => {
+const PaymentsSection = () => {
+  const {
+    paiements,
+    searchPaiements,
+    setSearchPaiements,
+    closeAllModals,
+    setShowPaiementModal,
+    setSelectedPaiementDetails,
+    setShowPaiementDetailsModal,
+    apiCall,
+    setPaiements,
+    showNotification
+  } = useApp();
+
   const filteredPaiements = Array.isArray(paiements) ? paiements.filter(paiement => {
     if (!searchPaiements) return true;
     const search = searchPaiements.toLowerCase();

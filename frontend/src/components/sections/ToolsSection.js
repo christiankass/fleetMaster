@@ -1,27 +1,31 @@
 import React from 'react';
+import { useApp } from '../../contexts/AppContext';
+import { useLanguage } from '../../contexts/LanguageContext';
 
-const ToolsSection = ({
-  outils,
-  equipements,
-  selectedOutilTab,
-  setSelectedOutilTab,
-  t,
-  closeAllModals,
-  setShowOutilModal,
-  setShowEquipementModal,
-  setEditingOutil,
-  setOutilForm,
-  setEditingEquipement,
-  setEquipementForm,
-  setPrintOutil,
-  setShowPrintOutilModal,
-  setPrintEquipement,
-  setShowPrintEquipementModal,
-  apiCall,
-  setOutils,
-  setEquipements,
-  showNotification
-}) => {
+const ToolsSection = () => {
+  const { t } = useLanguage();
+  const {
+    outils,
+    equipements,
+    selectedOutilTab,
+    setSelectedOutilTab,
+    closeAllModals,
+    setShowOutilModal,
+    setShowEquipementModal,
+    setEditingOutil,
+    setOutilForm,
+    setEditingEquipement,
+    setEquipementForm,
+    setPrintOutil,
+    setShowPrintOutilModal,
+    setPrintEquipement,
+    setShowPrintEquipementModal,
+    apiCall,
+    setOutils,
+    setEquipements,
+    showNotification
+  } = useApp();
+
   const handleDeleteOutil = async (outil) => {
     if (window.confirm('Êtes-vous sûr de vouloir supprimer cet outil ?')) {
       try {

@@ -1,17 +1,19 @@
 import React from 'react';
+import { useApp } from '../../contexts/AppContext';
 
-const SalesSection = ({
-  opportunites,
-  clients,
-  t,
-  closeAllModals,
-  setShowOpportuniteModal,
-  setSelectedOpportuniteDetails,
-  setShowOpportuniteDetailsModal,
-  apiCall,
-  setOpportunites,
-  showNotification
-}) => {
+const SalesSection = () => {
+  const {
+    opportunites,
+    clients,
+    closeAllModals,
+    setShowOpportuniteModal,
+    setSelectedOpportuniteDetails,
+    setShowOpportuniteDetailsModal,
+    apiCall,
+    setOpportunites,
+    showNotification
+  } = useApp();
+
   const handleDeleteOpportunite = async (opportunite) => {
     if (window.confirm('Êtes-vous sûr de vouloir supprimer cette opportunité ?')) {
       try {
