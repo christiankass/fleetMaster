@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import './App.css';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ThemeProvider, useTheme } from './contexts/ThemeContext';
@@ -73,9 +73,6 @@ const AppContent = () => {
   const { user, logout, accessToken } = useAuth();
   const { t, language, changeLanguage } = useLanguage();
   const { theme, toggleTheme } = useTheme();
-  
-  // Ref pour loadData (permet aux hooks d'y accéder avant sa définition)
-  const loadDataRef = useRef(null);
   
   // Debug user state
   useEffect(() => {
@@ -180,7 +177,8 @@ const AppContent = () => {
   // États pour les abonnements réels depuis le backend
   const [clientSubscriptions, setClientSubscriptions] = useState({});
   const [backendSubscriptionPlans, setBackendSubscriptionPlans] = useState([]);
-  // subscriptionLoading et subscriptionError sont maintenant gérés par useSubscriptions hook
+  const [subscriptionLoading, setSubscriptionLoading] = useState(false);
+  const [subscriptionError, setSubscriptionError] = useState(null);
   const [currentSubscription, setCurrentSubscription] = useState({
     planId: 'basic',
     startDate: '2025-01-01',
@@ -429,134 +427,433 @@ const AppContent = () => {
     }
   };
 
-  // Mettre à jour la ref avec loadData
-  loadDataRef.current = loadData;
-  
-  // Fonction stable pour être passée aux hooks
-  const triggerLoadData = useCallback(() => {
-    if (loadDataRef.current) loadDataRef.current();
-  }, []);
+  // Fonctions CRUD Clients
+  const saveClient = async (e) => {
+    e.preventDefault();
+    try {
+      let savedClient;
+      if (editingClient) {
+        await apiCall('PUT', `/api/clients/${editingClient.id}`, clientForm);
+        savedClient = { ...editingClient, ...clientForm };
+      } else {
+        // Vérifier s'il y a des véhicules avec formules pour utiliser l'endpoint approprié
+        const vehiculesWithFormules = clientForm.vehicules?.filter(v => 
+          v.formule && v.formule !== '' && v.marque && v.modele
+        ) || [];
+        
+        if (vehiculesWithFormules.length > 0) {
+          // Utiliser l'endpoint with-proforma qui crée le client ET les abonnements ET la facture
+          const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/clients/with-proforma`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
+            },
+            body: JSON.stringify(clientForm)
+          });
+          
+          if (response.ok) {
+            savedClient = await response.json();
+            console.log('Client créé avec proforma via endpoint unifié');
+          } else {
+            throw new Error('Erreur lors de la création du client avec proforma');
+          }
+        } else {
+          // Création client normal sans abonnements
+          const response = await apiCall('POST', '/api/clients', clientForm);
+          savedClient = response.data || { ...clientForm, id: Date.now().toString() };
+          console.log('Client créé sans abonnements via endpoint standard');
+        }
+      }
 
-  // ===== HOOKS CRUD - Intégration complète =====
-  
-  // Hook Clients
-  const { saveClient, resetClientForm } = useClients({
-    clientForm,
-    setClientForm,
-    editingClient,
-    setEditingClient,
-    setShowClientModal,
-    setClients,
-    onSuccess: triggerLoadData,
-    showNotification,
-    addNotification,
-    t
-  });
+      // Séquencer les actions pour éviter les conflits ResizeObserver
+      
+      // 1. Fermer le modal immédiatement
+      setShowClientModal(false);
+      
+      // 2. Reset du formulaire rapidement
+      resetClientForm();
+      setEditingClient(null);
+      
+      // 3. Recharger les données après fermeture du modal
+      setTimeout(async () => {
+        try {
+          const response = await apiCall('GET', '/api/clients');
+          setClients(response.data || []);
+          
+          // Si un client avec abonnements a été créé, rafraîchir aussi les abonnements
+          if (savedClient?.id) {
+            await fetchClientSubscriptions(savedClient.id);
+          }
+        } catch (error) {
+          console.error('Erreur rechargement clients:', error);
+        }
+        
+        // 4. Une seule notification finale après tout le reste
+        setTimeout(() => {
+          showNotification(
+            t('msg.clientCreated', { name: `${clientForm.nom} ${clientForm.prenom}` })
+          );
+        }, 100);
+        
+      }, 300);
+      
+    } catch (error) {
+      console.error('Erreur sauvegarde client:', error);
+      addNotification('error', 'Erreur', 'Erreur lors de la sauvegarde du client');
+    }
+  };
 
-  // Hook Services
-  const { saveService } = useServices({
-    serviceForm,
-    setServiceForm,
-    editingService,
-    setEditingService,
-    setShowServiceModal,
-    onSuccess: triggerLoadData,
-    showNotification
-  });
+  const resetClientForm = () => {
+    setClientForm({ 
+      nom: '', postnom: '', prenom: '', email: '', telephone: '', adresse: '', ville: 'Kinshasa', 
+      code_postal: '', pays: 'RDC', devise_preferee: 'USD', 
+      vehicules: [
+        { marque: '', modele: '', numero_chassis: '', plaque: '', formule: 'basic' }
+      ]
+    });
+  };
 
-  // Hook Factures
-  const { saveFacture } = useFactures({
-    factureForm,
-    setFactureForm,
-    editingFacture,
-    setEditingFacture,
-    setShowFactureModal,
-    onSuccess: triggerLoadData,
-    showNotification
-  });
+  // Fonctions CRUD Services
+  const saveService = async (e) => {
+    e.preventDefault();
+    try {
+      const serviceData = {
+        ...serviceForm,
+        prix_usd: parseFloat(serviceForm.prix_usd),
+        prix_fc: parseFloat(serviceForm.prix_fc),
+        duree_estimee: serviceForm.duree_estimee || null
+      };
 
-  // Hook Devis
-  const { saveDevis } = useDevis({
-    devisForm,
-    setDevisForm,
-    setShowDevisModal,
-    onSuccess: triggerLoadData,
-    showNotification
-  });
+      if (editingService) {
+        await apiCall('PUT', `/api/services/${editingService.id}`, serviceData);
+      } else {
+        await apiCall('POST', '/api/services', serviceData);
+      }
 
-  // Hook Proformas
-  const { saveProforma } = useProformas({
-    proformaForm,
-    setProformaForm,
-    setShowProformaModal,
-    onSuccess: triggerLoadData,
-    showNotification
-  });
+      loadData();
+      setShowServiceModal(false);
+      setServiceForm({ nom: '', description: '', prix_usd: '', prix_fc: '', categorie: '', duree_estimee: '' });
+      setEditingService(null);
+      showNotification(editingService ? t('msg.serviceModified') : t('msg.serviceCreated'));
+    } catch (error) {
+      console.error('Erreur sauvegarde service:', error);
+      showNotification('Erreur lors de la sauvegarde du service', 'error');
+    }
+  };
 
-  // Hook Missions
-  const { saveMission, resetMissionForm } = useMissions({
-    missionForm,
-    setMissionForm,
-    editingMission,
-    setEditingMission,
-    setShowMissionModal,
-    onSuccess: triggerLoadData,
-    showNotification
-  });
+  // Fonctions CRUD Factures
+  const saveFacture = async (e) => {
+    e.preventDefault();
+    try {
+      const factureData = {
+        ...factureForm,
+        items: factureForm.items.filter(item => item.service_id && item.quantite > 0)
+      };
 
-  // Hook Paiements
-  const { savePaiement } = usePaiements({
-    paiementForm,
-    setPaiementForm,
-    setShowPaiementModal,
-    onSuccess: triggerLoadData,
-    showNotification
-  });
+      if (editingFacture) {
+        await apiCall('PUT', `/api/factures/${editingFacture.id}`, factureData);
+      } else {
+        await apiCall('POST', '/api/factures', factureData);
+      }
 
-  // Hook Outils
-  const { saveOutil } = useOutils({
-    outilForm,
-    setOutilForm,
-    editingOutil,
-    setEditingOutil,
-    setShowOutilModal,
-    onSuccess: triggerLoadData,
-    showNotification,
-    user
-  });
+      loadData();
+      setShowFactureModal(false);
+      setFactureForm({ 
+        client_id: '', 
+        items: [{ service_id: '', quantite: 1, prix_unitaire: '', description: '' }], 
+        devise: 'USD', 
+        notes: '', 
+        numero: '' 
+      });
+      setEditingFacture(null);
+      showNotification(editingFacture ? 'Facture modifiée avec succès' : 'Facture créée avec succès');
+    } catch (error) {
+      console.error('Erreur sauvegarde facture:', error);
+      showNotification('Erreur lors de la sauvegarde de la facture', 'error');
+    }
+  };
 
-  // Hook Equipements
-  const { saveEquipement } = useEquipements({
-    equipementForm,
-    setEquipementForm,
-    editingEquipement,
-    setEditingEquipement,
-    setShowEquipementModal,
-    onSuccess: triggerLoadData,
-    showNotification
-  });
+  // Fonctions CRUD Paiements
+  const savePaiement = async (e) => {
+    e.preventDefault();
+    try {
+      const paiementData = {
+        ...paiementForm,
+        montant: parseFloat(paiementForm.montant)
+      };
 
-  // Hook Opportunités
-  const { saveOpportunite } = useOpportunites({
-    opportuniteForm,
-    setOpportuniteForm,
-    editingOpportunite,
-    setEditingOpportunite,
-    setShowOpportuniteModal,
-    onSuccess: triggerLoadData,
-    showNotification
-  });
+      await apiCall('POST', '/api/paiements', paiementData);
 
-  // Hook Catégories
-  const { saveCategory, deleteCategory } = useCategories({
-    categoryForm,
-    setCategoryForm,
-    setShowCategoryModal,
-    onSuccess: triggerLoadData,
-    showNotification
-  });
+      loadData();
+      setShowPaiementModal(false);
+      setPaiementForm({
+        facture_id: '',
+        montant: '',
+        devise: 'USD', 
+        methode_paiement: 'especes',
+        reference_transaction: '',
+        notes: ''
+      });
+      showNotification('Paiement enregistré avec succès');
+    } catch (error) {
+      console.error('Erreur sauvegarde paiement:', error);
+      showNotification('Erreur lors de la sauvegarde du paiement', 'error');
+    }
+  };
 
-  // ===== FIN HOOKS CRUD =====
+  // Fonctions CRUD Devis
+  const saveDevis = async (e) => {
+    e.preventDefault();
+    try {
+      const devisData = {
+        ...devisForm,
+        items: devisForm.items.filter(item => item.service_id && item.quantite > 0),
+        validite_jours: parseInt(devisForm.validite_jours)
+      };
+
+      await apiCall('POST', '/api/devis', devisData);
+
+      loadData();
+      setShowDevisModal(false);
+      setDevisForm({ 
+        client_id: '', 
+        items: [{ service_id: '', quantite: 1, prix_unitaire: '', description: '' }], 
+        devise: 'USD', 
+        notes: '', 
+        validite_jours: 30 
+      });
+      showNotification('Devis créé avec succès');
+    } catch (error) {
+      console.error('Erreur sauvegarde devis:', error);
+      showNotification('Erreur lors de la sauvegarde du devis', 'error');
+    }
+  };
+
+  // Fonctions CRUD Proformas
+  const saveProforma = async (e) => {
+    e.preventDefault();
+    try {
+      const proformaData = {
+        ...proformaForm,
+        items: proformaForm.items.filter(item => item.service_id && item.quantite > 0),
+        validite_jours: parseInt(proformaForm.validite_jours)
+      };
+
+      await apiCall('POST', '/api/proformas', proformaData);
+
+      loadData();
+      setShowProformaModal(false);
+      setProformaForm({ 
+        client_id: '', 
+        items: [{ service_id: '', quantite: 1, prix_unitaire: '', description: '' }], 
+        devise: 'USD', 
+        notes: '', 
+        validite_jours: 30 
+      });
+      showNotification('Proforma créé avec succès');
+    } catch (error) {
+      console.error('Erreur sauvegarde proforma:', error);
+      showNotification('Erreur lors de la sauvegarde du proforma', 'error');
+    }
+  };
+
+  // Fonctions CRUD Missions
+  const saveMission = async (e) => {
+    e.preventDefault();
+    try {
+      const missionData = {
+        ...missionForm,
+        nombre_jours: parseInt(missionForm.nombre_jours) || 1
+      };
+
+      if (editingMission) {
+        await apiCall('PUT', `/api/missions/${editingMission.id}`, missionData);
+      } else {
+        await apiCall('POST', '/api/missions', missionData);
+      }
+
+      loadData();
+      setShowMissionModal(false);
+      setMissionForm({
+        titre: '',
+        province: '',
+        pays: '',
+        nombre_jours: 1,
+        installation: '',
+        equipement: '',
+        vehicule: '',
+        moto: '',
+        rapport_installation: '',
+        rapport_mission: '',
+        outil_installation: '',
+        autres: '',
+        client_id: '',
+        technicien_id: '',
+        statut: 'planifiee'
+      });
+      setEditingMission(null);
+      showNotification(editingMission ? 'Mission modifiée avec succès' : 'Mission créée avec succès');
+    } catch (error) {
+      console.error('Erreur sauvegarde mission:', error);
+      showNotification('Erreur lors de la sauvegarde de la mission', 'error');
+    }
+  };
+
+  // Fonctions CRUD Opportunités
+  const saveOpportunite = async (e) => {
+    e.preventDefault();
+    try {
+      const opportuniteData = {
+        ...opportuniteForm,
+        valeur_estimee_usd: parseFloat(opportuniteForm.valeur_estimee_usd),
+        probabilite: parseInt(opportuniteForm.probabilite)
+      };
+
+      await apiCall('POST', '/api/opportunites', opportuniteData);
+
+      loadData();
+      setShowOpportuniteModal(false);
+      setOpportuniteForm({ 
+        titre: '', 
+        description: '', 
+        client_id: '', 
+        valeur_estimee_usd: '', 
+        devise: 'USD', 
+        probabilite: 50, 
+        etape: 'prospect', 
+        priorite: 'moyenne', 
+        notes: '' 
+      });
+      showNotification('Opportunité créée avec succès');
+    } catch (error) {
+      console.error('Erreur sauvegarde opportunité:', error);
+      showNotification('Erreur lors de la sauvegarde de l\'opportunité', 'error');
+    }
+  };
+
+  // Fonctions CRUD Outils
+  const saveOutil = async (e) => {
+    e.preventDefault();
+    try {
+      const outilData = {
+        ...outilForm,
+        quantite_stock: parseInt(outilForm.quantite_stock),
+        prix_unitaire_usd: parseFloat(outilForm.prix_unitaire_usd)
+      };
+
+      if (editingOutil) {
+        await apiCall('PUT', `/api/outils/${editingOutil.id}`, outilData);
+      } else {
+        await apiCall('POST', '/api/outils', outilData);
+      }
+
+      loadData();
+      setShowOutilModal(false);
+      setOutilForm({
+        nom: '', 
+        description: '', 
+        reference: '', 
+        quantite_stock: 0, 
+        prix_unitaire_usd: '',
+        fournisseur: '', 
+        date_achat: '', 
+        etat: 'neuf', 
+        localisation: '', 
+        numero_serie: ''
+      });
+      setEditingOutil(null);
+      showNotification(editingOutil ? 'Outil modifié avec succès' : 'Outil créé avec succès');
+    } catch (error) {
+      console.error('Erreur sauvegarde outil:', error);
+      showNotification('Erreur lors de la sauvegarde de l\'outil', 'error');
+    }
+  };
+
+  // Fonctions CRUD Équipements
+  const saveEquipement = async (e) => {
+    e.preventDefault();
+    try {
+      const equipementData = {
+        ...equipementForm,
+        prix_achat_usd: parseFloat(equipementForm.prix_achat_usd) || 0,
+        garantie_mois: parseInt(equipementForm.garantie_mois) || 0
+      };
+
+      if (editingEquipement) {
+        await apiCall('PUT', `/api/equipements/${editingEquipement.id}`, equipementData);
+      } else {
+        await apiCall('POST', '/api/equipements', equipementData);
+      }
+
+      loadData();
+      setShowEquipementModal(false);
+      setEquipementForm({
+        nom: '',
+        description: '',
+        type_equipement: '',
+        marque: '',
+        modele: '',
+        numero_serie: '',
+        puissance: '',
+        capacite: '',
+        tension: '',
+        annee_fabrication: '',
+        date_installation: '',
+        localisation: '',
+        etat: 'neuf',
+        fournisseur: '',
+        prix_achat_usd: '',
+        garantie_mois: '',
+        notes: ''
+      });
+      setEditingEquipement(null);
+      showNotification(editingEquipement ? 'Équipement modifié avec succès' : 'Équipement créé avec succès');
+    } catch (error) {
+      console.error('Erreur sauvegarde équipement:', error);
+      showNotification('Erreur lors de la sauvegarde de l\'équipement', 'error');
+    }
+  };
+
+  // Fonctions CRUD Entrepôts
+  const saveCategory = async (e) => {
+    e.preventDefault();
+    try {
+      if (editingCategory) {
+        await apiCall('PUT', `/api/categories/${editingCategory.id}`, categoryForm);
+        showNotification('Catégorie modifiée avec succès', 'success');
+      } else {
+        await apiCall('POST', '/api/categories', categoryForm);
+        showNotification(t('msg.categoryCreated'), 'success');
+      }
+
+      // Recharger les catégories
+      const categoriesRes = await apiCall('GET', '/api/categories');
+      setCategories(categoriesRes.data || categoriesRes || []);
+      
+      setCategoryForm({ nom: '', description: '' });
+      setEditingCategory(null);
+    } catch (error) {
+      console.error('Erreur sauvegarde catégorie:', error);
+      showNotification('Erreur lors de la sauvegarde de la catégorie', 'error');
+    }
+  };
+
+  const deleteCategory = async (categoryId) => {
+    try {
+      await apiCall('DELETE', `/api/categories/${categoryId}`);
+      
+      // Recharger les catégories après suppression
+      const categoriesRes = await apiCall('GET', '/api/categories');
+      setCategories(categoriesRes.data || categoriesRes || []);
+      
+      showNotification('Catégorie supprimée avec succès', 'success');
+    } catch (error) {
+      console.error('Erreur suppression catégorie:', error);
+      showNotification('Erreur lors de la suppression de la catégorie', 'error');
+    }
+  };
+
 
   // Fonction pour fermer tous les modals
   // Générer les données du rapport
@@ -691,36 +988,344 @@ const AppContent = () => {
     }, 2000);
   };
 
-  // Hook Subscriptions
-  const {
-    subscriptionLoading,
-    subscriptionError,
-    fetchBackendSubscriptionPlans,
-    fetchClientSubscriptions,
-    fetchAllClientSubscriptions,
-    createVehicleSubscription,
-    updateVehicleSubscription,
-    toggleVehicleAutoRenewal,
-    synchronizeSubscriptions,
-    createVehicleSubscriptionForVehicle,
-    generateProformaForExistingClient,
-    calculateClientSubscriptionTotal
-  } = useSubscriptions({
-    clients,
-    backendSubscriptionPlans,
-    setBackendSubscriptionPlans,
-    subscriptionPlans,
-    setSubscriptionPlans,
-    clientSubscriptions,
-    setClientSubscriptions,
-    addNotification,
-    user
-  });
+  // Fonctions pour les abonnements
+  
+  // Récupérer les plans d'abonnement du backend - Version sécurisée
+  const fetchBackendSubscriptionPlans = async () => {
+    try {
+      setSubscriptionLoading(true);
+      setSubscriptionError(null);
+      
+      const token = localStorage.getItem('accessToken');
+      
+      if (!token || !user) {
+        // Pas de token ou utilisateur, arrêter silencieusement
+        setSubscriptionLoading(false);
+        return;
+      }
+      
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/subscription-plans`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
 
-  // Fonctions UI pour les abonnements (non déplacées dans le hook)
+      if (response.ok) {
+        const plans = await response.json();
+        setBackendSubscriptionPlans(plans);
+        
+        // Éviter les re-rendus excessifs en batch
+        requestAnimationFrame(() => {
+          const updatedPlans = subscriptionPlans.map(frontendPlan => {
+            const backendPlan = plans.find(p => p.name.toLowerCase() === frontendPlan.name.toLowerCase());
+            if (backendPlan) {
+              return {
+                ...frontendPlan,
+                price: backendPlan.price_usd,
+                price_fc: backendPlan.price_fc
+              };
+            }
+            return frontendPlan;
+          });
+          setSubscriptionPlans(updatedPlans);
+        });
+      } else {
+        // Ne pas faire échouer l'app pour une erreur d'abonnements
+        console.warn('Impossible de charger les plans d\'abonnement');
+        setSubscriptionError('Plans d\'abonnement indisponibles');
+      }
+    } catch (error) {
+      console.warn('Erreur récupération plans (non critique):', error);
+      setSubscriptionError('Erreur chargement plans');
+    } finally {
+      setSubscriptionLoading(false);
+    }
+  };
+
+  // Récupérer les abonnements d'un client spécifique
+  const fetchClientSubscriptions = async (clientId) => {
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/clients/${clientId}/subscriptions`, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
+        }
+      });
+
+      if (response.ok) {
+        const subscriptionData = await response.json();
+        setClientSubscriptions(prev => ({
+          ...prev,
+          [clientId]: subscriptionData
+        }));
+        return subscriptionData;
+      } else {
+        throw new Error('Erreur lors de la récupération des abonnements');
+      }
+    } catch (error) {
+      console.error('Erreur récupération abonnements:', error);
+      return null;
+    }
+  };
+
+  // Récupérer tous les abonnements de tous les clients - Version sécurisée
+  const fetchAllClientSubscriptions = async () => {
+    try {
+      setSubscriptionLoading(true);
+      setSubscriptionError(null);
+      
+      if (!clients || clients.length === 0) {
+        setSubscriptionLoading(false);
+        return;
+      }
+      
+      // Éviter les promesses en parallèle qui créent des cascades
+      const results = [];
+      for (const client of clients) {
+        try {
+          const result = await fetchClientSubscriptions(client.id);
+          results.push(result);
+          // Petit délai pour éviter la surcharge
+          await new Promise(resolve => setTimeout(resolve, 50));
+        } catch (error) {
+          console.warn(`Erreur abonnements client ${client.id}:`, error);
+        }
+      }
+      
+    } catch (error) {
+      console.warn('Erreur récupération abonnements (non critique):', error);
+      setSubscriptionError('Erreur chargement abonnements');
+    } finally {
+      setSubscriptionLoading(false);
+    }
+  };
+
+  // Synchroniser les abonnements avec les formules des véhicules
+  const synchronizeSubscriptions = async (clientId, client) => {
+    try {
+      const vehiclesWithFormulas = client.vehicules?.filter(v => v.formule && v.formule !== '') || [];
+      
+      if (vehiclesWithFormulas.length === 0) {
+        return;
+      }
+
+      // Récupérer les abonnements existants
+      const existingSubscriptions = await fetchClientSubscriptions(clientId);
+      
+      // Créer les abonnements manquants
+      for (let vehicleIndex = 0; vehicleIndex < vehiclesWithFormulas.length; vehicleIndex++) {
+        const vehicule = vehiclesWithFormulas[vehicleIndex];
+        const hasExistingSubscription = existingSubscriptions?.subscriptions?.some(
+          sub => sub.vehicle_index === vehicleIndex && sub.status === 'active'
+        );
+
+        if (!hasExistingSubscription) {
+          const plan = backendSubscriptionPlans.find(p => 
+            p.name.toLowerCase() === vehicule.formule.toLowerCase()
+          );
+          
+          if (plan) {
+            await createVehicleSubscription(clientId, vehicleIndex, plan.id);
+          }
+        }
+      }
+
+      // Refetch après synchronisation
+      await fetchClientSubscriptions(clientId);
+    } catch (error) {
+      console.error('Erreur synchronisation abonnements:', error);
+    }
+  };
+
+  // Créer un abonnement pour un véhicule
+  const createVehicleSubscription = async (clientId, vehicleIndex, planId) => {
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/clients/${clientId}/subscriptions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
+        },
+        body: JSON.stringify({
+          client_id: clientId,
+          vehicle_index: vehicleIndex,
+          plan_id: planId,
+          auto_renewal: true
+        })
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        addNotification('success', 'Abonnement créé', `Abonnement créé pour le véhicule ${result.vehicle.marque} ${result.vehicle.modele}`);
+        return result;
+      } else {
+        throw new Error('Erreur lors de la création de l\'abonnement');
+      }
+    } catch (error) {
+      console.error('Erreur création abonnement:', error);
+      addNotification('error', 'Erreur', 'Erreur lors de la création de l\'abonnement');
+      return null;
+    }
+  };
+
+  // Calculer le montant total des abonnements d'un client
+  const calculateClientSubscriptionTotal = (clientId) => {
+    const clientSub = clientSubscriptions[clientId];
+    
+    // Debug: log pour voir ce qui se passe
+    console.log('calculateClientSubscriptionTotal - clientId:', clientId, 'clientSub:', clientSub);
+    
+    if (!clientSub) {
+      return { 
+        monthly_usd: 0, 
+        monthly_fc: 0, 
+        annual_usd: 0, 
+        annual_fc: 0, 
+        active_subscriptions: 0 
+      };
+    }
+    
+    return {
+      monthly_usd: clientSub.total_monthly_usd || 0,
+      monthly_fc: clientSub.total_monthly_fc || 0,
+      annual_usd: clientSub.total_annual_usd || 0,
+      annual_fc: clientSub.total_annual_fc || 0,
+      active_subscriptions: clientSub.active_subscriptions || 0
+    };
+  };
+
+  // Changer l'abonnement d'un véhicule spécifique
+  const changeVehicleSubscription = (clientId, vehicleIndex, currentSubscription) => {
+    // Ouvrir un modal pour sélectionner le nouveau plan
+    const newPlanId = window.prompt(
+      `Plans disponibles:\n${backendSubscriptionPlans.map(p => `${p.name} - $${p.price_usd}/an`).join('\n')}\n\nEntrez le nom du nouveau plan:`
+    );
+    
+    if (!newPlanId) return;
+    
+    const selectedPlan = backendSubscriptionPlans.find(p => 
+      p.name.toLowerCase() === newPlanId.toLowerCase()
+    );
+    
+    if (!selectedPlan) {
+      addNotification('error', 'Erreur', 'Plan non trouvé');
+      return;
+    }
+    
+    updateVehicleSubscription(clientId, vehicleIndex, selectedPlan.id, currentSubscription.id);
+  };
+
+  // Mettre à jour l'abonnement d'un véhicule
+  const updateVehicleSubscription = async (clientId, vehicleIndex, newPlanId, subscriptionId) => {
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/vehicle-subscriptions/${subscriptionId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
+        },
+        body: JSON.stringify({
+          plan_id: newPlanId
+        })
+      });
+
+      if (response.ok) {
+        // Rafraîchir les abonnements
+        await fetchClientSubscriptions(clientId);
+        addNotification('success', 'Abonnement modifié', 'Le plan d\'abonnement a été mis à jour avec succès');
+      } else {
+        throw new Error('Erreur lors de la modification de l\'abonnement');
+      }
+    } catch (error) {
+      console.error('Erreur modification abonnement:', error);
+      addNotification('error', 'Erreur', 'Impossible de modifier l\'abonnement');
+    }
+  };
+
+  // Toggle auto-renewal pour un véhicule spécifique
+  const toggleVehicleAutoRenewal = async (clientId, vehicleIndex, subscription) => {
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/vehicle-subscriptions/${subscription.id}/toggle-renewal`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
+        }
+      });
+
+      if (response.ok) {
+        // Rafraîchir les abonnements
+        await fetchClientSubscriptions(clientId);
+        addNotification('success', 'Auto-renouvellement', 
+          `Auto-renouvellement ${subscription.auto_renewal ? 'désactivé' : 'activé'}`);
+      } else {
+        throw new Error('Erreur lors de la modification du renouvellement automatique');
+      }
+    } catch (error) {
+      console.error('Erreur toggle auto-renewal:', error);
+      addNotification('error', 'Erreur', 'Impossible de modifier le renouvellement automatique');
+    }
+  };
+
+  // Créer un abonnement pour un véhicule spécifique
+  const createVehicleSubscriptionForVehicle = async (clientId, vehicleIndex) => {
+    const planName = window.prompt(
+      `Plans disponibles:\n${backendSubscriptionPlans.map(p => `${p.name} - $${p.price_usd}/an`).join('\n')}\n\nEntrez le nom du plan:`
+    );
+    
+    if (!planName) return;
+    
+    const selectedPlan = backendSubscriptionPlans.find(p => 
+      p.name.toLowerCase() === planName.toLowerCase()
+    );
+    
+    if (!selectedPlan) {
+      addNotification('error', 'Erreur', 'Plan non trouvé');
+      return;
+    }
+    
+    await createVehicleSubscription(clientId, vehicleIndex, selectedPlan.id);
+    await fetchClientSubscriptions(clientId);
+  };
+  // Générer une facture proforma pour un client existant (sans créer le client)
+  const generateProformaForExistingClient = async (clientId) => {
+    try {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/clients/${clientId}/generate-proforma`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
+        }
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        
+        // Rafraîchir les données après génération
+        await loadData();
+        await fetchClientSubscriptions(clientId);
+        
+        addNotification(
+          'success', 
+          'Facture proforma générée', 
+          `Facture proforma créée pour ${result.subscriptions_count} abonnement(s)`
+        );
+        
+        return result;
+      } else {
+        throw new Error('Erreur lors de la génération de la facture proforma');
+      }
+    } catch (error) {
+      console.error('Erreur génération proforma:', error);
+      addNotification('error', 'Erreur', 'Impossible de générer la facture proforma');
+      return null;
+    }
+  };
+
   const updatePlanPrice = (planId, newPrice) => {
     setSubscriptionPlans(plans => 
-      plans.map(plan => plan.id === planId ? { ...plan, price: newPrice } : plan)
+      plans.map(plan => 
+        plan.id === planId ? { ...plan, price: newPrice } : plan
+      )
     );
     addNotification('success', t('subscriptions.success'), t('subscriptions.priceUpdated'));
   };
@@ -729,38 +1334,74 @@ const AppContent = () => {
     const newPlan = subscriptionPlans.find(p => p.id === newPlanId);
     const vehicleCount = clients.reduce((total, client) => total + (client.vehicules?.length || 0), 0);
     
-    if (newPlan?.vehicleLimit && vehicleCount > newPlan.vehicleLimit) {
+    // Vérifier les limites de véhicules
+    if (newPlan.vehicleLimit && vehicleCount > newPlan.vehicleLimit) {
       addNotification('error', t('subscriptions.error'), 
         t('subscriptions.vehicleLimitExceeded', { limit: newPlan.vehicleLimit, current: vehicleCount }));
       return;
     }
 
-    setCurrentSubscription(prev => ({ ...prev, planId: newPlanId, vehicleCount }));
-    addNotification('success', t('subscriptions.success'), t('subscriptions.planChanged', { plan: newPlan?.name }));
+    setCurrentSubscription(prev => ({
+      ...prev,
+      planId: newPlanId,
+      vehicleCount: vehicleCount
+    }));
+    
+    // Générer une facture pour le changement de plan si nécessaire
+    generateSubscriptionInvoice(newPlan, vehicleCount);
+    addNotification('success', t('subscriptions.success'), t('subscriptions.planChanged', { plan: newPlan.name }));
+  };
+
+  const generateSubscriptionInvoice = (plan, vehicleCount) => {
+    const newInvoice = {
+      id: `SUB-${Date.now()}`,
+      numero: `SUB-${factures.length + 1}`.padStart(8, '0'),
+      client_id: 'system',
+      client_nom: 'Abonnement Système',
+      date_creation: new Date().toISOString().split('T')[0],
+      date_echeance: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      items: [{
+        nom: `Abonnement ${plan.name} - ${vehicleCount} véhicules`,
+        quantite: 1,
+        prix_unitaire: plan.price,
+        total: plan.price
+      }],
+      total: plan.price,
+      devise: 'USD',
+      statut: 'payee',
+      type: 'subscription'
+    };
+
+    setFactures(prev => [...prev, newInvoice]);
+    addNotification('info', t('invoices.created'), t('subscriptions.invoiceGenerated'));
   };
 
   const toggleAutoRenewal = () => {
-    setCurrentSubscription(prev => ({ ...prev, autoRenewal: !prev.autoRenewal }));
+    setCurrentSubscription(prev => ({
+      ...prev,
+      autoRenewal: !prev.autoRenewal
+    }));
     addNotification('success', t('subscriptions.success'), 
       currentSubscription.autoRenewal ? t('subscriptions.autoRenewalDisabled') : t('subscriptions.autoRenewalEnabled'));
   };
 
   const handlePlanChange = (planId) => {
-    setCurrentSubscription(prev => ({ ...prev, planId }));
+    setCurrentSubscription(prev => ({
+      ...prev,
+      planId: planId
+    }));
     showNotification('Plan mis à jour avec succès', 'success');
   };
 
-  const changeVehicleSubscription = (clientId, vehicleIndex, currentSubscription) => {
-    const newPlanId = window.prompt(
-      `Plans disponibles:\n${backendSubscriptionPlans.map(p => `${p.name} - $${p.price_usd}/an`).join('\n')}\n\nEntrez le nom du nouveau plan:`
-    );
-    if (!newPlanId) return;
-    const selectedPlan = backendSubscriptionPlans.find(p => p.name.toLowerCase() === newPlanId.toLowerCase());
-    if (!selectedPlan) {
-      addNotification('error', 'Erreur', 'Plan non trouvé');
-      return;
-    }
-    updateVehicleSubscription(clientId, vehicleIndex, selectedPlan.id, currentSubscription.id);
+  const handleSubscriptionRenewal = () => {
+    const today = new Date();
+    const nextYear = new Date(today.setFullYear(today.getFullYear() + 1));
+    setCurrentSubscription(prev => ({
+      ...prev,
+      endDate: nextYear.toISOString().split('T')[0],
+      status: 'active'
+    }));
+    showNotification('Abonnement renouvelé avec succès', 'success');
   };
 
   // Générer le rapport au chargement et changement de type
