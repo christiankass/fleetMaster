@@ -14,6 +14,20 @@ import axios from 'axios';
 
 // Services et Hooks
 import { api } from './services';
+import { 
+  useClients,
+  useServices,
+  useFactures,
+  useDevis,
+  useProformas,
+  useMissions,
+  usePaiements,
+  useOutils,
+  useEquipements,
+  useOpportunites,
+  useCategories,
+  useSubscriptions 
+} from './hooks';
 
 // Constantes
 import { MARQUES_AUTOMOBILES, MODELES_POPULAIRES, FORMULES_SERVICE, getNavigationItems } from './constants';
