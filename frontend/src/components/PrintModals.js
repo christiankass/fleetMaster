@@ -1,9 +1,9 @@
 import React from 'react';
-import PrintableInvoice from '../PrintableInvoice';
-import PrintableClient from '../PrintableClient';
-import PrintableMission from '../PrintableMission';
-import PrintableOutil from '../PrintableOutil';
-import PrintableEquipement from '../PrintableEquipement';
+import PrintableInvoice from './PrintableInvoice';
+import PrintableClient from './PrintableClient';
+import PrintableMission from './PrintableMission';
+import PrintableOutil from './PrintableOutil';
+import PrintableEquipement from './PrintableEquipement';
 
 /**
  * Composant regroupant tous les modaux d'impression
