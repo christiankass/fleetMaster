@@ -4,40 +4,44 @@ import PrintableClient from './PrintableClient';
 import PrintableMission from './PrintableMission';
 import PrintableOutil from './PrintableOutil';
 import PrintableEquipement from './PrintableEquipement';
+import { useApp } from '../contexts/AppContext';
 
 /**
  * Composant regroupant tous les modaux d'impression
+ * Refactorisé pour utiliser useApp() directement
  */
-const PrintModals = ({
-  // Facture
-  showPrintModal,
-  printFacture,
-  setShowPrintModal,
-  setPrintFacture,
-  clients,
-  services,
-  entrepriseSettings,
-  // Client
-  showPrintClientModal,
-  printClient,
-  setShowPrintClientModal,
-  setPrintClient,
-  // Mission
-  showPrintMissionModal,
-  printMission,
-  setShowPrintMissionModal,
-  setPrintMission,
-  // Outil
-  showPrintOutilModal,
-  printOutil,
-  setShowPrintOutilModal,
-  setPrintOutil,
-  // Equipement
-  showPrintEquipementModal,
-  printEquipement,
-  setShowPrintEquipementModal,
-  setPrintEquipement
-}) => {
+const PrintModals = () => {
+  const {
+    // Facture
+    showPrintModal,
+    printFacture,
+    setShowPrintModal,
+    setPrintFacture,
+    clients,
+    services,
+    entrepriseSettings,
+    // Client
+    showPrintClientModal,
+    printClient,
+    setShowPrintClientModal,
+    setPrintClient,
+    // Mission
+    showPrintMissionModal,
+    printMission,
+    setShowPrintMissionModal,
+    setPrintMission,
+    // Outil
+    showPrintOutilModal,
+    printOutil,
+    setShowPrintOutilModal,
+    setPrintOutil,
+    // Equipement
+    showPrintEquipementModal,
+    printEquipement,
+    setShowPrintEquipementModal,
+    setPrintEquipement
+  } = useApp();
+
   return (
     <>
       {/* Modal d'impression de facture */}

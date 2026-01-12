@@ -1,10 +1,14 @@
 import React, { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useApp } from '../contexts/AppContext';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
 
-const Login = ({ logoUrl, appName = 'FleetMaster' }) => {
+/**
+ * Composant Login refactorisé pour utiliser useApp() directement
+ */
+const Login = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
@@ -12,6 +16,9 @@ const Login = ({ logoUrl, appName = 'FleetMaster' }) => {
     const [error, setError] = useState('');
     const { login } = useAuth();
     const { t } = useLanguage();
+    const { appConfig } = useApp();
+
+    const { logoUrl, appName } = appConfig || { logoUrl: '/logo.png', appName: 'FleetMaster' };
 
     // Construire l'URL du logo
     const getLogoSrc = () => {
@@ -39,7 +46,6 @@ const Login = ({ logoUrl, appName = 'FleetMaster' }) => {
         <div className="min-h-screen bg-gradient-to-br from-purple-600 via-blue-600 to-teal-500 dark:from-gray-800 dark:via-gray-900 dark:to-black flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 transition-colors duration-300">
             <div className="max-w-md w-full space-y-8">
 
-
                 {/* Logo et titre */}
                 <div className="text-center">
                     <div className="mx-auto w-24 h-24 bg-white dark:bg-gray-800 rounded-xl flex items-center justify-center shadow-lg overflow-hidden p-2">
@@ -53,7 +59,7 @@ const Login = ({ logoUrl, appName = 'FleetMaster' }) => {
                         />
                     </div>
                     <h2 className="mt-6 text-3xl font-extrabold text-white">
-                        {appName}
+                        {appName || 'FleetMaster'}
                     </h2>
                     <p className="mt-2 text-sm text-blue-100 dark:text-gray-300">
                         {t('login.subtitle')}
