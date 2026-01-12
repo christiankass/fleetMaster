@@ -1,18 +1,25 @@
 import React from 'react';
+import { useApp } from '../../contexts/AppContext';
+import { getNavigationItems } from '../../constants';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
 
-const Sidebar = ({
-  appConfig,
-  navigationItems,
-  activeSection,
-  setActiveSection,
-  sidebarCollapsed,
-  setSidebarCollapsed,
-  mobileMenuOpen,
-  setMobileMenuOpen,
-  canAccessSection
-}) => {
+const Sidebar = () => {
+  const { t } = useLanguage();
+  const {
+    appConfig,
+    activeSection,
+    setActiveSection,
+    sidebarCollapsed,
+    setSidebarCollapsed,
+    mobileMenuOpen,
+    setMobileMenuOpen,
+    canAccessSection
+  } = useApp();
+
+  const navigationItems = getNavigationItems(t);
+
   return (
     <div className={`
       ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'} 
