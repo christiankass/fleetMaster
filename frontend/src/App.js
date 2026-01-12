@@ -54,9 +54,10 @@ const AppContent = () => {
   const { user } = useAuth();
   const { t } = useLanguage();
   
-  // Utiliser le Context
+  // Utiliser le Context - Version finale simplifiée
   const {
     activeSection,
+    setActiveSection,
     sidebarCollapsed,
     mobileMenuOpen,
     setMobileMenuOpen,
@@ -70,40 +71,13 @@ const AppContent = () => {
     markNotificationAsRead,
     markAllNotificationsAsRead,
     deleteNotification,
-    canAccessSection,
-    appConfig,
-    
-    // Print modals
-    showPrintModal,
-    printFacture,
-    setShowPrintModal,
-    setPrintFacture,
-    showPrintClientModal,
-    printClient,
-    setShowPrintClientModal,
-    setPrintClient,
-    showPrintMissionModal,
-    printMission,
-    setShowPrintMissionModal,
-    setPrintMission,
-    showPrintOutilModal,
-    printOutil,
-    setShowPrintOutilModal,
-    setPrintOutil,
-    showPrintEquipementModal,
-    printEquipement,
-    setShowPrintEquipementModal,
-    setPrintEquipement,
-    clients,
-    services,
-    entrepriseSettings,
-    setActiveSection
+    canAccessSection
   } = useApp();
 
   // Navigation items
   const navigationItems = getNavigationItems(t);
 
-  // ===== RENDU DES SECTIONS (Simplifié - composants utilisent useApp() directement) =====
+  // ===== RENDU DES SECTIONS (Tous les composants utilisent useApp() directement) =====
   const renderContent = () => {
     switch (activeSection) {
       case 'dashboard': return <Dashboard />;
@@ -129,8 +103,9 @@ const AppContent = () => {
     }
   };
 
+  // Si pas connecté, afficher Login (qui utilise useApp() directement)
   if (!user) {
-    return <Login logoUrl={appConfig.logoUrl} appName={appConfig.appName} />;
+    return <Login />;
   }
 
   return (
@@ -163,7 +138,7 @@ const AppContent = () => {
         </main>
       </div>
 
-      {/* ===== MODALS (utilisent useApp() directement) ===== */}
+      {/* ===== MODALS (tous utilisent useApp() directement) ===== */}
       <ClientModal />
       <ServiceModal />
       <FactureModal />
@@ -285,32 +260,8 @@ const AppContent = () => {
         </div>
       </div>
 
-      {/* Print Modals */}
-      <PrintModals
-        showPrintModal={showPrintModal}
-        printFacture={printFacture}
-        setShowPrintModal={setShowPrintModal}
-        setPrintFacture={setPrintFacture}
-        clients={clients}
-        services={services}
-        entrepriseSettings={entrepriseSettings}
-        showPrintClientModal={showPrintClientModal}
-        printClient={printClient}
-        setShowPrintClientModal={setShowPrintClientModal}
-        setPrintClient={setPrintClient}
-        showPrintMissionModal={showPrintMissionModal}
-        printMission={printMission}
-        setShowPrintMissionModal={setShowPrintMissionModal}
-        setPrintMission={setPrintMission}
-        showPrintOutilModal={showPrintOutilModal}
-        printOutil={printOutil}
-        setShowPrintOutilModal={setShowPrintOutilModal}
-        setPrintOutil={setPrintOutil}
-        showPrintEquipementModal={showPrintEquipementModal}
-        printEquipement={printEquipement}
-        setShowPrintEquipementModal={setShowPrintEquipementModal}
-        setPrintEquipement={setPrintEquipement}
-      />
+      {/* Print Modals - utilise useApp() directement */}
+      <PrintModals />
     </div>
   );
 };
