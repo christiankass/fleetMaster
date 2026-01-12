@@ -1,5 +1,7 @@
 import React from 'react';
 import ModalWrapper from './ModalWrapper';
+import { useApp } from '../../contexts/AppContext';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const MARQUES_AUTOMOBILES = [
   "Acura", "Alfa Romeo", "Aston Martin", "Audi", "Bentley", "BMW", "Bugatti", "Buick",
@@ -13,15 +15,19 @@ const MARQUES_AUTOMOBILES = [
 
 const FORMULES_SERVICE = ["Basic", "Standard", "Premium"];
 
-const ClientModal = ({
-  isOpen,
-  onClose,
-  clientForm,
-  setClientForm,
-  editingClient,
-  t,
-  onSubmit
-}) => {
+const ClientModal = () => {
+  const { t } = useLanguage();
+  const {
+    showClientModal,
+    setShowClientModal,
+    clientForm,
+    setClientForm,
+    editingClient,
+    setEditingClient,
+    resetClientForm,
+    saveClient
+  } = useApp();
+
   const addVehicule = () => {
     setClientForm({
       ...clientForm,
@@ -40,17 +46,25 @@ const ClientModal = ({
     setClientForm({ ...clientForm, vehicules: newVehicules });
   };
 
+  const handleClose = () => {
+    setShowClientModal(false);
+    setEditingClient(null);
+    resetClientForm();
+  };
+
+  if (!showClientModal) return null;
+
   return (
     <ModalWrapper
-      isOpen={isOpen}
-      onClose={onClose}
+      isOpen={showClientModal}
+      onClose={handleClose}
       title={editingClient ? t('clients.form.title.edit') : t('clients.form.title.new')}
       subtitle={t('clients.form.subtitle')}
       icon="👥"
       iconBg="bg-gradient-to-r from-purple-500 to-pink-500"
       maxWidth="max-w-4xl"
     >
-      <form onSubmit={onSubmit} className="space-y-6">
+      <form onSubmit={saveClient} className="space-y-6">
         {/* Informations personnelles */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="space-y-2">
@@ -175,7 +189,7 @@ const ClientModal = ({
 
         {/* Boutons */}
         <div className="flex justify-end space-x-3 pt-4 border-t border-gray-200 dark:border-gray-700">
-          <button type="button" onClick={onClose} className="px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">
+          <button type="button" onClick={handleClose} className="px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">
             {t('btn.cancel')}
           </button>
           <button type="submit" className="px-4 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600">
