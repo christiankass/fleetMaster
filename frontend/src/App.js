@@ -17,267 +17,274 @@ import { Sidebar, Header } from './components/layout';
 
 // Sections refactorisées (utilisent useApp() directement)
 import { 
-  Dashboard, 
-  ClientsSection, 
-  ServicesSection,
-  FacturesSection,
-  MissionsSection,
-  PaymentsSection,
-  SalesSection,
-  ToolsSection,
-  ReportsSection,
-  SubscriptionsSection
+ Dashboard, 
+ ClientsSection, 
+ ServicesSection,
+ FacturesSection,
+ MissionsSection,
+ SalesSection,
+ ToolsSection,
+ ReportsSection,
+ SubscriptionsSection,
+ CaisseSection
 } from './components/sections';
 
 // Modals refactorisés (utilisent useApp() directement)
 import {
-  ServiceModal,
-  OutilModal,
-  EquipementModal,
-  PaiementModal,
-  CategoriesListModal,
-  ClientModal,
-  FactureModal,
-  DevisModal,
-  ProformaModal,
-  MissionModal,
-  MissionDetailsModal,
-  ClientDetailsModal,
-  FactureDetailsModal,
-  PaiementDetailsModal,
-  DevisDetailsModal,
-  OpportuniteDetailsModal,
-  ParametresModal
+ ServiceModal,
+ OutilModal,
+ EquipementModal,
+ CategoriesListModal,
+ ClientModal,
+ FactureModal,
+ DevisModal,
+ ProformaModal,
+ MissionModal,
+ MissionDetailsModal,
+ ClientDetailsModal,
+ FactureDetailsModal,
+ DevisDetailsModal,
+ OpportuniteDetailsModal,
+ ParametresModal,
+ RappelModal,
+ TransactionModal
 } from './components/modals';
 
 const AppContent = () => {
-  const { user } = useAuth();
-  const { t } = useLanguage();
-  
-  // Utiliser le Context - Version finale simplifiée
-  const {
-    activeSection,
-    setActiveSection,
-    sidebarCollapsed,
-    mobileMenuOpen,
-    setMobileMenuOpen,
-    loading,
-    notification,
-    setNotification,
-    notifications,
-    showAllNotifications,
-    setShowAllNotifications,
-    getNotificationIcon,
-    markNotificationAsRead,
-    markAllNotificationsAsRead,
-    deleteNotification,
-    canAccessSection
-  } = useApp();
+ const { user } = useAuth();
+ const { t } = useLanguage();
+ 
+ // Utiliser le Context - Version finale simplifiée
+ const {
+ activeSection,
+ setActiveSection,
+ sidebarCollapsed,
+ mobileMenuOpen,
+ setMobileMenuOpen,
+ loading,
+ notification,
+ setNotification,
+ notifications,
+ showAllNotifications,
+ setShowAllNotifications,
+ getNotificationIcon,
+ markNotificationAsRead,
+ markAllNotificationsAsRead,
+ deleteNotification,
+ canAccessSection,
+ showRappelModal,
+ setShowRappelModal,
+ showTransactionModal,
+ setShowTransactionModal
+ } = useApp();
 
-  // Navigation items
-  const navigationItems = getNavigationItems(t);
+ // Navigation items
+ const navigationItems = getNavigationItems(t);
 
-  // ===== RENDU DES SECTIONS (Tous les composants utilisent useApp() directement) =====
-  const renderContent = () => {
-    switch (activeSection) {
-      case 'dashboard': return <Dashboard />;
-      case 'clients': return <ClientsSection />;
-      case 'services': return <ServicesSection />;
-      case 'factures': return <FacturesSection />;
-      case 'missions': return <MissionsSection />;
-      case 'payments': return <PaymentsSection />;
-      case 'sales': return <SalesSection />;
-      case 'tools': return <ToolsSection />;
-      case 'users': return (
-        <div className="space-y-6">
-          <h3 className="text-lg font-medium text-gray-900 dark:text-white">{t('users.title')}</h3>
-          <div className="bg-white dark:bg-gray-800 rounded-lg p-6">
-            <UserManagement />
-          </div>
-        </div>
-      );
-      case 'reports': return <ReportsSection />;
-      case 'settings': return <Settings />;
-      case 'subscriptions': return <SubscriptionsSection />;
-      default: return <Dashboard />;
-    }
-  };
+ // ===== RENDU DES SECTIONS (Tous les composants utilisent useApp() directement) =====
+ const renderContent = () => {
+ switch (activeSection) {
+ case 'dashboard': return <Dashboard />;
+ case 'caisse': return <CaisseSection />;
+ case 'clients': return <ClientsSection />;
+ case 'services': return <ServicesSection />;
+ case 'factures': return <FacturesSection />;
+ case 'missions': return <MissionsSection />;
+ case 'sales': return <SalesSection />;
+ case 'tools': return <ToolsSection />;
+ case 'users': return (
+ <div className="space-y-6">
+ <h3 className="text-lg font-medium text-gray-900 ">{t('users.title')}</h3>
+ <div className="bg-white rounded-lg p-6">
+ <UserManagement />
+ </div>
+ </div>
+ );
+ case 'reports': return <ReportsSection />;
+ case 'settings': return <Settings />;
+ case 'subscriptions': return <SubscriptionsSection />;
+ default: return <Dashboard />;
+ }
+ };
 
-  // Si pas connecté, afficher Login (qui utilise useApp() directement)
-  if (!user) {
-    return <Login />;
-  }
+ // Si pas connecté, afficher Login (qui utilise useApp() directement)
+ if (!user) {
+ return <Login />;
+ }
 
-  return (
-    <div className="h-screen bg-gray-100 dark:bg-gray-900 flex overflow-hidden">
-      {/* Overlay pour mobile quand menu ouvert */}
-      {mobileMenuOpen && (
-        <div 
-          className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
-          onClick={() => setMobileMenuOpen(false)}
-        />
-      )}
-      
-      {/* Sidebar - utilise useApp() directement */}
-      <Sidebar />
+ return (
+ <div className="h-screen bg-slate-50 flex overflow-hidden font-sans">
+ {/* Overlay pour mobile quand menu ouvert */}
+ {mobileMenuOpen && (
+ <div 
+ className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-40 lg:hidden"
+ onClick={() => setMobileMenuOpen(false)}
+ />
+ )}
+ 
+ {/* Sidebar - utilise useApp() directement */}
+ <Sidebar />
 
-      {/* Contenu principal */}
-      <div className={`flex-1 flex flex-col h-screen lg:${sidebarCollapsed ? 'ml-20' : 'ml-64'} transition-all duration-300`}>
-        {/* Header - utilise useApp() directement */}
-        <Header />
+ {/* Contenu principal */}
+ <div className={`flex-1 flex flex-col h-screen transition-all duration-300 ${sidebarCollapsed ? 'lg:ml-[6rem]' : 'lg:ml-[17rem]'}`}>
+ {/* Header - utilise useApp() directement */}
+ <Header />
 
-        {/* Zone de contenu principal */}
-        <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 lg:p-6 pb-20 lg:pb-6 bg-gray-50 dark:bg-gray-900 scrollable-content">
-          {loading ? (
-            <div className="flex items-center justify-center h-64">
-              <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-purple-500"></div>
-            </div>
-          ) : (
-            renderContent()
-          )}
-        </main>
-      </div>
+ {/* Zone de contenu principal */}
+ <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 lg:p-8 pb-20 lg:pb-8 bg-transparent scrollable-content">
+ {loading ? (
+ <div className="flex items-center justify-center h-64">
+ <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-slate-900"></div>
+ </div>
+ ) : (
+ renderContent()
+ )}
+ </main>
+ </div>
 
-      {/* ===== MODALS (tous utilisent useApp() directement) ===== */}
-      <ClientModal />
-      <ServiceModal />
-      <FactureModal />
-      <DevisModal />
-      <ProformaModal />
-      <MissionModal />
-      <MissionDetailsModal />
-      <PaiementModal />
-      <OutilModal />
-      <EquipementModal />
-      <ClientDetailsModal />
-      <FactureDetailsModal />
-      <PaiementDetailsModal />
-      <DevisDetailsModal />
-      <OpportuniteDetailsModal />
-      <ParametresModal />
-      <CategoriesListModal />
+ {/* ===== MODALS (tous utilisent useApp() directement) ===== */}
+ <ClientModal />
+ <ServiceModal />
+ <FactureModal />
+ <TransactionModal 
+    isOpen={showTransactionModal} 
+    onClose={() => setShowTransactionModal(false)} 
+ />
+ <DevisModal />
+ <ProformaModal />
+ <MissionModal />
+ <MissionDetailsModal />
+ <OutilModal />
+ <EquipementModal />
+ <ClientDetailsModal />
+ <FactureDetailsModal />
+ <DevisDetailsModal />
+ <OpportuniteDetailsModal />
+ <ParametresModal />
+ <CategoriesListModal />
+ <RappelModal isOpen={showRappelModal} onClose={() => setShowRappelModal(false)} />
 
-      {/* Notifications toast */}
-      {notification && (
-        <div className={`fixed top-4 right-4 z-50 px-6 py-3 rounded-lg shadow-lg transition-all duration-300 ${
-          notification.type === 'success' ? 'bg-green-500 text-white' :
-          notification.type === 'error' ? 'bg-red-500 text-white' :
-          notification.type === 'warning' ? 'bg-yellow-500 text-white' :
-          'bg-blue-500 text-white'
-        }`}>
-          <div className="flex items-center justify-between">
-            <span>{notification.message}</span>
-            <button onClick={() => setNotification(null)} className="ml-4 text-white hover:text-gray-200">✕</button>
-          </div>
-        </div>
-      )}
+ {/* Notifications toast */}
+ {notification && (
+  <div className={`fixed top-4 right-4 z-50 px-6 py-3 rounded-xl shadow-lg transition-all duration-300 ${
+  notification.type === 'success' ? 'bg-slate-800 text-white' :
+  notification.type === 'error' ? 'bg-red-500 text-white' :
+  notification.type === 'warning' ? 'bg-amber-500 text-white' :
+  'bg-slate-800 text-white'
+  }`}>
+ <div className="flex items-center justify-between">
+ <span>{notification.message}</span>
+ <button onClick={() => setNotification(null)} className="ml-4 text-white hover:text-gray-200"></button>
+ </div>
+ </div>
+ )}
 
-      {/* Modal toutes les notifications */}
-      {showAllNotifications && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-4xl max-h-[80vh] overflow-hidden">
-            <div className="p-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
-              <div>
-                <h2 className="text-2xl font-bold text-gray-900 dark:text-white">📢 Toutes les notifications</h2>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Gérez toutes vos notifications système</p>
-              </div>
-              <button onClick={() => setShowAllNotifications(false)} className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">✕</button>
-            </div>
-            
-            {notifications.length > 0 && (
-              <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
-                <div className="flex justify-between items-center">
-                  <div className="text-sm text-gray-500 dark:text-gray-400">
-                    {notifications.filter(n => !n.read).length} non lue(s) • {notifications.length} total
-                  </div>
-                  <button onClick={markAllNotificationsAsRead} className="text-sm px-4 py-2 bg-blue-100 hover:bg-blue-200 dark:bg-blue-900/20 dark:hover:bg-blue-900/40 text-blue-700 dark:text-blue-400 rounded-lg transition-colors">
-                    Tout marquer comme lu
-                  </button>
-                </div>
-              </div>
-            )}
-            
-            <div className="p-6 overflow-y-auto max-h-[60vh]">
-              {notifications.length === 0 ? (
-                <div className="text-center py-12">
-                  <div className="text-6xl mb-4">📭</div>
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Aucune notification</h3>
-                  <p className="text-gray-500 dark:text-gray-400">Vous n&apos;avez aucune notification pour le moment.</p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {notifications.map((notif) => (
-                    <div key={notif.id} className={`p-4 rounded-lg border-l-4 transition-all ${notif.read ? 'bg-gray-50 dark:bg-gray-700/50 border-gray-300 dark:border-gray-600' : 'bg-white dark:bg-gray-700 shadow-sm border-blue-500 dark:border-blue-400'}`}>
-                      <div className="flex items-start justify-between">
-                        <div className="flex-1">
-                          <div className="flex items-center space-x-2 mb-2">
-                            <span className="text-lg">{getNotificationIcon(notif.type)}</span>
-                            {!notif.read && <span className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></span>}
-                          </div>
-                          <p className="text-gray-900 dark:text-white font-medium mb-2">{notif.message}</p>
-                          <div className="text-sm text-gray-500 dark:text-gray-400">{new Date(notif.date).toLocaleString('fr-FR')}</div>
-                        </div>
-                        <div className="flex space-x-2 ml-4">
-                          {!notif.read && (
-                            <button onClick={() => markNotificationAsRead(notif.id)} className="text-xs px-3 py-1 bg-blue-100 hover:bg-blue-200 dark:bg-blue-900/20 dark:hover:bg-blue-900/40 text-blue-700 dark:text-blue-400 rounded-full transition-colors">
-                              Marquer comme lu
-                            </button>
-                          )}
-                          <button onClick={() => deleteNotification(notif.id)} className="text-xs px-3 py-1 bg-red-100 hover:bg-red-200 dark:bg-red-900/20 dark:hover:bg-red-900/40 text-red-700 dark:text-red-400 rounded-full transition-colors">
-                            Supprimer
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+ {/* Modal toutes les notifications */}
+ {showAllNotifications && (
+ <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+  <div className="bg-white rounded-2xl shadow-2xl border border-slate-100 w-full max-w-4xl max-h-[80vh] overflow-hidden">
+ <div className="p-6 border-b border-gray-200 flex justify-between items-center">
+ <div>
+ <h2 className="text-2xl font-bold text-gray-900 "> Toutes les notifications</h2>
+ <p className="text-sm text-gray-500 mt-1">Gérez toutes vos notifications système</p>
+ </div>
+ <button onClick={() => setShowAllNotifications(false)} className="p-2 text-gray-500 hover:text-gray-700 rounded-lg hover:bg-gray-100 transition-colors"></button>
+ </div>
+ 
+ {notifications.length > 0 && (
+ <div className="px-6 py-4 border-b border-gray-200 bg-gray-50 ">
+ <div className="flex justify-between items-center">
+ <div className="text-sm text-gray-500 ">
+ {notifications.filter(n => !n.read).length} non lue(s) • {notifications.length} total
+ </div>
+ <button onClick={markAllNotificationsAsRead} className="text-sm px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg transition-colors">
+ Tout marquer comme lu
+ </button>
+ </div>
+ </div>
+ )}
+ 
+ <div className="p-6 overflow-y-auto max-h-[60vh]">
+ {notifications.length === 0 ? (
+ <div className="text-center py-12">
+ <div className="text-6xl mb-4"></div>
+ <h3 className="text-lg font-semibold text-gray-900 mb-2">Aucune notification</h3>
+ <p className="text-gray-500 ">Vous n&apos;avez aucune notification pour le moment.</p>
+ </div>
+ ) : (
+ <div className="space-y-4">
+ {notifications.map((notif) => (
+ <div key={notif.id} className={`p-4 rounded-lg border-l-4 transition-all ${notif.read ? 'bg-gray-50 border-gray-300 ' : 'bg-white shadow-sm border-slate-900 '}`}>
+ <div className="flex items-start justify-between">
+ <div className="flex-1">
+ <div className="flex items-center space-x-2 mb-2">
+ <span className="text-lg">{getNotificationIcon(notif.type)}</span>
+ {!notif.read && <span className="w-2 h-2 bg-slate-500 rounded-full animate-pulse"></span>}
+ </div>
+ <p className="text-gray-900 font-medium mb-2">{notif.message}</p>
+ <div className="text-sm text-gray-500 ">{new Date(notif.date).toLocaleString('fr-FR')}</div>
+ </div>
+ <div className="flex space-x-2 ml-4">
+ {!notif.read && (
+ <button onClick={() => markNotificationAsRead(notif.id)} className="text-xs px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-full transition-colors">
+ Marquer comme lu
+ </button>
+ )}
+ <button onClick={() => deleteNotification(notif.id)} className="text-xs px-3 py-1 bg-red-100 hover:bg-red-200 text-red-700 rounded-full transition-colors">
+ Supprimer
+ </button>
+ </div>
+ </div>
+ </div>
+ ))}
+ </div>
+ )}
+ </div>
+ </div>
+ </div>
+ )}
 
-      {/* Navigation mobile bottom */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-800 border-t-2 border-blue-200 dark:border-blue-700 z-50 shadow-lg mobile-nav-phone-only">
-        <div className="grid grid-cols-5 h-14 sm:h-16">
-          {navigationItems.slice(0, 5).map((item) => {
-            if (!canAccessSection(item)) return null;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setActiveSection(item.id)}
-                className={`flex flex-col items-center justify-center transition-all duration-200 ${
-                  activeSection === item.id
-                    ? 'text-blue-600 dark:text-blue-400 bg-blue-100 dark:bg-blue-900/30 border-t-2 border-blue-500'
-                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/50'
-                }`}
-              >
-                <span className="text-xl sm:text-lg">{item.icon}</span>
-                <span className="hidden sm:block text-xs font-medium truncate px-1 mt-1">{item.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+ {/* Navigation mobile bottom */}
+ <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t-2 border-slate-200 z-50 shadow-lg mobile-nav-phone-only">
+ <div className="grid grid-cols-5 h-14 sm:h-16">
+ {navigationItems.slice(0, 5).map((item) => {
+ if (!canAccessSection(item)) return null;
+ return (
+ <button
+ key={item.id}
+ onClick={() => setActiveSection(item.id)}
+ className={`flex flex-col items-center justify-center transition-all duration-200 ${
+ activeSection === item.id
+ ? 'text-slate-900 bg-slate-100 border-t-2 border-slate-900'
+ : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50 '
+ }`}
+ >
+ <span className="text-xl sm:text-lg">{item.icon}</span>
+ <span className="hidden sm:block text-xs font-medium truncate px-1 mt-1">{item.label}</span>
+ </button>
+ );
+ })}
+ </div>
+ </div>
 
-      {/* Print Modals - utilise useApp() directement */}
-      <PrintModals />
-    </div>
-  );
+ {/* Print Modals - utilise useApp() directement */}
+ <PrintModals />
+ </div>
+ );
 };
 
 function App() {
-  return (
-    <ThemeProvider>
-      <LanguageProvider>
-        <AuthProvider>
-          <AppProvider>
-            <AppContent />
-          </AppProvider>
-        </AuthProvider>
-      </LanguageProvider>
-    </ThemeProvider>
-  );
+ return (
+ <ThemeProvider>
+ <LanguageProvider>
+ <AuthProvider>
+ <AppProvider>
+ <AppContent />
+ </AppProvider>
+ </AuthProvider>
+ </LanguageProvider>
+ </ThemeProvider>
+ );
 }
 
 export default App;

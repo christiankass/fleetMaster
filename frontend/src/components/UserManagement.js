@@ -1,473 +1,474 @@
 import React, { useState, useEffect } from 'react';
+import { User, Settings, Check, Users, Plus, CheckCircle, Wrench, Mail, XCircle, AlertTriangle, Tag, Zap, Trash2, ShieldAlert, Calendar, Edit, Briefcase, BadgeDollarSign, RefreshCw } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import axios from 'axios';
 
 const UserManagement = () => {
-    const { user, accessToken } = useAuth();
-    const [users, setUsers] = useState([]);
-    const [loading, setLoading] = useState(false);
-    const [showModal, setShowModal] = useState(false);
-    const [editingUser, setEditingUser] = useState(null);
-    const [notification, setNotification] = useState(null);
-    const [errorModal, setErrorModal] = useState({ show: false, title: '', message: '', type: 'error' });
-    
-    const [userForm, setUserForm] = useState({
-        email: '',
-        nom: '',
-        prenom: '',
-        password: '',
-        role: 'utilisateur'
-    });
+ const { user, accessToken } = useAuth();
+ const [users, setUsers] = useState([]);
+ const [loading, setLoading] = useState(false);
+ const [showModal, setShowModal] = useState(false);
+ const [editingUser, setEditingUser] = useState(null);
+ const [notification, setNotification] = useState(null);
+ const [errorModal, setErrorModal] = useState({ show: false, title: '', message: '', type: 'error' });
+ 
+ const [userForm, setUserForm] = useState({
+ email: '',
+ nom: '',
+ prenom: '',
+ password: '',
+ role: 'utilisateur'
+ });
 
-    const API_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
+ const API_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
 
-    // Helper pour les requêtes authentifiées (compatible axios comme App.js)
-    const apiCall = (method, url, data = null) => {
-        const config = {
-            method,
-            url: `${API_URL}${url}`,
-            headers: {}
-        };
+ // Helper pour les requêtes authentifiées (compatible axios comme App.js)
+ const apiCall = (method, url, data = null) => {
+ const config = {
+ method,
+ url: `${API_URL}${url}`,
+ headers: {}
+ };
 
-        if (accessToken) {
-            config.headers.Authorization = `Bearer ${accessToken}`;
-        }
+ if (accessToken) {
+ config.headers.Authorization = `Bearer ${accessToken}`;
+ }
 
-        if (data && (method === 'POST' || method === 'PUT')) {
-            config.data = data;
-            config.headers['Content-Type'] = 'application/json';
-        }
+ if (data && (method === 'POST' || method === 'PUT')) {
+ config.data = data;
+ config.headers['Content-Type'] = 'application/json';
+ }
 
-        console.log('👤 User API Call:', method, url, 'Token présent:', !!accessToken);
-        return axios(config);
-    };
+ console.log(<><User className="inline w-4 h-4 mr-1" /> User API Call:</>, method, url, 'Token présent:', !!accessToken);
+ return axios(config);
+ };
 
-    const showNotification = (message, type = 'success') => {
-        setNotification({ message, type });
-        setTimeout(() => setNotification(null), 3000);
-    };
+ const showNotification = (message, type = 'success') => {
+ setNotification({ message, type });
+ setTimeout(() => setNotification(null), 3000);
+ };
 
-    const showErrorModal = (title, message, type = 'error') => {
-        setErrorModal({ show: true, title, message, type });
-    };
+ const showErrorModal = (title, message, type = 'error') => {
+ setErrorModal({ show: true, title, message, type });
+ };
 
-    const closeErrorModal = () => {
-        setErrorModal({ show: false, title: '', message: '', type: 'error' });
-    };
+ const closeErrorModal = () => {
+ setErrorModal({ show: false, title: '', message: '', type: 'error' });
+ };
 
-    const loadUsers = async () => {
-        setLoading(true);
-        try {
-            const response = await apiCall('GET', '/api/users');
-            setUsers(response.data || []);
-        } catch (error) {
-            console.error('Erreur chargement utilisateurs:', error);
-            showNotification('Erreur lors du chargement des utilisateurs', 'error');
-        } finally {
-            setLoading(false);
-        }
-    };
+ const loadUsers = async () => {
+ setLoading(true);
+ try {
+ const response = await apiCall('GET', '/api/users');
+ setUsers(response.data || []);
+ } catch (error) {
+ console.error('Erreur chargement utilisateurs:', error);
+ showNotification('Erreur lors du chargement des utilisateurs', 'error');
+ } finally {
+ setLoading(false);
+ }
+ };
 
-    useEffect(() => {
-        if (user?.role === 'admin') {
-            loadUsers();
-        }
-    }, [user]);
+ useEffect(() => {
+ if (user?.role === 'admin') {
+ loadUsers();
+ }
+ }, [user]);
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        
-        try {
-            if (editingUser) {
-                // Modification
-                const updateData = {
-                    nom: userForm.nom,
-                    prenom: userForm.prenom,
-                    role: userForm.role
-                };
-                
-                await apiCall('PUT', `/api/users/${editingUser.id}`, updateData);
-                showNotification('Utilisateur modifié avec succès !');
-            } else {
-                // Création
-                await apiCall('POST', '/api/users', userForm);
-                showNotification('Utilisateur créé avec succès !');
-            }
-            
-            loadUsers();
-            resetForm();
-        } catch (error) {
-            console.error('Erreur sauvegarde utilisateur:', error);
-            
-            // Gestion spécifique pour les erreurs d'email existant
-            if (error.response?.status === 400 && 
-                error.response?.data?.detail && 
-                error.response.data.detail.toLowerCase().includes('email')) {
-                
-                // Afficher un popup professionnel pour l'erreur d'email existant
-                showErrorModal(
-                    '📧 Email déjà utilisé',
-                    `L'adresse email "${userForm.email}" est déjà associée à un compte existant. Veuillez utiliser une adresse email différente.`,
-                    'warning'
-                );
-                return;
-            }
-            
-            // Autres erreurs - gestion générale améliorée
-            let errorTitle = 'Erreur de sauvegarde';
-            let errorMessage = 'Une erreur inattendue s\'est produite lors de la sauvegarde de l\'utilisateur.';
-            
-            if (error.response?.status === 400 && error.response?.data?.detail) {
-                errorTitle = 'Erreur de validation';
-                errorMessage = error.response.data.detail;
-            } else if (error.response?.status === 403) {
-                errorTitle = 'Accès refusé';
-                errorMessage = 'Vous n\'avez pas les permissions nécessaires pour effectuer cette action.';
-            } else if (error.response?.status === 500) {
-                errorTitle = 'Erreur serveur';
-                errorMessage = 'Le serveur a rencontré une erreur. Veuillez réessayer plus tard.';
-            } else if (error.response?.data?.message) {
-                errorMessage = error.response.data.message;
-            } else if (error.message) {
-                errorMessage = error.message;
-            }
-            
-            showErrorModal(errorTitle, errorMessage, 'error');
-        }
-    };
+ const handleSubmit = async (e) => {
+ e.preventDefault();
+ 
+ try {
+ if (editingUser) {
+ // Modification
+ const updateData = {
+ nom: userForm.nom,
+ prenom: userForm.prenom,
+ role: userForm.role
+ };
+ 
+ await apiCall('PUT', `/api/users/${editingUser.id}`, updateData);
+ showNotification('Utilisateur modifié avec succès !');
+ } else {
+ // Création
+ await apiCall('POST', '/api/users', userForm);
+ showNotification('Utilisateur créé avec succès !');
+ }
+ 
+ loadUsers();
+ resetForm();
+ } catch (error) {
+ console.error('Erreur sauvegarde utilisateur:', error);
+ 
+ // Gestion spécifique pour les erreurs d'email existant
+ if (error.response?.status === 400 && 
+ error.response?.data?.detail && 
+ error.response.data.detail.toLowerCase().includes('email')) {
+ 
+ // Afficher un popup professionnel pour l'erreur d'email existant
+ showErrorModal(
+ <><Mail className="inline w-4 h-4 mr-1" /> Email déjà utilisé</>,
+ `L'adresse email "${userForm.email}" est déjà associée à un compte existant. Veuillez utiliser une adresse email différente.`,
+ 'warning'
+ );
+ return;
+ }
+ 
+ // Autres erreurs - gestion générale améliorée
+ let errorTitle = 'Erreur de sauvegarde';
+ let errorMessage = 'Une erreur inattendue s\'est produite lors de la sauvegarde de l\'utilisateur.';
+ 
+ if (error.response?.status === 400 && error.response?.data?.detail) {
+ errorTitle = 'Erreur de validation';
+ errorMessage = error.response.data.detail;
+ } else if (error.response?.status === 403) {
+ errorTitle = 'Accès refusé';
+ errorMessage = 'Vous n\'avez pas les permissions nécessaires pour effectuer cette action.';
+ } else if (error.response?.status === 500) {
+ errorTitle = 'Erreur serveur';
+ errorMessage = 'Le serveur a rencontré une erreur. Veuillez réessayer plus tard.';
+ } else if (error.response?.data?.message) {
+ errorMessage = error.response.data.message;
+ } else if (error.message) {
+ errorMessage = error.message;
+ }
+ 
+ showErrorModal(errorTitle, errorMessage, 'error');
+ }
+ };
 
-    const handleEdit = (userToEdit) => {
-        setEditingUser(userToEdit);
-        setUserForm({
-            email: userToEdit.email,
-            nom: userToEdit.nom,
-            prenom: userToEdit.prenom,
-            password: '',
-            role: userToEdit.role
-        });
-        setShowModal(true);
-    };
+ const handleEdit = (userToEdit) => {
+ setEditingUser(userToEdit);
+ setUserForm({
+ email: userToEdit.email,
+ nom: userToEdit.nom,
+ prenom: userToEdit.prenom,
+ password: '',
+ role: userToEdit.role
+ });
+ setShowModal(true);
+ };
 
-    const handleDelete = async (userId) => {
-        if (window.confirm('Êtes-vous sûr de vouloir supprimer cet utilisateur ?')) {
-            try {
-                await apiCall('DELETE', `/api/users/${userId}`);
-                showNotification('Utilisateur supprimé avec succès !');
-                loadUsers();
-            } catch (error) {
-                console.error('Erreur suppression utilisateur:', error);
-                showNotification(
-                    'Erreur lors de la suppression',
-                    'error'
-                );
-            }
-        }
-    };
+ const handleDelete = async (userId) => {
+ if (window.confirm('Êtes-vous sûr de vouloir supprimer cet utilisateur ?')) {
+ try {
+ await apiCall('DELETE', `/api/users/${userId}`);
+ showNotification('Utilisateur supprimé avec succès !');
+ loadUsers();
+ } catch (error) {
+ console.error('Erreur suppression utilisateur:', error);
+ showNotification(
+ 'Erreur lors de la suppression',
+ 'error'
+ );
+ }
+ }
+ };
 
-    const resetForm = () => {
-        setUserForm({
-            email: '',
-            nom: '',
-            prenom: '',
-            password: '',
-            role: 'utilisateur'
-        });
-        setEditingUser(null);
-        setShowModal(false);
-    };
+ const resetForm = () => {
+ setUserForm({
+ email: '',
+ nom: '',
+ prenom: '',
+ password: '',
+ role: 'utilisateur'
+ });
+ setEditingUser(null);
+ setShowModal(false);
+ };
 
-    const getRoleBadge = (role) => {
-        const labels = {
-            admin: '👑 Admin',
-            manager: '👔 Manager',
-            comptable: '💰 Comptable',
-            utilisateur: '👤 Utilisateur',
-            technicien: '🔧 Technicien',
-            support: '🔧 Support'
-        };
+ const getRoleBadge = (role) => {
+ const labels = {
+ admin: <><ShieldAlert className="inline w-4 h-4 mr-1" /> Admin</>,
+ manager: <><Briefcase className="inline w-4 h-4 mr-1" /> Manager</>,
+ comptable: <><BadgeDollarSign className="inline w-4 h-4 mr-1" /> Comptable</>,
+ utilisateur: <><User className="inline w-4 h-4 mr-1" /> Utilisateur</>,
+ technicien: <><Wrench className="inline w-4 h-4 mr-1" /> Technicien</>,
+ support: <><Wrench className="inline w-4 h-4 mr-1" /> Support</>
+ };
 
-        return (
-            <span className="px-3 py-1 text-xs font-semibold rounded-full bg-white border border-gray-300 text-gray-800">
-                {labels[role] || labels.utilisateur}
-            </span>
-        );
-    };
+ return (
+ <span className="px-3 py-1 text-xs font-semibold rounded-full bg-white border border-gray-300 text-gray-800">
+ {labels[role] || labels.utilisateur}
+ </span>
+ );
+ };
 
-    const getRoleEmoji = (role) => {
-        const emojis = {
-            admin: '👑',
-            manager: '👔',
-            comptable: '💰',
-            utilisateur: '👤',
-            technicien: '🔧',
-            support: '⚙️'
-        };
-        return emojis[role] || '👤';
-    };
+ const getRoleEmoji = (role) => {
+ const emojis = {
+ admin: <ShieldAlert className="inline w-4 h-4" />,
+ manager: <Briefcase className="inline w-4 h-4" />,
+ comptable: <BadgeDollarSign className="inline w-4 h-4" />,
+ utilisateur: <User className="inline w-4 h-4" />,
+ technicien: <Wrench className="inline w-4 h-4" />,
+ support: <Settings className="inline w-4 h-4" />
+ };
+ return emojis[role] || <User className="inline w-4 h-4" />;
+ };
 
-    const getRoleAvatarBg = (role) => {
-        return 'bg-white border-2 border-gray-300';
-    };
+ const getRoleAvatarBg = (role) => {
+ return 'bg-white border-2 border-gray-300';
+ };
 
-    if (user?.role !== 'admin') {
-        return (
-            <div className="text-center py-8">
-                <p className="text-red-600">Accès refusé. Seuls les administrateurs peuvent gérer les utilisateurs.</p>
-            </div>
-        );
-    }
+ if (user?.role !== 'admin') {
+ return (
+ <div className="text-center py-8">
+ <p className="text-red-600">Accès refusé. Seuls les administrateurs peuvent gérer les utilisateurs.</p>
+ </div>
+ );
+ }
 
-    return (
-        <div className="space-y-6">
-            <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-4">
-                    <div className="bg-white border-2 border-gray-300 p-3 rounded-xl">
-                        👥
-                    </div>
-                    <h2 className="text-3xl font-bold text-gray-900 dark:text-white">Gestion des utilisateurs</h2>
-                </div>
-                <button
-                    onClick={() => setShowModal(true)}
-                    className="bg-white border-2 border-gray-300 text-gray-800 px-6 py-3 rounded-xl font-semibold hover:border-gray-400 hover:shadow-md transition-all duration-300 flex items-center space-x-2"
-                >
-                    <span>➕</span>
-                    <span>Nouvel utilisateur</span>
-                </button>
-            </div>
+ return (
+ <div className="space-y-6">
+ <div className="flex items-center justify-between">
+ <div className="flex items-center space-x-4">
+ <div className="bg-white border-2 border-gray-300 p-3 rounded-xl">
+ 
+ </div>
+ <h2 className="text-3xl font-bold text-gray-900 ">Gestion des utilisateurs</h2>
+ </div>
+ <button
+ onClick={() => setShowModal(true)}
+ className="bg-white border-2 border-gray-300 text-gray-800 px-6 py-3 rounded-xl font-semibold hover:border-gray-400 hover:shadow-md transition-all duration-300 flex items-center space-x-2"
+ >
+ <span><Plus className="w-5 h-5" /></span>
+ <span>Nouvel utilisateur</span>
+ </button>
+ </div>
 
-            {/* Notifications */}
-            {notification && (
-                <div className={`p-4 rounded-lg ${
-                    notification.type === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
-                }`}>
-                    {notification.message}
-                </div>
-            )}
+ {/* Notifications */}
+ {notification && (
+ <div className={`p-4 rounded-lg ${
+ notification.type === 'success' ? 'bg-slate-100 text-slate-800' : 'bg-red-100 text-red-700'
+ }`}>
+ {notification.message}
+ </div>
+ )}
 
-            {/* Liste des utilisateurs */}
-            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg overflow-hidden border border-gray-200 dark:border-gray-700 hover:shadow-xl transition-all duration-300">
-                {loading ? (
-                    <div className="p-12 text-center">
-                        <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-gray-400 mx-auto mb-4"></div>
-                        <div className="text-gray-500 dark:text-gray-400 text-lg">Chargement...</div>
-                    </div>
-                ) : users.length === 0 ? (
-                    <div className="p-12 text-center">
-                        <div className="text-gray-400 text-6xl mb-4">👤</div>
-                        <div className="text-gray-500 dark:text-gray-400 text-lg">Aucun utilisateur trouvé. Créez votre premier utilisateur !</div>
-                    </div>
-                ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full">
-                            <thead className="bg-gray-50 dark:bg-gray-700">
-                                <tr>
-                                    <th className="px-6 py-4 text-left text-sm font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">👤 Utilisateur</th>
-                                    <th className="px-6 py-4 text-left text-sm font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">📧 Email</th>
-                                    <th className="px-6 py-4 text-left text-sm font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">🏷️ Rôle</th>
-                                    <th className="px-6 py-4 text-left text-sm font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">🔄 Statut</th>
-                                    <th className="px-6 py-4 text-left text-sm font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">📅 Dernière connexion</th>
-                                    <th className="px-6 py-4 text-left text-sm font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">⚡ Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                                {users.map((userItem) => (
-                                    <tr key={userItem.id} className="hover:bg-gray-50 dark:hover:bg-gray-700 transition-all duration-300">
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-white">
-                                            <div className="flex items-center space-x-3">
-                                                <div className={`h-10 w-10 rounded-full flex items-center justify-center ${getRoleAvatarBg(userItem.role)} text-gray-700 font-bold`}>
-                                                    {getRoleEmoji(userItem.role)}
-                                                </div>
-                                                <span>{userItem.prenom} {userItem.nom}</span>
-                                            </div>
-                                        </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-300">
-                                            {userItem.email}
-                                        </td>
-                                        <td className="px-6 py-4 whitespace-nowrap">
-                                            {getRoleBadge(userItem.role)}
-                                        </td>
-                                        <td className="px-6 py-4 whitespace-nowrap">
-                                            <span className="px-3 py-1 text-xs font-semibold rounded-full bg-white border border-gray-300 text-gray-800">
-                                                {userItem.is_active ? '✅ Actif' : '❌ Inactif'}
-                                            </span>
-                                        </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-300">
-                                            {userItem.derniere_connexion 
-                                                ? new Date(userItem.derniere_connexion).toLocaleDateString('fr-FR')
-                                                : 'Jamais'
-                                            }
-                                        </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm space-x-3">
-                                            <button
-                                                onClick={() => handleEdit(userItem)}
-                                                className="bg-white border border-gray-300 text-gray-800 px-3 py-1 rounded-lg font-semibold hover:border-gray-400 hover:shadow-md transition-all duration-300 text-xs"
-                                            >
-                                                ✏️ Modifier
-                                            </button>
-                                            {userItem.id !== user.id && (
-                                                <button
-                                                    onClick={() => handleDelete(userItem.id)}
-                                                    className="bg-white border border-gray-300 text-gray-800 px-3 py-1 rounded-lg font-semibold hover:border-gray-400 hover:shadow-md transition-all duration-300 text-xs"
-                                                >
-                                                    🗑️ Supprimer
-                                                </button>
-                                            )}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
-            </div>
+ {/* Liste des utilisateurs */}
+ <div className="bg-white rounded-xl shadow-lg overflow-hidden border border-gray-200 hover:shadow-xl transition-all duration-300">
+ {loading ? (
+ <div className="p-12 text-center">
+ <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-gray-400 mx-auto mb-4"></div>
+ <div className="text-gray-500 text-lg">Chargement...</div>
+ </div>
+ ) : users.length === 0 ? (
+ <div className="p-12 text-center">
+ <div className="text-gray-400 text-6xl mb-4"><User className="w-5 h-5" /></div>
+ <div className="text-gray-500 text-lg">Aucun utilisateur trouvé. Créez votre premier utilisateur !</div>
+ </div>
+ ) : (
+ <div className="overflow-x-auto">
+ <table className="w-full">
+ <thead className="bg-gray-50 ">
+ <tr>
+ <th className="px-6 py-4 text-left text-sm font-bold text-gray-700 uppercase tracking-wider"><User className="inline w-4 h-4 mr-1" /> Utilisateur</th>
+ <th className="px-6 py-4 text-left text-sm font-bold text-gray-700 uppercase tracking-wider"><Mail className="inline w-4 h-4 mr-1" /> Email</th>
+ <th className="px-6 py-4 text-left text-sm font-bold text-gray-700 uppercase tracking-wider"><Tag className="inline w-4 h-4 mr-1" /> Rôle</th>
+ <th className="px-6 py-4 text-left text-sm font-bold text-gray-700 uppercase tracking-wider"><RefreshCw className="inline w-4 h-4 mr-1" /> Statut</th>
+ <th className="px-6 py-4 text-left text-sm font-bold text-gray-700 uppercase tracking-wider"><Calendar className="inline w-4 h-4 mr-1" /> Dernière connexion</th>
+ <th className="px-6 py-4 text-left text-sm font-bold text-gray-700 uppercase tracking-wider"><Zap className="inline w-4 h-4 mr-1" /> Actions</th>
+ </tr>
+ </thead>
+ <tbody className="bg-white divide-y divide-gray-200 ">
+ {users.map((userItem) => (
+ <tr key={userItem.id} className="hover:bg-gray-50 transition-all duration-300">
+ <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 ">
+ <div className="flex items-center space-x-3">
+ <div className={`h-10 w-10 rounded-full flex items-center justify-center ${getRoleAvatarBg(userItem.role)} overflow-hidden text-gray-700 font-bold`}>
+ {userItem.avatar_url ? (<img src={`http://localhost:8001${userItem.avatar_url}`} alt="Avatar" className="w-full h-full object-cover" />) : (getRoleEmoji(userItem.role))}
+ </div>
+ <span>{userItem.prenom} {userItem.nom}</span>
+ </div>
+ </td>
+ <td className="px-6 py-4 whitespace-nowrap text-gray-600 ">
+ {userItem.email}
+ </td>
+ <td className="px-6 py-4 whitespace-nowrap">
+ {getRoleBadge(userItem.role)}
+ </td>
+ <td className="px-6 py-4 whitespace-nowrap">
+ <span className="px-3 py-1 text-xs font-semibold rounded-full bg-white border border-gray-300 text-gray-800">
+ {userItem.is_active ? <><CheckCircle className="inline w-4 h-4 mr-1" /> Actif</> : <><XCircle className="inline w-4 h-4 mr-1" /> Inactif</>}
+ </span>
+ </td>
+ <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 ">
+ {userItem.derniere_connexion 
+ ? new Date(userItem.derniere_connexion).toLocaleDateString('fr-FR')
+ : 'Jamais'
+ }
+ </td>
+ <td className="px-6 py-4 whitespace-nowrap text-sm space-x-3">
+ <button
+ onClick={() => handleEdit(userItem)}
+ className="bg-white border border-gray-300 text-gray-800 px-3 py-1 rounded-lg font-semibold hover:border-gray-400 hover:shadow-md transition-all duration-300 text-xs"
+ >
+ Modifier
+ </button>
+ {userItem.id !== user.id && (
+ <button
+ onClick={() => handleDelete(userItem.id)}
+ className="bg-white border border-gray-300 text-gray-800 px-3 py-1 rounded-lg font-semibold hover:border-gray-400 hover:shadow-md transition-all duration-300 text-xs"
+ >
+ Supprimer
+ </button>
+ )}
+ </td>
+ </tr>
+ ))}
+ </tbody>
+ </table>
+ </div>
+ )}
+ </div>
 
-            {/* Modal de création/modification */}
-            {showModal && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
-                    <div className="bg-white rounded-lg p-6 w-full max-w-md">
-                        <h3 className="text-lg font-medium mb-4">
-                            {editingUser ? 'Modifier l\'utilisateur' : 'Nouvel utilisateur'}
-                        </h3>
-                        
-                        <form onSubmit={handleSubmit} className="space-y-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">
-                                    Email *
-                                </label>
-                                <input
-                                    type="email"
-                                    required
-                                    value={userForm.email}
-                                    onChange={(e) => setUserForm(prev => ({...prev, email: e.target.value}))}
-                                    disabled={editingUser} // L'email ne peut pas être modifié
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 disabled:bg-gray-100"
-                                />
-                            </div>
+ {/* Modal de création/modification */}
+ {showModal && (
+ <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+ <div className="bg-white rounded-lg p-6 w-full max-w-md">
+ <h3 className="text-lg font-medium mb-4">
+ {editingUser ? 'Modifier l\'utilisateur' : 'Nouvel utilisateur'}
+ </h3>
+ 
+ <form onSubmit={handleSubmit} className="space-y-4">
+ <div>
+ <label className="block text-sm font-medium text-gray-700 mb-1">
+ Email *
+ </label>
+ <input
+ type="email"
+ required
+ value={userForm.email}
+ onChange={(e) => setUserForm(prev => ({...prev, email: e.target.value}))}
+ disabled={editingUser} // L'email ne peut pas être modifié
+ className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 disabled:bg-gray-100"
+ />
+ </div>
 
-                            <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        Prénom *
-                                    </label>
-                                    <input
-                                        type="text"
-                                        required
-                                        value={userForm.prenom}
-                                        onChange={(e) => setUserForm(prev => ({...prev, prenom: e.target.value}))}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        Nom *
-                                    </label>
-                                    <input
-                                        type="text"
-                                        required
-                                        value={userForm.nom}
-                                        onChange={(e) => setUserForm(prev => ({...prev, nom: e.target.value}))}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
-                                    />
-                                </div>
-                            </div>
+ <div className="grid grid-cols-2 gap-4">
+ <div>
+ <label className="block text-sm font-medium text-gray-700 mb-1">
+ Prénom *
+ </label>
+ <input
+ type="text"
+ required
+ value={userForm.prenom}
+ onChange={(e) => setUserForm(prev => ({...prev, prenom: e.target.value}))}
+ className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900"
+ />
+ </div>
+ <div>
+ <label className="block text-sm font-medium text-gray-700 mb-1">
+ Nom *
+ </label>
+ <input
+ type="text"
+ required
+ value={userForm.nom}
+ onChange={(e) => setUserForm(prev => ({...prev, nom: e.target.value}))}
+ className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900"
+ />
+ </div>
+ </div>
 
-                            {!editingUser && (
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        Mot de passe *
-                                    </label>
-                                    <input
-                                        type="password"
-                                        required
-                                        value={userForm.password}
-                                        onChange={(e) => setUserForm(prev => ({...prev, password: e.target.value}))}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
-                                    />
-                                </div>
-                            )}
+ {!editingUser && (
+ <div>
+ <label className="block text-sm font-medium text-gray-700 mb-1">
+ Mot de passe *
+ </label>
+ <input
+ type="password"
+ required
+ value={userForm.password}
+ onChange={(e) => setUserForm(prev => ({...prev, password: e.target.value}))}
+ className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900"
+ />
+ </div>
+ )}
 
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">
-                                    Rôle *
-                                </label>
-                                <select
-                                    value={userForm.role}
-                                    onChange={(e) => setUserForm(prev => ({...prev, role: e.target.value}))}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
-                                >
-                                    <option value="utilisateur">👤 Utilisateur</option>
-                                    <option value="comptable">💰 Comptable</option>
-                                    <option value="manager">👔 Manager</option>
-                                    <option value="technicien">🔧 Technicien</option>
-                                    <option value="admin">👑 Admin</option>
-                                </select>
-                            </div>
+ <div>
+ <label className="block text-sm font-medium text-gray-700 mb-1">
+ Rôle *
+ </label>
+ <select
+ value={userForm.role}
+ onChange={(e) => setUserForm(prev => ({...prev, role: e.target.value}))}
+ className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900"
+ >
+ <option value="utilisateur"><User className="inline w-4 h-4 mr-1" /> Utilisateur</option>
+ <option value="comptable"><BadgeDollarSign className="inline w-4 h-4 mr-1" /> Comptable</option>
+ <option value="manager"><Briefcase className="inline w-4 h-4 mr-1" /> Manager</option>
+ <option value="technicien"><Wrench className="inline w-4 h-4 mr-1" /> Technicien</option>
+ <option value="admin"><ShieldAlert className="inline w-4 h-4 mr-1" /> Admin</option>
+ </select>
+ </div>
 
-                            <div className="flex justify-end space-x-3 pt-4">
-                                <button
-                                    type="button"
-                                    onClick={resetForm}
-                                    className="px-4 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300"
-                                >
-                                    Annuler
-                                </button>
-                                <button
-                                    type="submit"
-                                    className="px-4 py-2 bg-white border-2 border-gray-300 text-gray-800 rounded-lg hover:border-gray-400 hover:shadow-md"
-                                >
-                                    {editingUser ? 'Modifier' : 'Créer'}
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            )}
+ <div className="flex justify-end space-x-3 pt-4">
+ <button
+ type="button"
+ onClick={resetForm}
+ className="px-4 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300"
+ >
+ Annuler
+ </button>
+ <button
+ type="submit"
+ className="px-4 py-2 bg-white border-2 border-gray-300 text-gray-800 rounded-lg hover:border-gray-400 hover:shadow-md"
+ >
+ {editingUser ? 'Modifier' : 'Créer'}
+ </button>
+ </div>
+ </form>
+ </div>
+ </div>
+ )}
 
-            {/* Modal d'erreur professionnel */}
-            {errorModal.show && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                    <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl max-w-md w-full mx-4 overflow-hidden">
-                        {/* Header du modal */}
-                        <div className={`px-6 py-4 ${
-                            errorModal.type === 'warning' 
-                                ? 'bg-gradient-to-r from-orange-500 to-yellow-500' 
-                                : 'bg-gradient-to-r from-red-500 to-pink-500'
-                        }`}>
-                            <div className="flex items-center space-x-3 text-white">
-                                <span className="text-2xl">
-                                    {errorModal.type === 'warning' ? '⚠️' : '❌'}
-                                </span>
-                                <h3 className="text-lg font-bold">
-                                    {errorModal.title}
-                                </h3>
-                            </div>
-                        </div>
+ {/* Modal d'erreur professionnel */}
+ {errorModal.show && (
+ <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+ <div className="bg-white rounded-xl shadow-2xl max-w-md w-full mx-4 overflow-hidden">
+ {/* Header du modal */}
+ <div className={`px-6 py-4 ${
+ errorModal.type === 'warning' 
+ ? ' bg-slate-500 ' 
+ : ' bg-red-500 '
+ }`}>
+ <div className="flex items-center space-x-3 text-white">
+ <span className="text-2xl">
+ {errorModal.type === 'warning' ? <AlertTriangle className="inline w-4 h-4" /> : <XCircle className="inline w-4 h-4" />}
+ </span>
+ <h3 className="text-lg font-bold">
+ {errorModal.title}
+ </h3>
+ </div>
+ </div>
 
-                        {/* Contenu du modal */}
-                        <div className="px-6 py-6">
-                            <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
-                                {errorModal.message}
-                            </p>
-                        </div>
+ {/* Contenu du modal */}
+ <div className="px-6 py-6">
+ <p className="text-gray-700 leading-relaxed">
+ {errorModal.message}
+ </p>
+ </div>
 
-                        {/* Actions */}
-                        <div className="px-6 py-4 bg-gray-50 dark:bg-gray-700 flex justify-end">
-                            <button
-                                onClick={closeErrorModal}
-                                className={`px-6 py-2 rounded-lg font-semibold transition-all duration-300 transform hover:scale-105 shadow-md ${
-                                    errorModal.type === 'warning'
-                                        ? 'bg-gradient-to-r from-orange-500 to-yellow-500 hover:from-orange-600 hover:to-yellow-600 text-white'
-                                        : 'bg-gradient-to-r from-red-500 to-pink-500 hover:from-red-600 hover:to-pink-600 text-white'
-                                }`}
-                            >
-                                ✓ Compris
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
-        </div>
-    );
+ {/* Actions */}
+ <div className="px-6 py-4 bg-gray-50 flex justify-end">
+ <button
+ onClick={closeErrorModal}
+ className={`px-6 py-2 rounded-lg font-semibold transition-all duration-300 transform hover:scale-105 shadow-md ${
+ errorModal.type === 'warning'
+ ? ' bg-slate-500 hover:bg-slate-900 text-white'
+ : ' bg-red-500 hover:bg-red-600 text-white'
+ }`}
+ >
+ Compris
+ </button>
+ </div>
+ </div>
+ </div>
+ )}
+ </div>
+ );
 };
 
 export default UserManagement;

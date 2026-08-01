@@ -4,10 +4,10 @@ FROM node:18-alpine
 WORKDIR /app
 
 # Copier les fichiers package.json
-COPY package*.json ./
+COPY package.json yarn.lock* ./
 
 # Installer les dépendances
-RUN npm ci --only=production
+RUN npm install
 
 # Copier le code source
 COPY . .

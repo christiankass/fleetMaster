@@ -123,14 +123,14 @@ async def internal_error_handler(request: Request, exc):
 # CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["http://localhost:3000", "http://localhost:3005", "http://127.0.0.1:3000", "http://127.0.0.1:3005", "http://localhost"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 # Créer le dossier uploads s'il n'existe pas
-uploads_dir = "/app/backend/uploads"
+uploads_dir = "/app/uploads"
 os.makedirs(uploads_dir, exist_ok=True)
 
 # Route pour servir les fichiers uploadés
@@ -944,6 +944,7 @@ class User(BaseModel):
     hashed_password: Optional[str] = None  # Ne sera pas retourné dans les réponses
     date_creation: Optional[datetime] = None
     derniere_connexion: Optional[datetime] = None
+    avatar_url: Optional[str] = None
 
 class UserCreate(BaseModel):
     email: EmailStr
@@ -951,6 +952,7 @@ class UserCreate(BaseModel):
     prenom: str
     password: str
     role: str = "utilisateur"
+    avatar_url: Optional[str] = None
 
 class UserUpdate(BaseModel):
     nom: Optional[str] = None
@@ -958,6 +960,7 @@ class UserUpdate(BaseModel):
     email: Optional[EmailStr] = None
     role: Optional[str] = None
     is_active: Optional[bool] = None
+    avatar_url: Optional[str] = None
 
 class UserLogin(BaseModel):
     email: EmailStr
@@ -1092,6 +1095,29 @@ class Mission(BaseModel):
     client_id: Optional[str] = None
     client_nom: Optional[str] = None
     technicien_id: Optional[str] = None
+
+class Transaction(BaseModel):
+    id: Optional[str] = None
+    type: str  # 'entree' ou 'sortie'
+    montant: float
+    date: datetime
+    categorie: str
+    description: Optional[str] = None
+    moyen_paiement: str # 'especes', 'virement', 'carte', 'cheque'
+    createur_id: Optional[str] = None
+    date_creation: Optional[datetime] = None
+
+class Rappel(BaseModel):
+    id: Optional[str] = None
+    titre: str
+    description: Optional[str] = None
+    date_prevue: datetime
+    statut: str = "en_attente"  # en_attente, termine
+    couleur: str = "jaune" # rouge, jaune, vert
+    client_id: Optional[str] = None
+    client_nom: Optional[str] = None
+    createur_id: Optional[str] = None
+    date_creation: Optional[datetime] = None
     technicien_nom: Optional[str] = None
     technicien_email: Optional[str] = None
 
@@ -2221,6 +2247,83 @@ async def update_profile(profile_data: dict, current_user: dict = Depends(get_cu
             detail=f"Erreur lors de la mise à jour du profil: {str(e)}"
         )
 
+@app.post("/api/auth/upload-avatar")
+async def upload_own_avatar(file: UploadFile = File(...), current_user: dict = Depends(get_current_user)):
+    """Uploader sa propre photo de profil"""
+    from uuid import uuid4
+    from datetime import timezone
+    try:
+        uploads_dir = "/app/uploads"
+        os.makedirs(uploads_dir, exist_ok=True)
+        
+        print('UPLOAD AVATAR HIT!', file.filename, flush=True); allowed_extensions = ['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp']
+        file_extension = file.filename.split('.')[-1].lower() if '.' in file.filename else 'png'
+        if file_extension not in allowed_extensions:
+            raise HTTPException(status_code=400, detail=f"Type de fichier non autorisé. Extensions autorisées: {', '.join(allowed_extensions)}")
+        
+        filename = f"avatar_{uuid4()}.{file_extension}"
+        file_path = os.path.join(uploads_dir, filename)
+        
+        content = await file.read()
+        with open(file_path, "wb") as buffer:
+            buffer.write(content)
+        
+        avatar_url = f"/api/uploads/{filename}"
+        
+        await db.users.update_one(
+            {"email": current_user["email"]},
+            {"$set": {"avatar_url": avatar_url}}
+        )
+        
+        return {"avatar_url": avatar_url, "message": "Avatar uploadé avec succès"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de l'upload: {str(e)}")
+
+
+@app.post("/api/users/{user_id}/upload-avatar")
+async def upload_user_avatar(user_id: str, file: UploadFile = File(...), current_user: dict = Depends(manager_and_admin())):
+    """Uploader la photo de profil d'un utilisateur (Admin/Manager)"""
+    from uuid import uuid4
+    from datetime import timezone
+    try:
+        # Check if user exists
+        user = await db.users.find_one({"_id": ObjectId(user_id)})
+        if not user:
+            # Fallback search by id
+            user = await db.users.find_one({"id": user_id})
+        if not user:
+            raise HTTPException(status_code=404, detail="Utilisateur non trouvé")
+            
+        uploads_dir = "/app/uploads"
+        os.makedirs(uploads_dir, exist_ok=True)
+        
+        print('UPLOAD AVATAR HIT!', file.filename, flush=True); allowed_extensions = ['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp']
+        file_extension = file.filename.split('.')[-1].lower() if '.' in file.filename else 'png'
+        if file_extension not in allowed_extensions:
+            raise HTTPException(status_code=400, detail=f"Type de fichier non autorisé. Extensions autorisées: {', '.join(allowed_extensions)}")
+        
+        filename = f"avatar_{uuid4()}.{file_extension}"
+        file_path = os.path.join(uploads_dir, filename)
+        
+        content = await file.read()
+        with open(file_path, "wb") as buffer:
+            buffer.write(content)
+        
+        avatar_url = f"/api/uploads/{filename}"
+        
+        await db.users.update_one(
+            {"_id": user["_id"]},
+            {"$set": {"avatar_url": avatar_url}}
+        )
+        
+        return {"avatar_url": avatar_url, "message": "Avatar uploadé avec succès"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de l'upload: {str(e)}")
+
 @app.put("/api/auth/change-password")
 async def change_password(password_data: dict, current_user: dict = Depends(get_current_user)):
     """Change le mot de passe de l'utilisateur connecté"""
@@ -2896,8 +2999,9 @@ async def get_facture(facture_id: str, current_user: dict = Depends(comptable_ma
     return Facture(**facture)
 
 @app.post("/api/factures", response_model=Facture)
-async def create_facture(facture: Facture, current_user: dict = Depends(comptable_manager_admin())):
+async def create_facture(facture_data: dict, current_user: dict = Depends(comptable_manager_admin())):
     """Créer une facture - Comptable, Manager et Admin"""
+    facture = await hydrate_document(facture_data, Facture, LigneFacture)
     facture.id = str(uuid.uuid4())
     facture.numero = generate_invoice_number()
     facture.date_creation = datetime.now()
@@ -3371,8 +3475,9 @@ async def get_devis_by_id(devis_id: str, current_user: dict = Depends(manager_an
     return Devis(**devis)
 
 @app.post("/api/devis", response_model=Devis)
-async def create_devis(devis: Devis, current_user: dict = Depends(manager_and_admin())):
+async def create_devis(devis_data: dict, current_user: dict = Depends(manager_and_admin())):
     """Créer un nouveau devis - Manager et Admin"""
+    devis = await hydrate_document(devis_data, Devis, LigneDevis)
     devis.id = str(uuid.uuid4())
     devis.numero = generate_devis_number()
     devis.date_creation = datetime.now()
@@ -3776,8 +3881,9 @@ async def get_opportunites_filtres(current_user: dict = Depends(manager_and_admi
     }
 
 @app.post("/api/opportunites", response_model=Opportunite)
-async def create_opportunite(opportunite: Opportunite, current_user: dict = Depends(manager_and_admin())):
+async def create_opportunite(opportunite_data: dict, current_user: dict = Depends(manager_and_admin())):
     """Créer une nouvelle opportunité - Manager et Admin"""
+    opportunite = await hydrate_document(opportunite_data, Opportunite)
     opportunite.id = str(uuid.uuid4())
     opportunite.date_creation = datetime.now()
     opportunite.commercial_id = current_user["id"]
@@ -4289,7 +4395,7 @@ async def convertir_montant(montant: float, devise_source: str, devise_cible: st
 # ===== CONFIGURATION ROUTES =====
 
 @app.post("/api/config/logo")
-async def upload_logo(request: dict, current_user: dict = Depends(support_only())):
+async def upload_logo_config(request: dict, current_user: dict = Depends(admin_support())):
     """Téléverser un nouveau logo - Support seulement"""
     try:
         logo_data = request.get("logo")
@@ -4319,7 +4425,7 @@ async def upload_logo(request: dict, current_user: dict = Depends(support_only()
         raise HTTPException(status_code=500, detail=f"Erreur lors de la mise à jour du logo: {str(e)}")
 
 @app.put("/api/config/app")
-async def update_app_config(config: dict, current_user: dict = Depends(support_only())):
+async def update_app_config(config: dict, current_user: dict = Depends(admin_support())):
     """Mettre à jour la configuration de l'application - Support seulement"""
     try:
         config_update = {
@@ -4341,7 +4447,7 @@ async def update_app_config(config: dict, current_user: dict = Depends(support_o
         raise HTTPException(status_code=500, detail=f"Erreur lors de la mise à jour de la configuration: {str(e)}")
 
 @app.get("/api/config")
-async def get_app_config(current_user: dict = Depends(support_only())):
+async def get_app_config(current_user: dict = Depends(admin_support())):
     """Récupérer la configuration de l'application - Support seulement"""
     try:
         # Récupérer la configuration générale
@@ -4496,7 +4602,7 @@ async def health_check():
 
 # Les endpoints /api/users sont maintenant gérés avec les permissions admin_support() ci-dessus
 @app.get("/api/parametres")
-async def get_parametres(current_user: dict = Depends(support_only())):
+async def get_parametres(current_user: dict = Depends(admin_support())):
     """Obtenir les paramètres système - Support seulement"""
     try:
         # Statistiques système
@@ -4530,7 +4636,7 @@ async def get_parametres(current_user: dict = Depends(support_only())):
         raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération des paramètres: {str(e)}")
 
 @app.post("/api/parametres/taux-change")
-async def update_taux_change(taux_data: dict, current_user: dict = Depends(support_only())):
+async def update_taux_change_parametres(taux_data: dict, current_user: dict = Depends(admin_support())):
     """Mettre à jour le taux de change - Support seulement"""
     try:
         nouveau_taux = taux_data.get("taux")
@@ -4558,7 +4664,7 @@ async def update_taux_change(taux_data: dict, current_user: dict = Depends(suppo
         raise HTTPException(status_code=500, detail=f"Erreur lors de la mise à jour du taux: {str(e)}")
 
 @app.get("/api/parametres/health")
-async def system_health(current_user: dict = Depends(support_only())):
+async def system_health(current_user: dict = Depends(admin_support())):
     """Vérifier la santé du système - Support seulement"""
     try:
         # Vérifier la connexion MongoDB
@@ -4583,7 +4689,7 @@ async def system_health(current_user: dict = Depends(support_only())):
         raise HTTPException(status_code=500, detail=f"Erreur lors de la vérification de santé: {str(e)}")
 
 @app.post("/api/parametres/backup")
-async def create_backup(current_user: dict = Depends(support_only())):
+async def create_backup(current_user: dict = Depends(admin_support())):
     """Créer une sauvegarde du système - Support seulement"""
     try:
         # Simulation de sauvegarde
@@ -4604,7 +4710,7 @@ async def create_backup(current_user: dict = Depends(support_only())):
         raise HTTPException(status_code=500, detail=f"Erreur lors de la création de la sauvegarde: {str(e)}")
 
 @app.get("/api/parametres/logs")
-async def get_system_logs(current_user: dict = Depends(support_only())):
+async def get_system_logs(current_user: dict = Depends(admin_support())):
     """Obtenir les logs système - Support seulement"""
     try:
         # Simulation des logs système
@@ -4708,29 +4814,6 @@ async def create_outil(outil: OutilCreate, current_user: dict = Depends(manager_
         
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Erreur lors de la création de l'outil: {str(e)}")
-
-@app.get("/api/outils/{outil_id}", response_model=Outil)
-async def get_outil(outil_id: str, current_user: dict = Depends(technicien_manager_admin())):
-    """Récupérer un outil spécifique"""
-    try:
-        outil = await db.outils.find_one({"$or": [{"id": outil_id}, {"_id": outil_id}]})
-        if not outil:
-            try:
-                outil = await db.outils.find_one({"_id": ObjectId(outil_id)})
-            except:
-                pass
-                
-        if not outil:
-            raise HTTPException(status_code=404, detail="Outil non trouvé")
-        
-        # Normaliser les données pour compatibilité ancien/nouveau schéma
-        outil = normalize_outil(dict(outil))
-        return Outil(**outil)
-        
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération de l'outil: {str(e)}")
 
 @app.put("/api/outils/{outil_id}", response_model=Outil)
 async def update_outil(outil_id: str, outil_data: OutilCreate, current_user: dict = Depends(manager_admin())):
@@ -4842,9 +4925,6 @@ async def get_mes_outils_technicien(current_user: dict = Depends(get_current_use
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération des outils: {str(e)}")
-
-
-@app.post("/api/outils/{outil_id}/approvisionner")
 
 
 # EQUIPEMENTS Routes
@@ -4989,17 +5069,17 @@ async def update_settings(settings: EntrepriseSettings, current_user: dict = Dep
     return await get_settings(current_user)
 
 @app.post("/api/settings/upload-logo")
-async def upload_logo(file: UploadFile = File(...), current_user: dict = Depends(manager_and_admin())):
+async def upload_logo_settings(file: UploadFile = File(...), current_user: dict = Depends(manager_and_admin())):
     """Uploader un logo d'entreprise - Admin et Manager"""
     from uuid import uuid4
     from datetime import timezone
     try:
         # Créer le dossier uploads s'il n'existe pas
-        uploads_dir = "/app/backend/uploads"
+        uploads_dir = "/app/uploads"
         os.makedirs(uploads_dir, exist_ok=True)
         
         # Vérifier le type de fichier
-        allowed_extensions = ['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp']
+        print('UPLOAD AVATAR HIT!', file.filename, flush=True); allowed_extensions = ['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp']
         file_extension = file.filename.split('.')[-1].lower() if '.' in file.filename else 'png'
         if file_extension not in allowed_extensions:
             raise HTTPException(status_code=400, detail=f"Type de fichier non autorisé. Extensions autorisées: {', '.join(allowed_extensions)}")
@@ -5032,6 +5112,7 @@ async def upload_logo(file: UploadFile = File(...), current_user: dict = Depends
         raise HTTPException(status_code=500, detail=f"Erreur lors de l'upload: {str(e)}")
 
 
+@app.post("/api/outils/{outil_id}/approvisionner")
 async def approvisionner_outil(outil_id: str, approvisionnement: ApprovisionnementOutil, current_user: dict = Depends(manager_admin())):
     """Approvisionner un outil - Manager et Admin uniquement"""
     try:
@@ -5852,6 +5933,29 @@ async def get_rapport_stock_entrepots(current_user: dict = Depends(technicien_ma
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Erreur lors de la génération du rapport de stock: {str(e)}")
 
+@app.get("/api/outils/{outil_id}", response_model=Outil)
+async def get_outil(outil_id: str, current_user: dict = Depends(technicien_manager_admin())):
+    """Récupérer un outil spécifique"""
+    try:
+        outil = await db.outils.find_one({"$or": [{"id": outil_id}, {"_id": outil_id}]})
+        if not outil:
+            try:
+                outil = await db.outils.find_one({"_id": ObjectId(outil_id)})
+            except:
+                pass
+                
+        if not outil:
+            raise HTTPException(status_code=404, detail="Outil non trouvé")
+        
+        # Normaliser les données pour compatibilité ancien/nouveau schéma
+        outil = normalize_outil(dict(outil))
+        return Outil(**outil)
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération de l'outil: {str(e)}")
+
 @app.get("/api/affectations/techniciens")
 async def get_techniciens(current_user: dict = Depends(manager_admin())):
     """Récupérer la liste des techniciens pour affectation - Manager et Admin uniquement"""
@@ -6142,7 +6246,7 @@ async def get_rapport_services(
             
             # Compter les factures contenant ce service dans la période
             facture_filter = date_filter.copy()
-            facture_filter["items.service_id"] = service_id
+            facture_filter["lignes.service_id"] = service_id
             facture_filter["statut"] = "payee"
             
             nb_fois_vendu = 0
@@ -6151,7 +6255,7 @@ async def get_rapport_services(
             quantite_totale = 0
             
             async for facture in db.factures.find(facture_filter):
-                for item in facture.get("items", []):
+                for item in facture.get("lignes", []):
                     if item.get("service_id") == service_id:
                         nb_fois_vendu += 1
                         quantite_totale += item.get("quantite", 0)
@@ -6960,11 +7064,6 @@ async def toggle_subscription_renewal(
             "date_modified": datetime.now()
         }}
     )
-    
-    return {
-        "message": "Renouvellement automatique mis à jour",
-        "auto_renewal": new_auto_renewal
-    }
     
     return {
         "message": "Renouvellement automatique mis à jour",
@@ -7915,6 +8014,136 @@ Vérifiez que `REACT_APP_BACKEND_URL` pointe vers la bonne URL.
         headers={"Content-Disposition": "attachment; filename=facturapp_installation_guide.md"}
     )
 
+
+
+# --- RAPPELS ROUTES ---
+
+@app.get("/api/rappels", response_model=List[Rappel])
+async def get_rappels(current_user: dict = Depends(get_current_user)):
+    try:
+        # For now, return all pending and completed rappels, or we can filter based on user if needed.
+        # But for simplicity, we return all rappels as it's a small app.
+        rappels_cursor = db["rappels"].find().sort("date_prevue", 1)
+        rappels = await rappels_cursor.to_list(length=100)
+        
+        result = []
+        for r in rappels:
+            r["id"] = str(r["_id"])
+            result.append(Rappel(**r))
+            
+        return result
+    except Exception as e:
+        print(f"Error getting rappels: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+# ==========================================
+# GESTION DE LA CAISSE (TRANSACTIONS)
+# ==========================================
+
+@app.get("/api/transactions", response_model=List[Transaction])
+async def get_transactions(current_user: dict = Depends(get_current_user)):
+    try:
+        transactions = []
+        cursor = db.transactions.find().sort("date", -1)
+        async for t in cursor:
+            t["id"] = str(t["_id"])
+            transactions.append(Transaction(**t))
+        return transactions
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/transactions", response_model=Transaction)
+async def create_transaction(transaction: Transaction, current_user: dict = Depends(get_current_user)):
+    try:
+        transaction_dict = transaction.dict(exclude={"id"})
+        transaction_dict["createur_id"] = str(current_user.get("_id", ""))
+        transaction_dict["date_creation"] = datetime.now()
+        
+        result = await db.transactions.insert_one(transaction_dict)
+        transaction_dict["id"] = str(result.inserted_id)
+        return Transaction(**transaction_dict)
+    except Exception as e:
+        print("ERROR IN TRANSACTION POST:", e, type(e))
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.put("/api/transactions/{transaction_id}", response_model=Transaction)
+async def update_transaction(transaction_id: str, transaction: Transaction, current_user: dict = Depends(get_current_user)):
+    try:
+        transaction_dict = transaction.dict(exclude={"id", "createur_id", "date_creation"}, exclude_unset=True)
+        result = await db.transactions.update_one(
+            {"_id": ObjectId(transaction_id)},
+            {"$set": transaction_dict}
+        )
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Transaction non trouvée")
+            
+        updated_doc = await db.transactions.find_one({"_id": ObjectId(transaction_id)})
+        updated_doc["id"] = str(updated_doc["_id"])
+        return Transaction(**updated_doc)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.delete("/api/transactions/{transaction_id}")
+async def delete_transaction(transaction_id: str, current_user: dict = Depends(get_current_user)):
+    try:
+        result = await db.transactions.delete_one({"_id": ObjectId(transaction_id)})
+        if result.deleted_count == 0:
+            raise HTTPException(status_code=404, detail="Transaction non trouvée")
+        return {"status": "success", "message": "Transaction supprimée"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/rappels", response_model=Rappel)
+async def create_rappel(rappel: Rappel, current_user: dict = Depends(get_current_user)):
+    try:
+        rappel_dict = rappel.dict(exclude={"id"})
+        rappel_dict["date_creation"] = datetime.now()
+        rappel_dict["createur_id"] = current_user.get("id")
+        
+        result = await db["rappels"].insert_one(rappel_dict)
+        rappel_dict["id"] = str(result.inserted_id)
+        
+        return Rappel(**rappel_dict)
+    except Exception as e:
+        print(f"Error creating rappel: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.put("/api/rappels/{rappel_id}", response_model=Rappel)
+async def update_rappel(rappel_id: str, rappel: Rappel, current_user: dict = Depends(get_current_user)):
+    try:
+        update_data = rappel.dict(exclude={"id", "date_creation", "createur_id"}, exclude_unset=True)
+        
+        result = await db["rappels"].update_one(
+            {"_id": ObjectId(rappel_id)},
+            {"": update_data}
+        )
+        
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Rappel non trouvÃ©")
+            
+        updated = await db["rappels"].find_one({"_id": ObjectId(rappel_id)})
+        updated["id"] = str(updated["_id"])
+        
+        return Rappel(**updated)
+    except Exception as e:
+        print(f"Error updating rappel: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.delete("/api/rappels/{rappel_id}")
+async def delete_rappel(rappel_id: str, current_user: dict = Depends(get_current_user)):
+    try:
+        result = await db["rappels"].delete_one({"_id": ObjectId(rappel_id)})
+        
+        if result.deleted_count == 0:
+            raise HTTPException(status_code=404, detail="Rappel non trouvÃ©")
+            
+        return {"success": True, "message": "Rappel supprimÃ©"}
+    except Exception as e:
+        print(f"Error deleting rappel: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 if __name__ == "__main__":
     import uvicorn

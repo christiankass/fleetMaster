@@ -6,5 +6,6 @@ python-multipart
 requests
 stripe
 python-jose[cryptography]
-passlib[bcrypt]
+passlib
+bcrypt<4.1.0
 pydantic[email]

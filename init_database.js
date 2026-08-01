@@ -1,8 +1,8 @@
-# Script d'initialisation MongoDB pour Windows
-# Sauvegardez ce fichier sous : init_database.js
+// Script d'initialisation MongoDB pour Windows
+// Sauvegardez ce fichier sous : init_database.js
 
 // Base de données FacturApp
-use billing_app;
+db = db.getSiblingDB('billing_app');
 
 // ===== UTILISATEURS =====
 db.users.deleteMany({});

@@ -8,7 +8,7 @@ const root = ReactDOM.createRoot(document.getElementById("root"));
 
 // Version avec ErrorBoundary pour capturer les erreurs critiques
 root.render(
-  <ErrorBoundary>
-    <App />
-  </ErrorBoundary>
+ <ErrorBoundary>
+ <App />
+ </ErrorBoundary>
 );

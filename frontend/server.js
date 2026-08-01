@@ -79,6 +79,10 @@ app.get('/readiness', (req, res) => {
 app.get('/', (req, res) => {
   const indexPath = path.join(__dirname, 'build/index.html');
   if (fs.existsSync(indexPath)) {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.set('Pragma', 'no-cache');
+    res.set('Expires', '0');
+    res.set('Surrogate-Control', 'no-store');
     res.sendFile(indexPath);
   } else {
     console.log('⚠️  index.html manquant, tentative de reconstruction...');
@@ -96,10 +100,13 @@ app.get('/', (req, res) => {
   }
 });
 
-// Route catch-all pour React Router
 app.use((req, res) => {
   const indexPath = path.join(__dirname, 'build/index.html');
   if (fs.existsSync(indexPath)) {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.set('Pragma', 'no-cache');
+    res.set('Expires', '0');
+    res.set('Surrogate-Control', 'no-store');
     res.sendFile(indexPath);
   } else {
     res.status(503).send(`
