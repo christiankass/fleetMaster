@@ -2,7 +2,7 @@ import React from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { Users, Package, FileText, DollarSign, FilePlus, Wrench, BarChart3, Calendar, CheckCircle, Clock } from 'lucide-react';
+import { Users, Package, FileText, DollarSign, FilePlus, Wrench, BarChart3, Calendar, CheckCircle, Clock, Trash2 } from 'lucide-react';
 import CalendarWidget from '../widgets/CalendarWidget';
 
 
@@ -15,6 +15,7 @@ const Dashboard = () => {
  rappels,
  setShowRappelModal,
  toggleRappelStatus,
+ deleteRappel,
  services,
  factures,
  missions,
@@ -31,88 +32,7 @@ const Dashboard = () => {
 
  return (
  <div className="space-y-6">
- <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
- {/* Stats cards */}
- <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-4 lg:p-6">
- <div className="flex items-center">
- <div className="flex-shrink-0">
- <div className="w-10 h-10 lg:w-12 lg:h-12 bg-slate-500 rounded-xl flex items-center justify-center">
- <Users className="w-6 h-6 text-white" />
- </div>
- </div>
- <div className="ml-3 lg:ml-5 w-0 flex-1">
- <dl>
- <dt className="text-xs lg:text-sm font-medium text-gray-500 truncate">
- {t('dashboard.stats.totalClients')}
- </dt>
- <dd className="text-lg lg:text-xl font-bold text-gray-900 ">
- {stats.totalClients || clients.length || 0}
- </dd>
- </dl>
- </div>
- </div>
- </div>
 
- <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-4 lg:p-6">
- <div className="flex items-center">
- <div className="flex-shrink-0">
- <div className="w-10 h-10 lg:w-12 lg:h-12 bg-slate-500 rounded-xl flex items-center justify-center">
- <Package className="w-6 h-6 text-white" />
- </div>
- </div>
- <div className="ml-3 lg:ml-5 w-0 flex-1">
- <dl>
- <dt className="text-xs lg:text-sm font-medium text-gray-500 truncate">
- {t('dashboard.stats.totalProducts')}
- </dt>
- <dd className="text-lg lg:text-xl font-bold text-gray-900 ">
- {stats.totalServices || services.length || 0}
- </dd>
- </dl>
- </div>
- </div>
- </div>
-
- <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-4 lg:p-6">
- <div className="flex items-center">
- <div className="flex-shrink-0">
- <div className="w-10 h-10 lg:w-12 lg:h-12 bg-slate-500 rounded-xl flex items-center justify-center">
- <FileText className="w-6 h-6 text-white" />
- </div>
- </div>
- <div className="ml-3 lg:ml-5 w-0 flex-1">
- <dl>
- <dt className="text-xs lg:text-sm font-medium text-gray-500 truncate">
- {t('dashboard.stats.totalInvoices')}
- </dt>
- <dd className="text-lg lg:text-xl font-bold text-gray-900 ">
- {stats.totalFactures || factures.length || 0}
- </dd>
- </dl>
- </div>
- </div>
- </div>
-
- <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-4 lg:p-6">
- <div className="flex items-center">
- <div className="flex-shrink-0">
- <div className="w-10 h-10 lg:w-12 lg:h-12 bg-slate-500 rounded-xl flex items-center justify-center">
- <DollarSign className="w-6 h-6 text-white" />
- </div>
- </div>
- <div className="ml-3 lg:ml-5 w-0 flex-1">
- <dl>
- <dt className="text-xs lg:text-sm font-medium text-gray-500 truncate">
- {t('dashboard.stats.totalRevenue')}
- </dt>
- <dd className="text-lg lg:text-xl font-bold text-gray-900 ">
- ${(stats.totalRevenue || 0).toFixed(2)}
- </dd>
- </dl>
- </div>
- </div>
- </div>
- </div>
 
  {/* Raccourcis Actions Rapides */}
  <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
@@ -215,19 +135,20 @@ const Dashboard = () => {
       <div className="space-y-4 max-h-[320px] overflow-y-auto pr-2 flex-1">
     {rappels && rappels.length > 0 ? (
       rappels.map((rappel) => {
-        const isDone = rappel.statut === 'termine' || rappel.couleur === 'vert';
+        const isDone = rappel.statut === 'termine';
         const isUrgent = rappel.couleur === 'rouge' && !isDone;
+        const isGreen = rappel.couleur === 'vert' && !isDone;
         
         return (
           <div key={rappel.id} className={`p-4 border rounded-xl flex items-start space-x-3 transition-all hover:border-slate-300 ${isDone ? 'bg-slate-50 border-slate-100 opacity-70' : 'bg-white border-slate-200 shadow-sm'}`}>
             <button 
               onClick={() => toggleRappelStatus(rappel)}
-              className={`mt-0.5 rounded-lg p-2 ${isDone ? 'bg-slate-200 text-slate-500' : isUrgent ? 'bg-red-100 text-red-600' : 'bg-amber-100 text-amber-600'} hover:bg-slate-200 transition-colors`}
+              className={`mt-0.5 rounded-lg p-2 ${isDone ? 'bg-slate-200 text-slate-500' : isUrgent ? 'bg-red-100 text-red-600' : isGreen ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600'} hover:bg-slate-200 transition-colors`}
             >
               {isDone ? <CheckCircle className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
             </button>
             <div className="flex-1">
-              <p className={`text-sm font-bold ${isDone ? 'text-slate-500 line-through' : isUrgent ? 'text-red-600' : 'text-slate-800'}`}>
+              <p className={`text-sm font-bold ${isDone ? 'text-slate-500 line-through' : isUrgent ? 'text-red-600' : isGreen ? 'text-emerald-600' : 'text-slate-800'}`}>
                 {rappel.titre}
               </p>
             <p className="text-xs text-slate-500 mt-1">
@@ -237,6 +158,13 @@ const Dashboard = () => {
               {rappel.client_nom ? ` - Client : ${rappel.client_nom}` : ''}
             </p>
           </div>
+            <button 
+              onClick={() => { if(window.confirm('Voulez-vous vraiment supprimer ce rappel ?')) deleteRappel(rappel.id); }}
+              className="p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
+              title="Supprimer"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
         </div>
       );
     })

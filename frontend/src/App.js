@@ -126,12 +126,12 @@ const AppContent = () => {
  <Sidebar />
 
  {/* Contenu principal */}
- <div className={`flex-1 flex flex-col h-screen transition-all duration-300 ${sidebarCollapsed ? 'lg:ml-[6rem]' : 'lg:ml-[17rem]'}`}>
+ <div className={`flex-1 flex flex-col h-screen transition-all duration-300 ${sidebarCollapsed ? 'lg:ml-20' : 'lg:ml-64'}`}>
  {/* Header - utilise useApp() directement */}
  <Header />
 
  {/* Zone de contenu principal */}
- <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 lg:p-8 pb-20 lg:pb-8 bg-transparent scrollable-content">
+ <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 lg:p-6 lg:pt-4 pb-20 lg:pb-6 bg-transparent scrollable-content">
  {loading ? (
  <div className="flex items-center justify-center h-64">
  <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-slate-900"></div>

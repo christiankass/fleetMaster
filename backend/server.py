@@ -834,7 +834,7 @@ class Client(BaseModel):
     nom: str
     postnom: Optional[str] = None
     prenom: Optional[str] = None
-    email: EmailStr
+    email: Optional[str] = None
     telephone: Optional[str] = None
     adresse: Optional[str] = None
     ville: Optional[str] = "Kinshasa"
@@ -881,7 +881,7 @@ class Facture(BaseModel):
     numero: Optional[str] = None
     client_id: str
     client_nom: str
-    client_email: str
+    client_email: Optional[str] = None
     client_adresse: Optional[str] = None
     devise: str = "USD"  # Devise principale de la facture
     lignes: List[LigneFacture]
@@ -997,7 +997,7 @@ class Devis(BaseModel):
     numero: Optional[str] = None
     client_id: str
     client_nom: str
-    client_email: str
+    client_email: Optional[str] = None
     client_adresse: Optional[str] = None
     devise: str = "USD"
     lignes: List[LigneDevis]
@@ -1036,7 +1036,7 @@ class Proforma(BaseModel):
     devis_id: Optional[str] = None  # Si converti depuis un devis
     client_id: str
     client_nom: str
-    client_email: str
+    client_email: Optional[str] = None
     client_adresse: Optional[str] = None
     devise: str = "USD"
     lignes: List[LigneProforma]
@@ -1137,7 +1137,7 @@ class Commande(BaseModel):
     numero: Optional[str] = None
     client_id: str
     client_nom: str
-    client_email: str
+    client_email: Optional[str] = None
     client_adresse: Optional[str] = None
     opportunite_id: Optional[str] = None
     devis_id: Optional[str] = None
@@ -1473,6 +1473,93 @@ def calculer_etape_probabilite(etape: str) -> int:
         "ferme_perdu": 0
     }
     return etapes_probabilite.get(etape, 50)
+
+async def hydrate_document(data: dict, model_class, line_class=None):
+    """Remplit un document (Facture, Devis, etc.) à partir des données brutes"""
+    # Récupérer le client
+    client_id = data.get('client_id')
+    if client_id:
+        client = await db.clients.find_one({'$or': [{'id': client_id}, {'_id': client_id}]})
+        if not client:
+            try:
+                from bson import ObjectId
+                client = await db.clients.find_one({'_id': ObjectId(client_id)})
+            except:
+                pass
+        
+        if client:
+            data['client_nom'] = f"{client.get('nom', '')} {client.get('prenom', '')}".strip()
+            data['client_email'] = client.get('email', '')
+            data['client_adresse'] = client.get('adresse', '')
+    
+    # Traiter les lignes (items)
+    if line_class and 'items' in data:
+        lignes = []
+        total_ht_usd = 0.0
+        total_ht_fc = 0.0
+        total_tva_usd = 0.0
+        total_tva_fc = 0.0
+        
+        for item in data['items']:
+            service_id = item.get('service_id')
+            if not service_id: continue
+            
+            service = await db.services.find_one({'id': service_id})
+            if not service: continue
+            
+            quantite = float(item.get('quantite') or 1)
+            
+            # Utiliser le prix unitaire du formulaire s'il existe, sinon celui du service
+            try:
+                prix_unitaire_usd = float(item.get('prix_unitaire')) if item.get('prix_unitaire') else float(service.get('prix_usd', 0))
+            except ValueError:
+                prix_unitaire_usd = float(service.get('prix_usd', 0))
+                
+            prix_unitaire_fc = float(service.get('prix_fc', prix_unitaire_usd * 2800))
+            
+            tva_taux = float(service.get('tva', 20.0))
+            devise = data.get('devise', 'USD')
+            
+            ligne_ht_usd = prix_unitaire_usd * quantite
+            ligne_ht_fc = prix_unitaire_fc * quantite
+            
+            ligne_tva_usd = ligne_ht_usd * (tva_taux / 100)
+            ligne_tva_fc = ligne_ht_fc * (tva_taux / 100)
+            
+            ligne_ttc_usd = ligne_ht_usd + ligne_tva_usd
+            ligne_ttc_fc = ligne_ht_fc + ligne_tva_fc
+            
+            ligne = {
+                'service_id': service_id,
+                'nom_service': service.get('nom', 'Service'),
+                'quantite': quantite,
+                'prix_unitaire_usd': prix_unitaire_usd,
+                'prix_unitaire_fc': prix_unitaire_fc,
+                'devise': devise,
+                'tva': tva_taux,
+                'total_ttc_usd': ligne_ttc_usd,
+                'total_ttc_fc': ligne_ttc_fc
+            }
+            lignes.append(line_class(**ligne))
+            
+            total_ht_usd += ligne_ht_usd
+            total_ht_fc += ligne_ht_fc
+            total_tva_usd += ligne_tva_usd
+            total_tva_fc += ligne_tva_fc
+            
+        data['lignes'] = lignes
+        data['total_ht_usd'] = total_ht_usd
+        data['total_ht_fc'] = total_ht_fc
+        data['total_tva_usd'] = total_tva_usd
+        data['total_tva_fc'] = total_tva_fc
+        data['total_ttc_usd'] = total_ht_usd + total_tva_usd
+        data['total_ttc_fc'] = total_ht_fc + total_tva_fc
+        
+        # Supprimer 'items' pour ne pas gêner Pydantic
+        if 'items' in data:
+            del data['items']
+            
+    return model_class(**data)
 
 def convertir_devise(montant: float, devise_source: str, devise_cible: str, taux: float = None) -> float:
     """Convertit un montant d'une devise à une autre"""
@@ -7390,7 +7477,7 @@ async def export_database(current_user: dict = Depends(admin_only())):
         collections_to_export = [
             "users", "clients", "services", "factures", "devis", "proformas",
             "paiements", "missions", "outils", "equipements", "entreprise_settings",
-            "notifications", "abonnements"
+            "notifications", "abonnements", "transactions", "rappels", "opportunites"
         ]
         
         for collection_name in collections_to_export:
@@ -8021,9 +8108,9 @@ Vérifiez que `REACT_APP_BACKEND_URL` pointe vers la bonne URL.
 @app.get("/api/rappels", response_model=List[Rappel])
 async def get_rappels(current_user: dict = Depends(get_current_user)):
     try:
-        # For now, return all pending and completed rappels, or we can filter based on user if needed.
-        # But for simplicity, we return all rappels as it's a small app.
-        rappels_cursor = db["rappels"].find().sort("date_prevue", 1)
+        # Le calendrier est personnel, on ne retourne que les rappels créés par l'utilisateur connecté
+        user_id = current_user.get("id")
+        rappels_cursor = db["rappels"].find({"createur_id": user_id}).sort("date_prevue", 1)
         rappels = await rappels_cursor.to_list(length=100)
         
         result = []
@@ -8117,8 +8204,8 @@ async def update_rappel(rappel_id: str, rappel: Rappel, current_user: dict = Dep
         update_data = rappel.dict(exclude={"id", "date_creation", "createur_id"}, exclude_unset=True)
         
         result = await db["rappels"].update_one(
-            {"_id": ObjectId(rappel_id)},
-            {"": update_data}
+            {"_id": ObjectId(rappel_id), "createur_id": current_user.get("id")},
+            {"$set": update_data}
         )
         
         if result.matched_count == 0:
@@ -8135,7 +8222,10 @@ async def update_rappel(rappel_id: str, rappel: Rappel, current_user: dict = Dep
 @app.delete("/api/rappels/{rappel_id}")
 async def delete_rappel(rappel_id: str, current_user: dict = Depends(get_current_user)):
     try:
-        result = await db["rappels"].delete_one({"_id": ObjectId(rappel_id)})
+        result = await db["rappels"].delete_one({
+            "_id": ObjectId(rappel_id),
+            "createur_id": current_user.get("id")
+        })
         
         if result.deleted_count == 0:
             raise HTTPException(status_code=404, detail="Rappel non trouvÃ©")

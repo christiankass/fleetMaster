@@ -15,7 +15,7 @@ const translations = {
  fr: {
  // Header
  'app.title': 'FleetMaster',
- 'app.description': 'Système de gestion de facturation professionnel',
+ 'app.description': 'FleetMaster - Copyright 2026 by Exad',
  'user.logout': 'Déconnexion',
  'user.role.admin': 'Admin',
  'user.role.manager': 'Manager', 
@@ -111,6 +111,15 @@ const translations = {
  'products.newService': 'Nouveau Service',
  'products.editService': 'Modifier le Service',
  'products.addService': 'Ajouter un nouveau service automobile',
+ 'products.form.title.new': 'Nouveau produit/service',
+ 'products.form.title.edit': 'Modifier le produit/service',
+ 'products.form.subtitle': 'Remplissez les informations ci-dessous',
+ 'products.form.name': 'Nom du produit/service',
+ 'products.form.description': 'Description',
+ 'products.form.priceUSD': 'Prix (USD)',
+ 'products.form.priceFC': 'Prix (FC)',
+ 'products.form.category': 'Catégorie',
+ 'products.form.duration': 'Durée estimée',
  
  // Invoices Section
  'invoices.title': 'Gestion des factures',
@@ -451,7 +460,7 @@ const translations = {
  en: {
  // Header
  'app.title': 'FleetMaster',
- 'app.description': 'Professional billing management system',
+ 'app.description': 'FleetMaster - Copyright 2026 by Exad',
  'user.logout': 'Logout',
  'user.role.admin': 'Admin',
  'user.role.manager': 'Manager',
@@ -547,6 +556,15 @@ const translations = {
  'products.newService': 'New Service',
  'products.editService': 'Edit Service',
  'products.addService': 'Add a new automotive service',
+ 'products.form.title.new': 'New Product/Service',
+ 'products.form.title.edit': 'Edit Product/Service',
+ 'products.form.subtitle': 'Fill in the information below',
+ 'products.form.name': 'Product/Service Name',
+ 'products.form.description': 'Description',
+ 'products.form.priceUSD': 'Price (USD)',
+ 'products.form.priceFC': 'Price (FC)',
+ 'products.form.category': 'Category',
+ 'products.form.duration': 'Estimated Duration',
  
  // Invoices Section
  'invoices.title': 'Invoice Management',

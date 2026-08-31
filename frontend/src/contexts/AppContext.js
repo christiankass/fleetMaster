@@ -198,7 +198,7 @@ export const AppProvider = ({ children }) => {
 
  // Configuration de l'app
  const [appConfig, setAppConfig] = useState({
- appName: 'FleetMaster', logoUrl: '/logo.png', theme: 'light', language: 'fr'
+ appName: '', logoUrl: '/logo_new.png', theme: 'light', language: 'fr'
  });
 
  // ===== FONCTIONS DE NOTIFICATION =====

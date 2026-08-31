@@ -19,14 +19,14 @@ const Login = () => {
   const { t } = useLanguage();
   const { appConfig } = useApp();
 
-  const { logoUrl, appName } = appConfig || { logoUrl: '/logo.png', appName: 'FleetMaster' };
+  const { logoUrl, appName } = appConfig || { logoUrl: '/logo_new.png', appName: 'FleetMaster' };
 
   // Construire l'URL du logo
   const getLogoSrc = () => {
     if (logoUrl && logoUrl.startsWith('/api/')) {
       return `${API_URL}${logoUrl}`;
     }
-    return logoUrl || '/logo.png';
+    return logoUrl || '/logo_new.png';
   };
 
   const handleSubmit = async (e) => {
@@ -47,22 +47,19 @@ const Login = () => {
     <div className="min-h-screen bg-slate-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 transition-colors duration-300">
       <div className="max-w-md w-full space-y-8">
 
-        {/* Logo et titre */}
-        <div className="text-center">
-          <div className="mx-auto w-20 h-20 bg-slate-50 rounded-2xl flex items-center justify-center border border-slate-200 p-2 overflow-hidden">
+        {/* Logo */}
+        <div className="text-center relative">
+          <div className="mx-auto flex items-center justify-center">
             <img 
               src={getLogoSrc()} 
               alt={`${appName} Logo`} 
-              className="w-14 h-14 object-contain"
+              className="w-72 sm:w-80 md:w-96 h-auto object-contain drop-shadow-lg"
               onError={(e) => {
-                e.target.src = '/logo.png';
+                e.target.src = '/logo_new.png';
               }}
             />
           </div>
-          <h2 className="mt-6 text-2xl font-semibold text-slate-800 tracking-tight">
-            {appName || 'FleetMaster'}
-          </h2>
-          <p className="mt-2 text-sm text-slate-400">
+          <p className="text-sm text-slate-400 -mt-8 relative z-10">
             {t('login.subtitle')}
           </p>
         </div>
@@ -142,7 +139,7 @@ const Login = () => {
         {/* Footer */}
         <div className="text-center">
           <p className="text-slate-400 text-sm">
-            {t('app.title')} - {t('app.description')}
+            {t('app.description')}
           </p>
         </div>
       </div>

@@ -221,9 +221,9 @@ const UserManagement = () => {
  return (
  <div className="space-y-6">
  <div className="flex items-center justify-between">
- <div className="flex items-center space-x-4">
+ <div className="flex items-center space-x-4 mb-6">
  <div className="bg-white border-2 border-gray-300 p-3 rounded-xl">
- 
+ <Users className="w-8 h-8 text-slate-800" />
  </div>
  <h2 className="text-3xl font-bold text-gray-900 ">Gestion des utilisateurs</h2>
  </div>

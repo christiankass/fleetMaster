@@ -93,12 +93,17 @@ const CalendarWidget = () => {
             setSelectedDate(new Date(currentYear, currentMonth, day));
           }
         }}
-        className={`w-8 h-8 md:w-10 md:h-10 flex items-center justify-center rounded-full transition-all text-sm
+        className={`relative w-8 h-8 md:w-10 md:h-10 flex items-center justify-center rounded-full transition-all text-sm
           ${circleClass !== 'transparent' ? circleClass : 'hover:bg-slate-100'}
           ${status ? 'cursor-pointer hover:shadow-md transform hover:scale-110' : 'cursor-default'}
         `}
       >
         <span className={`font-medium ${textClass}`}>{day}</span>
+        {status && status.rappels && status.rappels.length >= 2 && (
+          <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-slate-900 text-[10px] font-bold text-white ring-2 ring-white">
+            {status.rappels.length}
+          </span>
+        )}
       </button>
     );
   }

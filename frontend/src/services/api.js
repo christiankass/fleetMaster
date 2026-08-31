@@ -32,7 +32,11 @@ class ApiService {
  localStorage.removeItem('accessToken');
  window.location.href = '/login';
  }
+ if (error.response?.data?.detail && Array.isArray(error.response.data.detail)) {
+     error.response.data.detail = error.response.data.detail.map(d => (typeof d === 'object' && d.msg) ? d.msg : String(d)).join(', ');
+ }
  return Promise.reject(error);
+
  }
  );
  }

@@ -22,32 +22,22 @@ const Sidebar = () => {
 
  return (
  <div className={`
- ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'} 
- lg:translate-x-0 lg:fixed lg:top-4 lg:bottom-4 lg:left-4
- ${sidebarCollapsed && !mobileMenuOpen ? 'lg:w-20' : 'w-64'} 
- bg-white lg:rounded-2xl shadow-lg border-r lg:border border-slate-100 
- transition-all duration-300 flex flex-col fixed h-screen lg:h-[calc(100vh-2rem)] z-50 lg:z-30 lg:flex
- `}>
+      ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'} 
+      lg:translate-x-0 lg:fixed lg:top-0 lg:bottom-0 lg:left-0
+      ${sidebarCollapsed && !mobileMenuOpen ? 'lg:w-20' : 'w-64'} 
+      bg-white shadow-[2px_0_8px_rgba(0,0,0,0.05)] border-r border-slate-200 
+      transition-all duration-300 flex flex-col fixed h-screen z-50 lg:z-30 lg:flex
+    `}>
  {/* Header du sidebar */}
- <div className="p-4 border-b border-slate-100 ">
- <div className="flex items-center space-x-3">
- <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center shadow-sm overflow-hidden">
+ <div className="p-4 border-b border-slate-100 flex items-center justify-center min-h-[6rem]">
  <img 
- src={appConfig.logoUrl?.startsWith('/api/') ? `${API_URL}${appConfig.logoUrl}` : (appConfig.logoUrl || '/logo.png')} 
+ src={appConfig.logoUrl?.startsWith('/api/') ? `${API_URL}${appConfig.logoUrl}` : (appConfig.logoUrl || '/logo_new.png')} 
  alt="FleetMaster Logo" 
- className="w-8 h-8 object-contain"
+ className={`${sidebarCollapsed && !mobileMenuOpen ? 'h-10 w-auto' : 'w-56 h-20'} object-contain transition-all duration-300`}
  onError={(e) => {
- e.target.src = '/logo.png';
+ e.target.src = '/logo_new.png';
  }}
  />
- </div>
- {!sidebarCollapsed && (
- <div className="flex-1">
- <h1 className="text-lg font-bold text-slate-800 ">{appConfig.appName || 'FleetMaster'}</h1>
- <p className="text-xs text-slate-400 ">Garage Management</p>
- </div>
- )}
- </div>
  </div>
 
  {/* Navigation - SCROLLABLE */}
