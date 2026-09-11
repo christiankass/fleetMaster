@@ -79,7 +79,7 @@ const Header = () => {
  <div className="flex items-center space-x-3">
  <div className="h-9 w-9 bg-slate-800 rounded-xl flex items-center justify-center overflow-hidden ring-2 ring-slate-200">
  {user?.avatar_url ? (
- <img src={`http://localhost:8001${user.avatar_url}`} alt="Avatar" className="w-full h-full object-cover" />
+ <img src={`${user.avatar_url}`} alt="Avatar" className="w-full h-full object-cover" />
  ) : (
  <span className="text-white text-sm font-medium">{user?.nom?.charAt(0) || 'U'}</span>
  )}

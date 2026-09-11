@@ -16,7 +16,7 @@ export const AuthProvider = ({ children }) => {
  const [accessToken, setAccessToken] = useState(localStorage.getItem('accessToken'));
  const [loading, setLoading] = useState(true);
 
- const API_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
+ const API_URL = '';
 
  // Configuration d'axios
  useEffect(() => {

@@ -3,7 +3,7 @@ import { useApp } from '../../contexts/AppContext';
 import { getNavigationItems } from '../../constants';
 import { useLanguage } from '../../contexts/LanguageContext';
 
-const API_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
+const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
 const Sidebar = () => {
  const { t } = useLanguage();

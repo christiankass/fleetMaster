@@ -20,7 +20,7 @@ const UserManagement = () => {
  role: 'utilisateur'
  });
 
- const API_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
+ const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
  // Helper pour les requêtes authentifiées (compatible axios comme App.js)
  const apiCall = (method, url, data = null) => {
@@ -276,7 +276,7 @@ const UserManagement = () => {
  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 ">
  <div className="flex items-center space-x-3">
  <div className={`h-10 w-10 rounded-full flex items-center justify-center ${getRoleAvatarBg(userItem.role)} overflow-hidden text-gray-700 font-bold`}>
- {userItem.avatar_url ? (<img src={`http://localhost:8001${userItem.avatar_url}`} alt="Avatar" className="w-full h-full object-cover" />) : (getRoleEmoji(userItem.role))}
+ {userItem.avatar_url ? (<img src={`${userItem.avatar_url}`} alt="Avatar" className="w-full h-full object-cover" />) : (getRoleEmoji(userItem.role))}
  </div>
  <span>{userItem.prenom} {userItem.nom}</span>
  </div>
