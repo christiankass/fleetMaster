@@ -1,5 +1,5 @@
 import React from 'react';
-import { Car, CarFront, ClipboardList } from 'lucide-react';
+import { Car, CarFront, ClipboardList, X } from 'lucide-react';
 
 const ClientDetailsModal = ({
  isOpen,
@@ -43,12 +43,10 @@ const ClientDetailsModal = ({
  >
  Imprimer
  </button>
- <button
+ <button aria-label="Fermer" title="Fermer"
  onClick={onClose}
  className="p-2 text-gray-500 hover:text-gray-700 rounded-lg hover:bg-gray-100 transition-colors"
- >
- 
- </button>
+ ><X size={20} aria-hidden="true" /></button>
  </div>
  </div>
  

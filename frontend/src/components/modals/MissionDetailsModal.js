@@ -87,7 +87,24 @@ const MissionDetailsModal = ({
  <p className="text-gray-900 font-medium">{mission.client_nom}</p>
  </div>
  )}
+ <div>
+ <p className="text-sm text-gray-500 ">Technicien</p>
+ <p className="text-gray-900 font-medium">{mission.technicien_nom || 'Non assigné'}</p>
+ {mission.technicien_email && <p className="text-xs text-gray-500">{mission.technicien_email}</p>}
  </div>
+ <div>
+ <p className="text-sm text-gray-500 ">Période</p>
+ <p className="text-gray-900 font-medium">
+ {mission.date_debut ? new Date(mission.date_debut).toLocaleDateString('fr-FR') : '?'} – {mission.date_fin ? new Date(mission.date_fin).toLocaleDateString('fr-FR') : '?'}
+ </p>
+ </div>
+ </div>
+ {mission.description && (
+ <div className="mt-4">
+ <p className="text-sm text-gray-500 ">Description</p>
+ <p className="text-gray-900 whitespace-pre-wrap">{mission.description}</p>
+ </div>
+ )}
  </div>
 
  {/* Ressources & Équipements */}

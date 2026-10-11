@@ -1,5 +1,5 @@
 import React from 'react';
-import { ClipboardList, NotebookPen, Package, Wallet } from 'lucide-react';
+import { ClipboardList, NotebookPen, Package, Wallet, X } from 'lucide-react';
 
 const FactureDetailsModal = ({
  isOpen,
@@ -8,6 +8,9 @@ const FactureDetailsModal = ({
  onPrint
 }) => {
  if (!isOpen || !facture) return null;
+
+ // Lignes enregistrées (lignes) ou ancien format (articles)
+ const lignes = facture.lignes || facture.articles || [];
 
  const getStatusBadge = (statut) => {
  const styles = {
@@ -48,12 +51,10 @@ const FactureDetailsModal = ({
  Imprimer
  </button>
  )}
- <button
+ <button aria-label="Fermer" title="Fermer"
  onClick={onClose}
  className="p-2 text-gray-500 hover:text-gray-700 rounded-lg hover:bg-gray-100 transition-colors"
- >
- 
- </button>
+ ><X size={20} aria-hidden="true" /></button>
  </div>
  </div>
  
@@ -72,7 +73,7 @@ const FactureDetailsModal = ({
  <div className="flex justify-between">
  <span className="text-gray-500 ">Date:</span>
  <span className="text-gray-900 font-medium">
- {facture.date ? new Date(facture.date).toLocaleDateString('fr-FR') : 'Non spécifiée'}
+ {(facture.date || facture.date_creation) ? new Date(facture.date || facture.date_creation).toLocaleDateString('fr-FR') : 'Non spécifiée'}
  </span>
  </div>
  <div className="flex justify-between">
@@ -119,10 +120,10 @@ const FactureDetailsModal = ({
  </div>
 
  {/* Articles/Services */}
- {facture.articles && facture.articles.length > 0 && (
+ {lignes.length > 0 && (
  <div className="mt-6 bg-gray-50 rounded-lg p-4">
  <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
- <Package size={18} className="mr-2" aria-hidden="true" /> Articles/Services ({facture.articles.length})
+ <Package size={18} className="mr-2" aria-hidden="true" /> Articles/Services ({lignes.length})
  </h3>
  <div className="overflow-x-auto">
  <table className="min-w-full divide-y divide-gray-200 ">
@@ -135,13 +136,13 @@ const FactureDetailsModal = ({
  </tr>
  </thead>
  <tbody className="divide-y divide-gray-200 ">
- {facture.articles.map((article, index) => (
+ {lignes.map((article, index) => (
  <tr key={index}>
- <td className="px-4 py-3 text-gray-900 ">{article.description || article.nom}</td>
+ <td className="px-4 py-3 text-gray-900 ">{article.description || article.nom_service || article.nom}</td>
  <td className="px-4 py-3 text-right text-gray-900 ">{article.quantite || 1}</td>
- <td className="px-4 py-3 text-right text-gray-900 ">${article.prix_unitaire || 0}</td>
+ <td className="px-4 py-3 text-right text-gray-900 ">${article.prix_unitaire_usd ?? article.prix_unitaire ?? 0}</td>
  <td className="px-4 py-3 text-right font-medium text-gray-900 ">
- ${((article.quantite || 1) * (article.prix_unitaire || 0)).toFixed(2)}
+ ${(article.total_ht_usd ?? (article.quantite || 1) * (article.prix_unitaire_usd ?? article.prix_unitaire ?? 0)).toFixed(2)}
  </td>
  </tr>
  ))}

@@ -87,8 +87,48 @@ const AppContent = () => {
  showRappelModal,
  setShowRappelModal,
  showTransactionModal,
- setShowTransactionModal
+ setShowTransactionModal,
+ // Fenêtres de détail (Voir)
+ showFactureDetailsModal, setShowFactureDetailsModal, selectedFactureDetails,
+ showDevisDetailsModal, setShowDevisDetailsModal, selectedDevisDetails,
+ showClientDetailsModal, setShowClientDetailsModal, selectedClientDetails,
+ showMissionDetailsModal, setShowMissionDetailsModal, selectedMissionDetails,
+ showOpportuniteDetailsModal, setShowOpportuniteDetailsModal, selectedOpportuniteDetails,
+ setPrintFacture, setShowPrintModal, setPrintClient, setShowPrintClientModal,
+ setEditingOpportunite, setOpportuniteForm, setShowOpportuniteModal,
+ apiCall, loadData, showNotification
  } = useApp();
+
+ const imprimerDocument = (doc) => {
+ setShowFactureDetailsModal(false);
+ setShowDevisDetailsModal(false);
+ setPrintFacture(doc);
+ setShowPrintModal(true);
+ };
+
+ const convertirDevisEnProforma = async (devis) => {
+ try {
+ await apiCall('POST', `/api/devis/${devis.id}/convert-to-proforma`);
+ setShowDevisDetailsModal(false);
+ await loadData();
+ showNotification('Devis converti en proforma');
+ } catch (error) {
+ console.error('Erreur conversion devis:', error);
+ showNotification(error.response?.data?.detail || 'Erreur lors de la conversion du devis', 'error');
+ }
+ };
+
+ const modifierOpportunite = (opportunite) => {
+ setShowOpportuniteDetailsModal(false);
+ setEditingOpportunite(opportunite);
+ setOpportuniteForm({
+ titre: opportunite.titre || '', description: opportunite.description || '',
+ client_id: opportunite.client_id || '', valeur_estimee_usd: opportunite.valeur_estimee_usd ?? '',
+ devise: opportunite.devise || 'USD', probabilite: opportunite.probabilite ?? 50,
+ etape: opportunite.etape || 'prospect', priorite: opportunite.priorite || 'moyenne', notes: opportunite.notes || ''
+ });
+ setShowOpportuniteModal(true);
+ };
 
  // Navigation items
  const navigationItems = getNavigationItems(t);
@@ -159,13 +199,38 @@ const AppContent = () => {
  <DevisModal />
  <ProformaModal />
  <MissionModal />
- <MissionDetailsModal />
+ <MissionDetailsModal
+ isOpen={showMissionDetailsModal}
+ mission={selectedMissionDetails}
+ onClose={() => setShowMissionDetailsModal(false)}
+ />
  <OutilModal />
  <EquipementModal />
- <ClientDetailsModal />
- <FactureDetailsModal />
- <DevisDetailsModal />
- <OpportuniteDetailsModal />
+ <ClientDetailsModal
+ isOpen={showClientDetailsModal}
+ client={selectedClientDetails}
+ onClose={() => setShowClientDetailsModal(false)}
+ onPrint={(client) => { setShowClientDetailsModal(false); setPrintClient(client); setShowPrintClientModal(true); }}
+ />
+ <FactureDetailsModal
+ isOpen={showFactureDetailsModal}
+ facture={selectedFactureDetails}
+ onClose={() => setShowFactureDetailsModal(false)}
+ onPrint={imprimerDocument}
+ />
+ <DevisDetailsModal
+ isOpen={showDevisDetailsModal}
+ devis={selectedDevisDetails}
+ onClose={() => setShowDevisDetailsModal(false)}
+ onPrint={imprimerDocument}
+ onConvertToProforma={convertirDevisEnProforma}
+ />
+ <OpportuniteDetailsModal
+ isOpen={showOpportuniteDetailsModal}
+ opportunite={selectedOpportuniteDetails}
+ onClose={() => setShowOpportuniteDetailsModal(false)}
+ onEdit={modifierOpportunite}
+ />
  <OpportuniteModal />
  <ParametresModal />
  <CategoriesListModal />
