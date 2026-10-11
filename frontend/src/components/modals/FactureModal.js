@@ -2,7 +2,7 @@ import React from 'react';
 import ModalWrapper from './ModalWrapper';
 import { useApp } from '../../contexts/AppContext';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { Trash2, FileText } from 'lucide-react';
+import { Trash2, FileText, Plus } from 'lucide-react';
 
 const FactureModal = () => {
  const { t } = useLanguage();
@@ -101,8 +101,8 @@ const FactureModal = () => {
  <div className="space-y-4">
  <div className="flex justify-between items-center">
  <h3 className="text-lg font-medium text-gray-900 ">Services</h3>
- <button type="button" onClick={addItem} className="px-3 py-1 bg-slate-500 text-white rounded-lg hover:bg-slate-900 text-sm">
- + Ajouter
+ <button type="button" onClick={addItem} className="px-3 py-1 bg-slate-500 text-white rounded-lg hover:bg-slate-900 text-sm inline-flex items-center gap-1">
+ <Plus size={14} aria-hidden="true" /> Ajouter
  </button>
  </div>
 

@@ -1,7 +1,7 @@
 import React from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { Printer, Trash2, UserPlus } from 'lucide-react';
+import { Eye, Pencil, Trash2, UserPlus } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
 
@@ -18,12 +18,32 @@ const ClientsSection = () => {
  closeAllModals,
  resetClientForm,
  setShowClientModal,
- setPrintClient,
- setShowPrintClientModal,
+ setClientForm,
+ setEditingClient,
+ setSelectedClientDetails,
+ setShowClientDetailsModal,
  apiCall,
  setClients,
  showNotification
  } = useApp();
+
+ const voirClient = (client) => {
+ closeAllModals();
+ setSelectedClientDetails(client);
+ setShowClientDetailsModal(true);
+ };
+
+ const modifierClient = (client) => {
+ closeAllModals();
+ setEditingClient(client);
+ setClientForm({
+ ...client,
+ vehicules: client.vehicules?.length
+ ? client.vehicules.map(v => ({ numero_chassis: '', plaque: '', formule: 'Basic', ...v }))
+ : [{ marque: '', modele: '', numero_chassis: '', plaque: '', formule: 'Basic' }]
+ });
+ setShowClientModal(true);
+ };
 
  // Filtrage des clients
  const filteredClients = Array.isArray(clients) ? clients.filter(client => {
@@ -133,21 +153,16 @@ const ClientsSection = () => {
  {/* Boutons d'action */}
  <div className="flex space-x-3">
  <button
- onClick={() => {
- setPrintClient(client);
- setShowPrintClientModal(true);
- }}
+ onClick={() => voirClient(client)}
  className="flex-1 bg-slate-50 text-slate-900 px-4 py-2 rounded-lg font-medium flex items-center justify-center space-x-2 hover:bg-slate-100 transition-colors"
  >
+ <Eye size={16} aria-hidden="true" />
  <span>Voir</span>
  </button>
- <button title="Imprimer" aria-label="Imprimer"
- onClick={() => {
- setPrintClient(client);
- setShowPrintClientModal(true);
- }}
+ {peutGerer && (<button title="Modifier" aria-label="Modifier"
+ onClick={() => modifierClient(client)}
  className="bg-slate-50 text-slate-700 px-4 py-2 rounded-lg font-medium flex items-center justify-center hover:bg-slate-100 transition-colors"
- ><Printer size={16} aria-hidden="true" /></button>
+ ><Pencil size={16} aria-hidden="true" /></button>)}
  {peutGerer && (<button title="Supprimer" aria-label="Supprimer"
  onClick={() => handleDeleteClient(client)}
  className="bg-red-50 text-red-600 px-4 py-2 rounded-lg font-medium flex items-center justify-center hover:bg-red-100 transition-colors"
@@ -261,25 +276,19 @@ const ClientsSection = () => {
  </td>
  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
  <button
- onClick={() => {
- setPrintClient(client);
- setShowPrintClientModal(true);
- }}
+ onClick={() => voirClient(client)}
  className="text-slate-900 hover:text-blue-900 "
- title="Voir la fiche client"
+ title="Voir le détail du client"
  >
  {t('btn.details')}
  </button>
- <button
- onClick={() => {
- setPrintClient(client);
- setShowPrintClientModal(true);
- }}
- className="text-slate-700 hover:text-green-900 "
- title="Imprimer la fiche client"
+ {peutGerer && (<button
+ onClick={() => modifierClient(client)}
+ className="text-slate-700 hover:text-indigo-900 "
+ title="Modifier le client"
  >
- Imprimer
- </button>
+ {t('btn.edit')}
+ </button>)}
  {peutGerer && (<button
  onClick={() => handleDeleteClient(client)}
  className="text-red-600 hover:text-red-900 "
