@@ -130,7 +130,7 @@ export const AppProvider = ({ children }) => {
  const [clientForm, setClientForm] = useState({
  nom: '', postnom: '', prenom: '', email: '', telephone: '', adresse: '', ville: 'Kinshasa',
  code_postal: '', pays: 'RDC', devise_preferee: 'USD',
- vehicules: [{ marque: '', modele: '', numero_chassis: '', plaque: '', formule: 'basic' }]
+ vehicules: [{ marque: '', modele: '', numero_chassis: '', plaque: '', formule: 'Basic' }]
  });
  const [serviceForm, setServiceForm] = useState({ nom: '', description: '', prix_usd: '', prix_fc: '', categorie: '', duree_estimee: '' });
  const [factureForm, setFactureForm] = useState({
@@ -368,7 +368,7 @@ export const AppProvider = ({ children }) => {
  setClientForm({
  nom: '', postnom: '', prenom: '', email: '', telephone: '', adresse: '', ville: 'Kinshasa',
  code_postal: '', pays: 'RDC', devise_preferee: 'USD',
- vehicules: [{ marque: '', modele: '', numero_chassis: '', plaque: '', formule: 'basic' }]
+ vehicules: [{ marque: '', modele: '', numero_chassis: '', plaque: '', formule: 'Basic' }]
  });
  }, []);
 
@@ -536,7 +536,7 @@ export const AppProvider = ({ children }) => {
  const serviceData = {
  ...serviceForm,
  prix_usd: parseFloat(serviceForm.prix_usd) || 0,
- prix_fc: parseFloat(serviceForm.prix_fc) || 0,
+ prix_fc: serviceForm.prix_fc === '' || serviceForm.prix_fc == null ? null : parseFloat(serviceForm.prix_fc),
  duree_estimee: serviceForm.duree_estimee || null
  };
 

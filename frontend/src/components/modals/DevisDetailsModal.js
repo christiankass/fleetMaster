@@ -32,7 +32,7 @@ const DevisDetailsModal = ({
  const calculateTotal = () => {
  if (!devis.lignes || !Array.isArray(devis.lignes)) return 0;
  return devis.lignes.reduce((total, ligne) => {
- return total + ((ligne.quantite || 0) * (ligne.prix_unitaire || 0));
+ return total + ((ligne.quantite || 0) * (ligne.prix_unitaire_usd ?? ligne.prix_unitaire ?? 0));
  }, 0);
  };
 
@@ -62,7 +62,7 @@ const DevisDetailsModal = ({
  onClick={() => onPrint(devis)}
  className="px-4 py-2 bg-slate-500 hover:bg-slate-900 text-white rounded-lg transition flex items-center gap-2"
  >
- ️ Imprimer
+ Imprimer
  </button>
  )}
  <button
@@ -118,7 +118,7 @@ const DevisDetailsModal = ({
  </h3>
  <div className="text-center">
  <p className="text-4xl font-bold text-slate-900 ">
- ${(devis.montant_total_usd || calculateTotal()).toFixed(2)}
+ ${(devis.total_ttc_usd ?? devis.montant_total_usd ?? calculateTotal()).toFixed(2)}
  </p>
  <p className="text-gray-500 mt-2">
  {devis.devise || 'USD'}
@@ -146,11 +146,11 @@ const DevisDetailsModal = ({
  <tbody className="divide-y divide-gray-200 ">
  {devis.lignes.map((ligne, index) => (
  <tr key={index}>
- <td className="px-4 py-3 text-gray-900 ">{ligne.description}</td>
+ <td className="px-4 py-3 text-gray-900 ">{ligne.description || ligne.nom_service}</td>
  <td className="px-4 py-3 text-right text-gray-900 ">{ligne.quantite}</td>
- <td className="px-4 py-3 text-right text-gray-900 ">${ligne.prix_unitaire?.toFixed(2)}</td>
+ <td className="px-4 py-3 text-right text-gray-900 ">${(ligne.prix_unitaire_usd ?? ligne.prix_unitaire)?.toFixed(2)}</td>
  <td className="px-4 py-3 text-right font-medium text-gray-900 ">
- ${((ligne.quantite || 0) * (ligne.prix_unitaire || 0)).toFixed(2)}
+ ${((ligne.quantite || 0) * (ligne.prix_unitaire_usd ?? ligne.prix_unitaire ?? 0)).toFixed(2)}
  </td>
  </tr>
  ))}

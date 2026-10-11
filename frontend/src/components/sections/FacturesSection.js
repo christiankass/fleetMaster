@@ -1,5 +1,6 @@
 import React from 'react';
 import { useApp } from '../../contexts/AppContext';
+import { Eye, Printer, Trash2 } from 'lucide-react';
 
 const FacturesSection = () => {
  const {
@@ -211,17 +212,17 @@ const FacturesSection = () => {
  </td>
  <td className="px-6 py-4 whitespace-nowrap">
  <div className="text-sm font-medium text-slate-700 ">
- ${facture.montant_total_usd || facture.total_usd || 0}
+ {facture.devise === 'FC' ? `${facture.total_ttc_fc ?? 0} FC` : `$${facture.total_ttc_usd ?? facture.montant_total_usd ?? facture.total_usd ?? 0}`}
  </div>
  </td>
  <td className="px-6 py-4 whitespace-nowrap">{getStatusBadge(facture.statut)}</td>
  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 ">
- {facture.date_emission ? new Date(facture.date_emission).toLocaleDateString('fr-FR') : 'N/A'}
+ {(facture.date_emission || facture.date_creation) ? new Date(facture.date_emission || facture.date_creation).toLocaleDateString('fr-FR') : 'N/A'}
  </td>
  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
- <button onClick={() => { setSelectedFactureDetails(facture); setShowFactureDetailsModal(true); }} className="text-slate-900 hover:text-blue-900 ">️</button>
- <button onClick={() => { setPrintFacture(facture); setShowPrintModal(true); }} className="text-slate-700 hover:text-green-900 ">️</button>
- <button onClick={() => handleDeleteFacture(facture)} className="text-red-600 hover:text-red-900 ">️</button>
+ <button title="Voir" aria-label="Voir" onClick={() => { setSelectedFactureDetails(facture); setShowFactureDetailsModal(true); }} className="text-slate-900 hover:text-blue-900 "><Eye size={16} aria-hidden="true" /></button>
+ <button title="Imprimer" aria-label="Imprimer" onClick={() => { setPrintFacture(facture); setShowPrintModal(true); }} className="text-slate-700 hover:text-green-900 "><Printer size={16} aria-hidden="true" /></button>
+ <button title="Supprimer" aria-label="Supprimer" onClick={() => handleDeleteFacture(facture)} className="text-red-600 hover:text-red-900 "><Trash2 size={16} aria-hidden="true" /></button>
  </td>
  </tr>
  ))}
@@ -260,17 +261,17 @@ const FacturesSection = () => {
  </td>
  <td className="px-6 py-4 whitespace-nowrap">
  <div className="text-sm font-medium text-slate-900 ">
- ${devisItem.montant_total_usd || devisItem.total_usd || 0}
+ {devisItem.devise === 'FC' ? `${devisItem.total_ttc_fc ?? 0} FC` : `$${devisItem.total_ttc_usd ?? devisItem.montant_total_usd ?? devisItem.total_usd ?? 0}`}
  </div>
  </td>
  <td className="px-6 py-4 whitespace-nowrap">{getStatusBadge(devisItem.statut)}</td>
  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 ">
- {devisItem.date_validite ? new Date(devisItem.date_validite).toLocaleDateString('fr-FR') : 'N/A'}
+ {(devisItem.date_validite || devisItem.date_expiration) ? new Date(devisItem.date_validite || devisItem.date_expiration).toLocaleDateString('fr-FR') : 'N/A'}
  </td>
  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
- <button onClick={() => { setSelectedDevisDetails(devisItem); setShowDevisDetailsModal(true); }} className="text-slate-900 hover:text-blue-900 ">️</button>
- <button onClick={() => { setPrintFacture(devisItem); setShowPrintModal(true); }} className="text-slate-700 hover:text-green-900 ">️</button>
- <button onClick={() => handleDeleteDevis(devisItem)} className="text-red-600 hover:text-red-900 ">️</button>
+ <button title="Voir" aria-label="Voir" onClick={() => { setSelectedDevisDetails(devisItem); setShowDevisDetailsModal(true); }} className="text-slate-900 hover:text-blue-900 "><Eye size={16} aria-hidden="true" /></button>
+ <button title="Imprimer" aria-label="Imprimer" onClick={() => { setPrintFacture(devisItem); setShowPrintModal(true); }} className="text-slate-700 hover:text-green-900 "><Printer size={16} aria-hidden="true" /></button>
+ <button title="Supprimer" aria-label="Supprimer" onClick={() => handleDeleteDevis(devisItem)} className="text-red-600 hover:text-red-900 "><Trash2 size={16} aria-hidden="true" /></button>
  </td>
  </tr>
  ))}
@@ -309,16 +310,16 @@ const FacturesSection = () => {
  </td>
  <td className="px-6 py-4 whitespace-nowrap">
  <div className="text-sm font-medium text-slate-700 ">
- ${proforma.montant_total_usd || proforma.total_usd || 0}
+ {proforma.devise === 'FC' ? `${proforma.total_ttc_fc ?? 0} FC` : `$${proforma.total_ttc_usd ?? proforma.montant_total_usd ?? proforma.total_usd ?? 0}`}
  </div>
  </td>
  <td className="px-6 py-4 whitespace-nowrap">{getStatusBadge(proforma.statut)}</td>
  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 ">
- {proforma.date_emission ? new Date(proforma.date_emission).toLocaleDateString('fr-FR') : 'N/A'}
+ {(proforma.date_emission || proforma.date_creation) ? new Date(proforma.date_emission || proforma.date_creation).toLocaleDateString('fr-FR') : 'N/A'}
  </td>
  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
- <button onClick={() => { setPrintFacture(proforma); setShowPrintModal(true); }} className="text-slate-700 hover:text-green-900 ">️</button>
- <button onClick={() => handleDeleteProforma(proforma)} className="text-red-600 hover:text-red-900 ">️</button>
+ <button title="Imprimer" aria-label="Imprimer" onClick={() => { setPrintFacture(proforma); setShowPrintModal(true); }} className="text-slate-700 hover:text-green-900 "><Printer size={16} aria-hidden="true" /></button>
+ <button title="Supprimer" aria-label="Supprimer" onClick={() => handleDeleteProforma(proforma)} className="text-red-600 hover:text-red-900 "><Trash2 size={16} aria-hidden="true" /></button>
  </td>
  </tr>
  ))}

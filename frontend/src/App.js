@@ -48,6 +48,7 @@ import {
  FactureDetailsModal,
  DevisDetailsModal,
  OpportuniteDetailsModal,
+ OpportuniteModal,
  ParametresModal,
  RappelModal,
  TransactionModal
@@ -157,6 +158,7 @@ const AppContent = () => {
  <FactureDetailsModal />
  <DevisDetailsModal />
  <OpportuniteDetailsModal />
+ <OpportuniteModal />
  <ParametresModal />
  <CategoriesListModal />
  <RappelModal isOpen={showRappelModal} onClose={() => setShowRappelModal(false)} />

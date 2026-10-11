@@ -44,7 +44,7 @@ const FactureDetailsModal = ({
  onClick={() => onPrint(facture)}
  className="px-4 py-2 bg-slate-500 hover:bg-slate-900 text-white rounded-lg transition flex items-center gap-2"
  >
- ️ Imprimer
+ Imprimer
  </button>
  )}
  <button
@@ -96,20 +96,20 @@ const FactureDetailsModal = ({
  <div className="flex justify-between">
  <span className="text-gray-500 ">Montant USD:</span>
  <span className="text-slate-700 font-bold">
- ${facture.montant_usd || '0.00'}
+ ${facture.total_ttc_usd ?? facture.montant_usd ?? '0.00'}
  </span>
  </div>
  <div className="flex justify-between">
  <span className="text-gray-500 ">Montant FC:</span>
  <span className="text-slate-900 font-bold">
- {facture.montant_fc || '0'} FC
+ {facture.total_ttc_fc ?? facture.montant_fc ?? '0'} FC
  </span>
  </div>
  <div className="border-t pt-2 mt-3">
  <div className="flex justify-between text-lg font-bold">
  <span className="text-gray-900 ">Total:</span>
  <span className="text-slate-900 ">
- ${facture.montant_usd || '0.00'}
+ ${facture.total_ttc_usd ?? facture.montant_usd ?? '0.00'}
  </span>
  </div>
  </div>

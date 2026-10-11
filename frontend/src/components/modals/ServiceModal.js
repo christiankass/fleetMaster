@@ -30,7 +30,7 @@ const ServiceModal = () => {
  onClose={handleClose}
  title={editingService ? t('products.form.title.edit') : t('products.form.title.new')}
  subtitle={t('products.form.subtitle')}
- icon="️"
+ icon=""
  iconBg=" bg-slate-500 "
  maxWidth="max-w-2xl"
  >

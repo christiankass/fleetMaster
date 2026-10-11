@@ -1,6 +1,7 @@
 import React from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { Pencil, Printer, Trash2 } from 'lucide-react';
 
 const ToolsSection = () => {
  const { t } = useLanguage();
@@ -160,9 +161,9 @@ const ToolsSection = () => {
  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 ">{outil.quantite_stock}</td>
  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 ">${outil.prix_unitaire_usd}</td>
  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
- <button onClick={() => handleEditOutil(outil)} className="text-slate-700 hover:text-indigo-900 ">️</button>
- <button onClick={() => { setPrintOutil(outil); setShowPrintOutilModal(true); }} className="text-slate-700 hover:text-green-900 ">️</button>
- <button onClick={() => handleDeleteOutil(outil)} className="text-red-600 hover:text-red-900 ">️</button>
+ <button title="Modifier" aria-label="Modifier" onClick={() => handleEditOutil(outil)} className="text-slate-700 hover:text-indigo-900 "><Pencil size={16} aria-hidden="true" /></button>
+ <button title="Imprimer" aria-label="Imprimer" onClick={() => { setPrintOutil(outil); setShowPrintOutilModal(true); }} className="text-slate-700 hover:text-green-900 "><Printer size={16} aria-hidden="true" /></button>
+ <button title="Supprimer" aria-label="Supprimer" onClick={() => handleDeleteOutil(outil)} className="text-red-600 hover:text-red-900 "><Trash2 size={16} aria-hidden="true" /></button>
  </td>
  </tr>
  ))}
@@ -208,9 +209,9 @@ const ToolsSection = () => {
  </span>
  </td>
  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
- <button onClick={() => handleEditEquipement(equipement)} className="text-slate-700 hover:text-indigo-900 ">️</button>
- <button onClick={() => { setPrintEquipement(equipement); setShowPrintEquipementModal(true); }} className="text-slate-700 hover:text-green-900 ">️</button>
- <button onClick={() => handleDeleteEquipement(equipement)} className="text-red-600 hover:text-red-900 ">️</button>
+ <button title="Modifier" aria-label="Modifier" onClick={() => handleEditEquipement(equipement)} className="text-slate-700 hover:text-indigo-900 "><Pencil size={16} aria-hidden="true" /></button>
+ <button title="Imprimer" aria-label="Imprimer" onClick={() => { setPrintEquipement(equipement); setShowPrintEquipementModal(true); }} className="text-slate-700 hover:text-green-900 "><Printer size={16} aria-hidden="true" /></button>
+ <button title="Supprimer" aria-label="Supprimer" onClick={() => handleDeleteEquipement(equipement)} className="text-red-600 hover:text-red-900 "><Trash2 size={16} aria-hidden="true" /></button>
  </td>
  </tr>
  ))}

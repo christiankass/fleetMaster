@@ -161,7 +161,7 @@ const InvoiceTemplate = ({ facture, client, services, entreprise }) => {
  </td>
  <td style={{ padding: '10px 8px', textAlign: 'center', borderRight: '1px solid #cccccc' }}>{ligne.quantite || 1}</td>
  <td style={{ padding: '10px 8px', textAlign: 'right', borderRight: '1px solid #cccccc' }}>{formatCurrency(ligne.prix_unitaire_usd)}</td>
- <td style={{ padding: '10px 8px', textAlign: 'right', fontWeight: 'bold' }}>{formatCurrency(ligne.prix_total_usd)}</td>
+ <td style={{ padding: '10px 8px', textAlign: 'right', fontWeight: 'bold' }}>{formatCurrency(ligne.prix_total_usd ?? ligne.total_ht_usd)}</td>
  </tr>
  );
  })}</tbody>

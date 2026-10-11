@@ -2,6 +2,7 @@ import React from 'react';
 import ModalWrapper from './ModalWrapper';
 import { useApp } from '../../contexts/AppContext';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { Trash2 } from 'lucide-react';
 
 const DevisModal = () => {
  const { t } = useLanguage();
@@ -112,7 +113,7 @@ const DevisModal = () => {
  <div className="flex justify-between items-center mb-3">
  <span className="font-medium text-gray-900 ">Ligne {index + 1}</span>
  {devisForm.items.length > 1 && (
- <button type="button" onClick={() => removeItem(index)} className="text-red-500 hover:text-red-700">️</button>
+ <button title="Supprimer" aria-label="Supprimer" type="button" onClick={() => removeItem(index)} className="text-red-500 hover:text-red-700"><Trash2 size={16} aria-hidden="true" /></button>
  )}
  </div>
  <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
