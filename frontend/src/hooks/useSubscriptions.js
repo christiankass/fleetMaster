@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react';
 import { getAccessToken } from '../services/authStorage';
 
-const BASE_URL = process.env.REACT_APP_BACKEND_URL;
+const BASE_URL = process.env.REACT_APP_BACKEND_URL || '';
 
 /**
  * Hook pour la gestion des abonnements

@@ -26,7 +26,9 @@ async def main(email: str, password: str):
             {"email": email},
             {"$set": {"hashed_password": hashed, "role": "admin", "is_active": True}},
         )
-        print(f"✅ Administrateur mis à jour : {email}")
+        # Les sessions ouvertes avec l'ancien mot de passe ne doivent plus servir
+        await db.sessions.update_many({"user_email": email}, {"$set": {"is_revoked": True}})
+        print(f"✅ Administrateur mis à jour : {email} (sessions existantes fermées)")
     else:
         await db.users.insert_one({
             "id": str(uuid.uuid4()),

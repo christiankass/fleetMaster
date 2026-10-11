@@ -29,7 +29,7 @@ export const getNavigationItems = (t) => [
  { id: 'factures', label: t('nav.invoices'), icon: <FileText size={20} />, roles: ['admin', 'manager', 'comptable'] },
  { id: 'missions', label: 'Missions', icon: <Target size={20} />, roles: [] },
  { id: 'sales', label: t('nav.sales'), icon: <CircleDollarSign size={20} />, roles: ['admin', 'manager'] },
- { id: 'caisse', label: 'Caisse', icon: <Wallet size={20} />, roles: [] },
+ { id: 'caisse', label: 'Caisse', icon: <Wallet size={20} />, roles: ['admin', 'manager', 'comptable'] },
   { id: 'tools', label: t('nav.tools'), icon: <Wrench size={20} />, roles: ['admin', 'manager', 'technicien'] },
  { id: 'reports', label: t('nav.reports'), icon: <LineChart size={20} />, roles: ['admin', 'manager', 'comptable'] },
  { id: 'simcards', label: 'Cartes SIM', icon: <Cpu size={20} />, roles: [] },

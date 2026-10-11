@@ -102,6 +102,14 @@ export const AuthProvider = ({ children }) => {
 
  const logout = () => {
  console.log(' Déconnexion');
+ // Révoquer la session côté serveur (sans bloquer la déconnexion locale)
+ const jeton = localStorage.getItem('accessToken') || sessionStorage.getItem('accessToken');
+ if (jeton) {
+ fetch(`${process.env.REACT_APP_BACKEND_URL || ''}/api/auth/logout`, {
+ method: 'POST',
+ headers: { Authorization: `Bearer ${jeton}` }
+ }).catch(() => {});
+ }
  setUser(null);
  setAccessToken(null);
  localStorage.removeItem('accessToken');

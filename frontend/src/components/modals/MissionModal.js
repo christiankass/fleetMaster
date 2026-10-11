@@ -19,6 +19,17 @@ const MissionModal = () => {
 
  const techniciens = users?.filter(u => u.role === 'technicien') || [];
 
+ // Nombre de jours calculé à partir des dates (bornes incluses), modifiable ensuite
+ const majDates = (changement) => {
+ const suivant = { ...missionForm, ...changement };
+ const debut = suivant.date_debut ? new Date(suivant.date_debut) : null;
+ const fin = suivant.date_fin ? new Date(suivant.date_fin) : null;
+ if (debut && fin && fin >= debut) {
+ suivant.nombre_jours = Math.round((fin - debut) / 86400000) + 1;
+ }
+ setMissionForm(suivant);
+ };
+
  const toggleOutilSelection = (outilId) => {
  const currentOutils = missionForm.outils_assignes || [];
  if (currentOutils.includes(outilId)) {
@@ -108,11 +119,11 @@ const MissionModal = () => {
  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
  <div className="space-y-2">
  <label className="block text-sm font-medium text-gray-700 ">Date début *</label>
- <input type="date" value={missionForm.date_debut} onChange={(e) => setMissionForm({...missionForm, date_debut: e.target.value})} className="w-full px-3 py-2 border border-gray-300 rounded-lg " required />
+ <input type="date" value={missionForm.date_debut} onChange={(e) => majDates({ date_debut: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg " required />
  </div>
  <div className="space-y-2">
  <label className="block text-sm font-medium text-gray-700 ">Date fin *</label>
- <input type="date" value={missionForm.date_fin} onChange={(e) => setMissionForm({...missionForm, date_fin: e.target.value})} className="w-full px-3 py-2 border border-gray-300 rounded-lg " required />
+ <input type="date" value={missionForm.date_fin} onChange={(e) => majDates({ date_fin: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg " required />
  </div>
  <div className="space-y-2">
  <label className="block text-sm font-medium text-gray-700 ">Nombre de jours</label>
