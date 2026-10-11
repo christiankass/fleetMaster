@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { BookOpen, User, Settings as SettingsIcon, Package, Database, Rocket, Save, Check, Users, Wrench, FolderOpen, Eye, Clipboard, Image, EyeOff, AlertTriangle, Building2, ShieldAlert, Lock, ShieldCheck, Edit, Briefcase, Landmark } from 'lucide-react';
 import axios from 'axios';
+import UsersSection from './sections/UsersSection';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
@@ -421,6 +422,16 @@ const handleLogoUpload = async (e) => {
  >
  Entreprise
  </button>
+          <button
+            onClick={() => setActiveTab('utilisateurs')}
+            className={`pb-4 px-4 font-medium text-sm transition-colors ${
+              activeTab === 'utilisateurs'
+                ? 'border-b-2 border-slate-900 text-slate-900 '
+                : 'text-gray-500 hover:text-gray-700 '
+            }`}
+          >
+            Utilisateurs & Sessions
+          </button>
  </>
  )}
  </div>
@@ -620,103 +631,17 @@ const handleLogoUpload = async (e) => {
  </div>
  </div>
 
- {/* Gestion des utilisateurs (Admin uniquement) */}
- {(currentUserRole === 'admin' || currentUserRole === 'support') && (
- <div className="bg-white rounded-lg shadow p-6">
- <h2 className="text-xl font-bold text-gray-900 mb-4"><Users className="inline w-4 h-4 mr-1" /> Gestion des rôles utilisateurs</h2>
- <p className="text-gray-600 mb-4">
- Modifiez le rôle des utilisateurs de l'application.
- </p>
  
- {loadingUsers ? (
- <div className="text-center py-4">Chargement des utilisateurs...</div>
- ) : (
- <div className="overflow-x-auto">
- <table className="min-w-full divide-y divide-gray-200 ">
- <thead className="bg-gray-50 ">
- <tr>
- <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Utilisateur</th>
- <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
- <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Rôle actuel</th>
- <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
- </tr>
- </thead>
- <tbody className="bg-white divide-y divide-gray-200 ">
- {users.map((user) => (
- <tr key={user.id || user.email} className="hover:bg-gray-50 ">
- <td className="px-6 py-4 whitespace-nowrap">
- <div className="flex items-center">
- <div className="h-10 w-10 rounded-full bg-gray-300 flex items-center justify-center text-gray-700 font-bold">
- {(user.prenom?.[0] || '') + (user.nom?.[0] || '')}
- </div>
- <div className="ml-4">
- <div className="text-sm font-medium text-gray-900 ">
- {user.prenom} {user.nom}
- </div>
- </div>
- </div>
- </td>
- <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 ">
- {user.email}
- </td>
- <td className="px-6 py-4 whitespace-nowrap">
- <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${ROLES_CONFIG[user.role]?.color || 'bg-gray-100 text-gray-800'}`}>
- {ROLES_CONFIG[user.role]?.icon} {ROLES_CONFIG[user.role]?.label || user.role}
- </span>
- </td>
- <td className="px-6 py-4 whitespace-nowrap text-sm">
- {selectedUserForRole === user.id ? (
- <div className="flex items-center gap-2">
- <select
- value={newRole}
- onChange={(e) => setNewRole(e.target.value)}
- className="px-2 py-1 border border-gray-300 rounded text-sm"
- >
- <option value="">Sélectionner...</option>
- {Object.entries(ROLES_CONFIG).map(([key, val]) => (
- <option key={key} value={key}>{val.icon} {val.label}</option>
- ))}
- </select>
- <button
- onClick={() => handleChangeUserRole(user.id)}
- disabled={changingRole}
- className="px-2 py-1 bg-slate-900 text-white rounded text-xs hover:bg-slate-800 disabled:opacity-50"
- >
- 
- </button>
- <button
- onClick={() => { setSelectedUserForRole(null); setNewRole(''); }}
- className="px-2 py-1 bg-gray-500 text-white rounded text-xs hover:bg-gray-600"
- >
- ✕
- </button>
- </div>
- ) : (
- <button
- onClick={() => { setSelectedUserForRole(user.id); setNewRole(user.role); }}
- className="text-slate-900 hover:text-slate-900 text-sm"
- >
- Modifier le rôle
- </button>
- )}
- </td>
- </tr>
- ))}
- </tbody>
- </table>
- {users.length === 0 && (
- <div className="text-center py-8 text-gray-500 ">
- Aucun utilisateur trouvé
- </div>
- )}
- </div>
- )}
- </div>
- )}
  </div>
  )}
 
- {/* Onglet Entreprise */}
+ 
+      {/* Onglet Utilisateurs & Sessions */}
+      {activeTab === 'utilisateurs' && currentUserRole === 'admin' && (
+        <UsersSection />
+      )}
+
+      {/* Onglet Entreprise */}
  {activeTab === 'entreprise' && currentUserRole === 'admin' && (
  <div className="space-y-6">
  {/* Logo */}

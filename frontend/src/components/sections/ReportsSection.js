@@ -113,7 +113,83 @@ const ReportsSection = () => {
  </div>
  </div>
  </div>
- </div>
+ 
+
+  <div className="mt-8">
+  {/* Graphique Circulaire des Revenus */}
+  <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
+  <div className="flex justify-between items-center mb-6">
+  <h3 className="text-lg font-bold text-gray-900 flex items-center">
+  <span className="mr-2">📊</span>
+  Répartition des Revenus
+  </h3>
+  <select 
+  className="px-3 py-2 border border-gray-300 rounded-lg text-sm "
+  defaultValue="month"
+  >
+  <option value="week">Cette semaine</option>
+  <option value="month">Ce mois</option>
+  <option value="year">Cette année</option>
+  </select>
+  </div>
+
+  <div className="flex flex-col xl:flex-row items-center justify-center gap-8">
+  <div className="relative w-48 h-48 xl:w-64 xl:h-64">
+  <svg viewBox="0 0 200 200" className="transform -rotate-90">
+  <circle cx="100" cy="100" r="80" fill="transparent" stroke="#10B981" strokeWidth="40" strokeDasharray={`${70 * 5.027} ${100 * 5.027}`} strokeDashoffset="0" className="transition-all duration-1000" />
+  <circle cx="100" cy="100" r="80" fill="transparent" stroke="#F59E0B" strokeWidth="40" strokeDasharray={`${20 * 5.027} ${100 * 5.027}`} strokeDashoffset={`-${70 * 5.027}`} className="transition-all duration-1000" />
+  <circle cx="100" cy="100" r="80" fill="transparent" stroke="#3B82F6" strokeWidth="40" strokeDasharray={`${10 * 5.027} ${100 * 5.027}`} strokeDashoffset={`-${90 * 5.027}`} className="transition-all duration-1000" />
+  <circle cx="100" cy="100" r="60" fill="white" className="" />
+  <text x="100" y="95" textAnchor="middle" className="text-xs fill-gray-500 transform rotate-90" style={{ transformOrigin: 'center' }}>Total</text>
+  <text x="100" y="110" textAnchor="middle" className="text-lg font-bold fill-gray-900 transform rotate-90" style={{ transformOrigin: 'center' }}>${(stats.totalRevenue || 0).toFixed(0)}</text>
+  </svg>
+  </div>
+
+  <div className="space-y-4 w-full xl:w-auto">
+  <div className="flex items-center justify-between gap-4">
+  <div className="flex items-center gap-3">
+  <div className="w-4 h-4 rounded-full bg-emerald-500"></div>
+  <div>
+  <p className="text-sm font-medium text-gray-900 ">Factures payées</p>
+  <p className="text-xs text-gray-500 ">70% du total</p>
+  </div>
+  </div>
+  <span className="text-sm font-bold text-gray-900 ">${((stats.totalRevenue || 0) * 0.7).toFixed(2)}</span>
+  </div>
+
+  <div className="flex items-center justify-between gap-4">
+  <div className="flex items-center gap-3">
+  <div className="w-4 h-4 rounded-full bg-amber-500"></div>
+  <div>
+  <p className="text-sm font-medium text-gray-900 ">Devis en attente</p>
+  <p className="text-xs text-gray-500 ">20% du total</p>
+  </div>
+  </div>
+  <span className="text-sm font-bold text-gray-900 ">${((stats.totalRevenue || 0) * 0.2).toFixed(2)}</span>
+  </div>
+
+  <div className="flex items-center justify-between gap-4">
+  <div className="flex items-center gap-3">
+  <div className="w-4 h-4 rounded-full bg-blue-500"></div>
+  <div>
+  <p className="text-sm font-medium text-gray-900 ">Proformas</p>
+  <p className="text-xs text-gray-500 ">10% du total</p>
+  </div>
+  </div>
+  <span className="text-sm font-bold text-gray-900 ">${((stats.totalRevenue || 0) * 0.1).toFixed(2)}</span>
+  </div>
+
+  <div className="pt-4 border-t border-gray-200 ">
+  <div className="flex justify-between items-center">
+  <span className="text-base font-bold text-gray-900 "> Total Revenus</span>
+  <span className="text-xl font-bold text-slate-700 ">${(stats.totalRevenue || 0).toFixed(2)}</span>
+  </div>
+  </div>
+  </div>
+  </div>
+  </div>
+  </div>
+</div>
  </div>
  );
 };

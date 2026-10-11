@@ -10,8 +10,9 @@ const API_URL = process.env.REACT_APP_BACKEND_URL || '';
  * Composant Login refactorisé pour utiliser useApp() directement
  */
 const Login = () => {
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(localStorage.getItem('rememberedEmail') || '');
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(!!localStorage.getItem('rememberedEmail'));
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -34,7 +35,7 @@ const Login = () => {
     setLoading(true);
     setError('');
 
-    const result = await login(email, password);
+    const result = await login(email, password, rememberMe);
     
     if (!result.success) {
       setError(result.error);
@@ -44,8 +45,8 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 transition-colors duration-300">
-      <div className="max-w-md w-full space-y-8">
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center py-2 px-4 sm:px-6 lg:px-8 transition-colors duration-300">
+      <div className="max-w-md w-full space-y-4">
 
         {/* Logo */}
         <div className="text-center relative">
@@ -104,7 +105,8 @@ const Login = () => {
                   className="rounded-xl block w-full px-4 py-3.5 pr-11 border border-slate-200 text-slate-800 bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-slate-300 focus:border-slate-300 focus:bg-white sm:text-sm transition-all placeholder-slate-400"
                   placeholder="••••••••"
                 />
-                <button
+                
+          <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 transition-colors"
@@ -112,6 +114,20 @@ const Login = () => {
                   {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
               </div>
+            </div>
+
+            <div className="flex items-center pt-2 pb-2">
+              <input
+                id="remember_me"
+                name="remember_me"
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                className="h-4 w-4 text-slate-800 focus:ring-slate-500 border-gray-300 rounded cursor-pointer"
+              />
+              <label htmlFor="remember_me" className="ml-2 block text-sm text-gray-900 cursor-pointer">
+                Se souvenir de moi
+              </label>
             </div>
 
             <div>

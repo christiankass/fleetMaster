@@ -15,7 +15,7 @@ const translations = {
  fr: {
  // Header
  'app.title': 'FleetMaster',
- 'app.description': 'FleetMaster - Copyright 2026 by Exad',
+ 'app.description': 'FleetMaster - Copyright © 2026 by Exad',
  'user.logout': 'Déconnexion',
  'user.role.admin': 'Admin',
  'user.role.manager': 'Manager', 
@@ -460,7 +460,7 @@ const translations = {
  en: {
  // Header
  'app.title': 'FleetMaster',
- 'app.description': 'FleetMaster - Copyright 2026 by Exad',
+ 'app.description': 'FleetMaster - Copyright © 2026 by Exad',
  'user.logout': 'Logout',
  'user.role.admin': 'Admin',
  'user.role.manager': 'Manager',

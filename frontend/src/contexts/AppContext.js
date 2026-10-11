@@ -36,6 +36,8 @@ export const AppProvider = ({ children }) => {
  const [outils, setOutils] = useState([]);
  const [equipements, setEquipements] = useState([]);
  const [categories, setCategories] = useState([]);
+  const [simcards, setSimcards] = useState([]);
+  const [chauffeurs, setChauffeurs] = useState([]);
  const [users, setUsers] = useState([]);
  const [stats, setStats] = useState({});
  const [rappels, setRappels] = useState([]);
@@ -164,6 +166,8 @@ export const AppProvider = ({ children }) => {
  localisation: '', etat: 'neuf', fournisseur: '', prix_achat_usd: '', garantie_mois: '', notes: ''
  });
  const [categoryForm, setCategoryForm] = useState({ nom: '', description: '' });
+  const [simcardForm, setSimcardForm] = useState({ numero: '', operateur: 'Vodacom', numero_puce_ccid: '', statut: 'Actif', forfait: '', date_activation: '', vehicule_affecte: '', notes: '' });
+  const [chauffeurForm, setChauffeurForm] = useState({ nom: '', prenom: '', numero_puce_demarrage: '', telephone: '', statut: 'Actif', vehicule_affecte: '' });
  const [rapportForm, setRapportForm] = useState({
  type_rapport: 'clients', date_debut: '', date_fin: '', client_id: '', service_id: ''
  });
@@ -172,6 +176,8 @@ export const AppProvider = ({ children }) => {
  const [editingClient, setEditingClient] = useState(null);
  const [editingService, setEditingService] = useState(null);
  const [editingCategory, setEditingCategory] = useState(null);
+  const [editingSimcard, setEditingSimcard] = useState(null);
+  const [editingChauffeur, setEditingChauffeur] = useState(null);
  const [editingFacture, setEditingFacture] = useState(null);
  const [editingMission, setEditingMission] = useState(null);
  const [editingOpportunite, setEditingOpportunite] = useState(null);
@@ -180,7 +186,8 @@ export const AppProvider = ({ children }) => {
  const [editingPlan, setEditingPlan] = useState(null);
  const [selectedFacture, setSelectedFacture] = useState(null);
 
- // ===== ÉTATS DES ABONNEMENTS =====
+ 
+  // ===== ÉTATS DES ABONNEMENTS =====
  const [subscriptionPlans, setSubscriptionPlans] = useState([
  { id: 'basic', name: 'Basique', price: 220, features: ['Jusqu\'à 5 véhicules', 'Support basique', 'Rapports mensuels'], vehicleLimit: 5, color: 'blue' },
  { id: 'standard', name: 'Standard', price: 250, features: ['Jusqu\'à 15 véhicules', 'Support prioritaire', 'Rapports hebdomadaires', 'Exports PDF'], vehicleLimit: 15, color: 'green' },
@@ -273,7 +280,7 @@ export const AppProvider = ({ children }) => {
  const [
  clientsRes, servicesRes, facturesRes, statsRes, tauxRes, categoriesRes,
  usersRes, paiementsRes, devisRes, proformasRes, missionsRes,
- opportunitesRes, outilsRes, equipementsRes, settingsRes, rappelsRes
+ opportunitesRes, outilsRes, equipementsRes, settingsRes, rappelsRes, simcardsRes, chauffeursRes
  ] = await Promise.allSettled([
  apiCall('GET', '/api/clients'),
  apiCall('GET', '/api/services'),
@@ -290,7 +297,9 @@ export const AppProvider = ({ children }) => {
  apiCall('GET', '/api/outils'),
  apiCall('GET', '/api/equipements'),
  apiCall('GET', '/api/settings'),
- apiCall('GET', '/api/rappels')
+ apiCall('GET', '/api/rappels'),
+        apiCall('GET', '/api/simcards'),
+        apiCall('GET', '/api/chauffeurs')
  ]);
 
  if (clientsRes.status === 'fulfilled') setClients(clientsRes.value.data || []);
@@ -821,7 +830,79 @@ export const AppProvider = ({ children }) => {
  }
  }, [apiCall, showNotification]);
 
- // ===== FONCTIONS ABONNEMENTS =====
+ 
+  // ===== FONCTIONS CRUD SIMCARDS =====
+  const saveSimcard = useCallback(async (e) => {
+    if (e) e.preventDefault();
+    try {
+      if (editingSimcard) {
+        await apiCall('PUT', `/api/simcards/${editingSimcard.id}`, simcardForm);
+        showNotification('Carte SIM modifiée', 'success');
+      } else {
+        await apiCall('POST', '/api/simcards', simcardForm);
+        showNotification('Carte SIM créée', 'success');
+      }
+      const res = await apiCall('GET', '/api/simcards');
+      setSimcards(res.data || res || []);
+      setSimcardForm({ numero: '', operateur: 'Vodacom', numero_puce_ccid: '', statut: 'Actif', forfait: '', date_activation: '', vehicule_affecte: '', notes: '' });
+      setEditingSimcard(null);
+      return true;
+    } catch (error) {
+      console.error('Erreur saveSimcard:', error);
+      showNotification('Erreur', 'error');
+      return false;
+    }
+  }, [simcardForm, editingSimcard, apiCall, showNotification]);
+
+  const deleteSimcard = useCallback(async (id) => {
+    try {
+      await apiCall('DELETE', `/api/simcards/${id}`);
+      const res = await apiCall('GET', '/api/simcards');
+      setSimcards(res.data || res || []);
+      showNotification('Carte SIM supprimée', 'success');
+    } catch (error) {
+      console.error('Erreur deleteSimcard:', error);
+      showNotification('Erreur', 'error');
+    }
+  }, [apiCall, showNotification]);
+
+  // ===== FONCTIONS CRUD CHAUFFEURS =====
+  const saveChauffeur = useCallback(async (e) => {
+    if (e) e.preventDefault();
+    try {
+      if (editingChauffeur) {
+        await apiCall('PUT', `/api/chauffeurs/${editingChauffeur.id}`, chauffeurForm);
+        showNotification('Chauffeur modifié', 'success');
+      } else {
+        await apiCall('POST', '/api/chauffeurs', chauffeurForm);
+        showNotification('Chauffeur créé', 'success');
+      }
+      const res = await apiCall('GET', '/api/chauffeurs');
+      setChauffeurs(res.data || res || []);
+      setChauffeurForm({ nom: '', prenom: '', numero_puce_demarrage: '', telephone: '', statut: 'Actif', vehicule_affecte: '' });
+      setEditingChauffeur(null);
+      return true;
+    } catch (error) {
+      console.error('Erreur saveChauffeur:', error);
+      showNotification('Erreur', 'error');
+      return false;
+    }
+  }, [chauffeurForm, editingChauffeur, apiCall, showNotification]);
+
+  const deleteChauffeur = useCallback(async (id) => {
+    try {
+      await apiCall('DELETE', `/api/chauffeurs/${id}`);
+      const res = await apiCall('GET', '/api/chauffeurs');
+      setChauffeurs(res.data || res || []);
+      showNotification('Chauffeur supprimé', 'success');
+    } catch (error) {
+      console.error('Erreur deleteChauffeur:', error);
+      showNotification('Erreur', 'error');
+    }
+  }, [apiCall, showNotification]);
+
+
+  // ===== FONCTIONS ABONNEMENTS =====
  const fetchBackendSubscriptionPlans = useCallback(async () => {
  try {
  setSubscriptionLoading(true);
@@ -1171,7 +1252,7 @@ export const AppProvider = ({ children }) => {
  clients, setClients, services, setServices, factures, setFactures,
  devis, setDevis, proformas, setProformas, missions, setMissions, opportunites, setOpportunites,
  mesOutils, setMesOutils, outils, setOutils, equipements, setEquipements,
- categories, setCategories, users, setUsers, stats, setStats,
+ categories, setCategories, users, setUsers, simcards, setSimcards, chauffeurs, setChauffeurs, stats, setStats,
  missionStats, setMissionStats,
  loading, setLoading, entrepriseSettings, setEntrepriseSettings,
 
@@ -1219,11 +1300,11 @@ export const AppProvider = ({ children }) => {
  clientForm, setClientForm, serviceForm, setServiceForm, factureForm, setFactureForm,
  devisForm, setDevisForm, proformaForm, setProformaForm, missionForm, setMissionForm,
  paiementForm, setPaiementForm, opportuniteForm, setOpportuniteForm, outilForm, setOutilForm,
- equipementForm, setEquipementForm, categoryForm, setCategoryForm, rapportForm, setRapportForm,
+ equipementForm, setEquipementForm, categoryForm, setCategoryForm, rapportForm, setRapportForm, simcardForm, setSimcardForm, chauffeurForm, setChauffeurForm,
 
  // États d'édition
  editingClient, setEditingClient, editingService, setEditingService,
- editingCategory, setEditingCategory, editingFacture, setEditingFacture,
+ editingCategory, setEditingCategory, editingFacture, setEditingFacture, editingSimcard, setEditingSimcard, editingChauffeur, setEditingChauffeur,
  editingMission, setEditingMission, editingOpportunite, setEditingOpportunite,
  editingOutil, setEditingOutil, editingEquipement, setEditingEquipement,
  editingPlan, setEditingPlan, selectedFacture, setSelectedFacture,
@@ -1237,7 +1318,7 @@ export const AppProvider = ({ children }) => {
  // Fonctions CRUD
  loadData, apiCall, resetClientForm, saveClient, saveService, saveFacture,
  saveDevis, saveProforma, resetMissionForm, saveMission, savePaiement,
- saveOpportunite, saveOutil, saveEquipement, saveCategory, deleteCategory,
+ saveOpportunite, saveOutil, saveEquipement, saveCategory, deleteCategory, saveSimcard, deleteSimcard, saveChauffeur, deleteChauffeur,
 
  // Abonnements
  subscriptionPlans, setSubscriptionPlans, clientSubscriptions, setClientSubscriptions,

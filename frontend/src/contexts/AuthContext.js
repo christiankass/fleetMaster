@@ -13,7 +13,7 @@ export const useAuth = () => {
 
 export const AuthProvider = ({ children }) => {
  const [user, setUser] = useState(null);
- const [accessToken, setAccessToken] = useState(localStorage.getItem('accessToken'));
+ const [accessToken, setAccessToken] = useState((localStorage.getItem('accessToken') || sessionStorage.getItem('accessToken')));
  const [loading, setLoading] = useState(true);
 
  const API_URL = '';
@@ -50,7 +50,7 @@ export const AuthProvider = ({ children }) => {
  };
  }, [accessToken]);
 
- const login = async (email, password) => {
+ const login = async (email, password, rememberMe = false) => {
  try {
  console.log(' Tentative de connexion:', email);
  
@@ -65,8 +65,26 @@ export const AuthProvider = ({ children }) => {
  
  // Définir le token et l'utilisateur
  setAccessToken(access_token);
+ 
+ if (rememberMe) {
+ // Se souvenir de moi: stocker dans localStorage (persistant)
  localStorage.setItem('accessToken', access_token);
  localStorage.setItem('user', JSON.stringify(userData));
+ localStorage.setItem('rememberMe', 'true');
+ localStorage.setItem('rememberedEmail', userData.email);
+ // Nettoyer sessionStorage au cas où
+ sessionStorage.removeItem('accessToken');
+ sessionStorage.removeItem('user');
+ } else {
+ // Ne pas se souvenir: stocker dans sessionStorage (supprimé à la fermeture)
+ sessionStorage.setItem('accessToken', access_token);
+ sessionStorage.setItem('user', JSON.stringify(userData));
+ // Nettoyer localStorage au cas où
+ localStorage.removeItem('accessToken');
+ localStorage.removeItem('user');
+ localStorage.removeItem('rememberMe');
+ localStorage.removeItem('rememberedEmail');
+ }
  
  // Mise à jour immédiate de l'utilisateur pour déclencher les useEffect dépendants
  setUser(userData);
@@ -88,6 +106,9 @@ export const AuthProvider = ({ children }) => {
  setAccessToken(null);
  localStorage.removeItem('accessToken');
  localStorage.removeItem('user');
+ localStorage.removeItem('rememberMe');
+ sessionStorage.removeItem('accessToken');
+ sessionStorage.removeItem('user');
  };
 
  const checkPermission = (requiredRoles) => {
@@ -103,8 +124,8 @@ export const AuthProvider = ({ children }) => {
  // Vérification de l'authentification au chargement
  useEffect(() => {
  const checkAuth = async () => {
- const savedToken = localStorage.getItem('accessToken');
- const savedUser = localStorage.getItem('user');
+ const savedToken = (localStorage.getItem('accessToken') || sessionStorage.getItem('accessToken'));
+ const savedUser = (localStorage.getItem('user') || sessionStorage.getItem('user'));
  
  if (savedToken && savedUser) {
  try {

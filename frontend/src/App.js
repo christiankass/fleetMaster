@@ -5,7 +5,7 @@ import { ThemeProvider } from './contexts/ThemeContext';
 import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
 import { AppProvider, useApp } from './contexts/AppContext';
 import Login from './components/Login';
-import UserManagement from './components/UserManagement';
+import UsersSection from './components/sections/UsersSection';
 import Settings from './components/Settings';
 import PrintModals from './components/PrintModals';
 
@@ -24,8 +24,11 @@ import {
  MissionsSection,
  SalesSection,
  ToolsSection,
+ SimCardsSection,
+ ChauffeursSection,
+ SessionsSection,
  ReportsSection,
- SubscriptionsSection,
+ 
  CaisseSection
 } from './components/sections';
 
@@ -92,17 +95,11 @@ const AppContent = () => {
  case 'missions': return <MissionsSection />;
  case 'sales': return <SalesSection />;
  case 'tools': return <ToolsSection />;
- case 'users': return (
- <div className="space-y-6">
- <h3 className="text-lg font-medium text-gray-900 ">{t('users.title')}</h3>
- <div className="bg-white rounded-lg p-6">
- <UserManagement />
- </div>
- </div>
- );
+    case 'simcards': return <SimCardsSection />;
+    case 'chauffeurs': return <ChauffeursSection />;
+     case 'users': return <UsersSection />;
  case 'reports': return <ReportsSection />;
  case 'settings': return <Settings />;
- case 'subscriptions': return <SubscriptionsSection />;
  default: return <Dashboard />;
  }
  };

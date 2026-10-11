@@ -3,7 +3,7 @@ from fastapi.responses import JSONResponse, FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 from typing import List, Optional, Dict, Any, Union
 from datetime import datetime, timedelta
 import uuid
@@ -98,9 +98,10 @@ async def validation_exception_handler(request: Request, exc):
 @app.exception_handler(401)
 async def authentication_exception_handler(request: Request, exc):
     """Gestionnaire pour les erreurs d'authentification (401)"""
+    detail = exc.detail if hasattr(exc, "detail") and exc.detail not in ["Not authenticated", "Unauthorized"] else "Authentification requise. Veuillez vous connecter."
     return JSONResponse(
         status_code=401,
-        content={"detail": "Authentification requise. Veuillez vous connecter."},
+        content={"detail": detail},
         headers={"WWW-Authenticate": "Bearer"}
     )
 
@@ -822,6 +823,26 @@ def normalize_user(user_data: dict) -> dict:
 
 # Models
 # Modèle pour un véhicule individuel
+class SimCard(BaseModel):
+    id: Optional[str] = Field(default_factory=lambda: str(ObjectId()), alias="_id")
+    numero: str
+    operateur: str
+    numero_puce_ccid: Optional[str] = None
+    statut: str = "Actif"
+    forfait: Optional[str] = None
+    date_activation: Optional[str] = None
+    vehicule_affecte: Optional[str] = None
+    notes: Optional[str] = None
+
+class Chauffeur(BaseModel):
+    id: Optional[str] = Field(default_factory=lambda: str(ObjectId()), alias="_id")
+    nom: str
+    prenom: str
+    numero_puce_demarrage: str
+    telephone: Optional[str] = None
+    statut: str = "Actif"
+    vehicule_affecte: Optional[str] = None
+
 class Vehicule(BaseModel):
     marque: Optional[str] = None
     modele: Optional[str] = None
@@ -965,6 +986,19 @@ class UserUpdate(BaseModel):
 class UserLogin(BaseModel):
     email: EmailStr
     password: str
+    remember_me: bool = False
+
+class Session(BaseModel):
+    id: Optional[str] = Field(default_factory=lambda: str(ObjectId()), alias="_id")
+    user_id: str
+    user_email: str
+    token: str
+    ip_address: Optional[str] = None
+    user_agent: Optional[str] = None
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    last_active: datetime = Field(default_factory=datetime.utcnow)
+    expires_at: datetime
+    is_revoked: bool = False
 
 class Token(BaseModel):
     access_token: str
@@ -2017,7 +2051,7 @@ async def init_admin_user():
     demo_users = [
         # Utilisateurs migrés de Laravel FacturApp
         {
-            "email": "admin@facturapp.com",
+            "email": "kalambayichristian@gmail.com",
             "nom": "Admin",
             "prenom": "FacturApp",
             "role": "admin",
@@ -2268,7 +2302,25 @@ async def login(user_data: UserLogin):
         except Exception as update_error:
             print(f"Warning: Could not update last login: {update_error}")
         
-        access_token = create_access_token(data={"sub": user["email"]})
+        # Configuration de l'expiration basée sur remember_me
+        if user_data.remember_me:
+            expires_delta = timedelta(days=30)
+        else:
+            expires_delta = timedelta(hours=12)
+            
+        access_token = create_access_token(data={"sub": user["email"]}, expires_delta=expires_delta)
+        
+        # Enregistrer la session en base de données
+        session_doc = {
+            "user_id": str(user.get("_id", "")),
+            "user_email": user["email"],
+            "token": access_token,
+            "created_at": datetime.utcnow(),
+            "last_active": datetime.utcnow(),
+            "expires_at": datetime.utcnow() + expires_delta,
+            "is_revoked": False
+        }
+        await db.sessions.insert_one(session_doc)
         
         # Retourner le token avec les infos utilisateur (sans le mot de passe)
         user_info = {k: v for k, v in user.items() if k != "hashed_password"}
@@ -2296,6 +2348,12 @@ async def get_current_user_info(current_user: dict = Depends(get_current_user)):
 @app.post("/api/auth/logout")
 async def logout(current_user: dict = Depends(get_current_user)):
     """Déconnexion utilisateur"""
+    token = current_user.get("current_token")
+    if token:
+        await db.sessions.update_many(
+            {"token": token},
+            {"": {"is_revoked": True}}
+        )
     return {"message": "Déconnexion réussie"}
 
 @app.put("/api/auth/profile")
@@ -2681,6 +2739,75 @@ async def update_taux_change(nouveau_taux: float, current_user: dict = Depends(a
     TAUX_CHANGE["FC_TO_USD"] = 1.0 / nouveau_taux
     
     return TauxChange(**taux)
+
+
+# ==========================================
+# Routes Cartes SIM
+# ==========================================
+@app.get("/api/simcards", response_model=List[SimCard])
+async def get_simcards(current_user: dict = Depends(all_authenticated())):
+    simcards = []
+    async for sim in db.simcards.find():
+        sim["id"] = str(sim.pop("_id"))
+        simcards.append(SimCard(**sim))
+    return simcards
+
+@app.post("/api/simcards", response_model=SimCard)
+async def create_simcard(simcard: SimCard, current_user: dict = Depends(manager_and_admin())):
+    sim_dict = simcard.model_dump(by_alias=True, exclude={"id"})
+    result = await db.simcards.insert_one(sim_dict)
+    sim_dict["id"] = str(result.inserted_id)
+    return SimCard(**sim_dict)
+
+@app.put("/api/simcards/{sim_id}", response_model=SimCard)
+async def update_simcard(sim_id: str, simcard: SimCard, current_user: dict = Depends(manager_and_admin())):
+    sim_dict = simcard.model_dump(by_alias=True, exclude={"id"})
+    result = await db.simcards.update_one({"_id": ObjectId(sim_id)}, {"$set": sim_dict})
+    if result.modified_count == 0 and result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Carte SIM non trouvee")
+    sim_dict["id"] = sim_id
+    return SimCard(**sim_dict)
+
+@app.delete("/api/simcards/{sim_id}")
+async def delete_simcard(sim_id: str, current_user: dict = Depends(check_permissions(["admin"]))):
+    result = await db.simcards.delete_one({"_id": ObjectId(sim_id)})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Carte SIM non trouvee")
+    return {"message": "Carte SIM supprimee avec succes"}
+
+# ==========================================
+# Routes Chauffeurs
+# ==========================================
+@app.get("/api/chauffeurs", response_model=List[Chauffeur])
+async def get_chauffeurs(current_user: dict = Depends(all_authenticated())):
+    chauffeurs = []
+    async for chauff in db.chauffeurs.find():
+        chauff["id"] = str(chauff.pop("_id"))
+        chauffeurs.append(Chauffeur(**chauff))
+    return chauffeurs
+
+@app.post("/api/chauffeurs", response_model=Chauffeur)
+async def create_chauffeur(chauffeur: Chauffeur, current_user: dict = Depends(manager_and_admin())):
+    chauff_dict = chauffeur.model_dump(by_alias=True, exclude={"id"})
+    result = await db.chauffeurs.insert_one(chauff_dict)
+    chauff_dict["id"] = str(result.inserted_id)
+    return Chauffeur(**chauff_dict)
+
+@app.put("/api/chauffeurs/{chauff_id}", response_model=Chauffeur)
+async def update_chauffeur(chauff_id: str, chauffeur: Chauffeur, current_user: dict = Depends(manager_and_admin())):
+    chauff_dict = chauffeur.model_dump(by_alias=True, exclude={"id"})
+    result = await db.chauffeurs.update_one({"_id": ObjectId(chauff_id)}, {"$set": chauff_dict})
+    if result.modified_count == 0 and result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Chauffeur non trouve")
+    chauff_dict["id"] = chauff_id
+    return Chauffeur(**chauff_dict)
+
+@app.delete("/api/chauffeurs/{chauff_id}")
+async def delete_chauffeur(chauff_id: str, current_user: dict = Depends(check_permissions(["admin"]))):
+    result = await db.chauffeurs.delete_one({"_id": ObjectId(chauff_id)})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Chauffeur non trouve")
+    return {"message": "Chauffeur supprime avec succes"}
 
 # Routes Clients (Manager et Admin)
 @app.get("/api/clients", response_model=List[Client])
