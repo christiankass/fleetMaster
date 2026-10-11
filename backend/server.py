@@ -2813,10 +2813,9 @@ async def create_client(client: Client, current_user: dict = Depends(comptable_m
 
 @app.put("/api/clients/{client_id}", response_model=Client)
 async def update_client(client_id: str, client: Client, current_user: dict = Depends(manager_and_admin())):
+    # Ne pas écraser l'identifiant ni la date de création d'origine
+    client_dict = client.model_dump(exclude={"id", "date_creation"})
     client.id = client_id
-    client_dict = client.model_dump()
-    if "_id" in client_dict:
-        del client_dict["_id"]
     
     # Chercher par id ou _id
     result = await db.clients.update_one(
@@ -4712,9 +4711,13 @@ async def get_app_config(current_user: dict = Depends(admin_support())):
         raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération de la configuration: {str(e)}")
 
 async def _categories_initialisees():
-    """Catégories enregistrées en base ; la liste par défaut sert de point de départ"""
+    """Crée la liste de catégories par défaut une seule fois (première utilisation).
+    Ensuite, les suppressions sont définitives, même si la liste devient vide."""
+    if await db.app_config.find_one({"key": "categories_initialisees"}):
+        return
     if await db.categories.count_documents({}) == 0:
         await db.categories.insert_many([dict(c) for c in CATEGORIES_SERVICE])
+    await db.app_config.insert_one({"key": "categories_initialisees", "value": True, "date_creation": datetime.now()})
 
 async def _trouver_categorie(category_id: str):
     return await db.categories.find_one({"$or": [{"id": category_id}, {"nom": category_id}]}, {"_id": 0})

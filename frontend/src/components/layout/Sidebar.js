@@ -2,6 +2,7 @@ import React from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { getNavigationItems } from '../../constants';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
@@ -79,8 +80,11 @@ const Sidebar = () => {
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
             className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-50 rounded-lg transition-colors"
             title={sidebarCollapsed ? 'Élargir le menu' : 'Réduire le menu'}
+            aria-label={sidebarCollapsed ? 'Élargir le menu' : 'Réduire le menu'}
           >
-            {sidebarCollapsed ? '>>' : '<<'}
+            {sidebarCollapsed
+              ? <PanelLeftOpen size={20} aria-hidden="true" />
+              : <PanelLeftClose size={20} aria-hidden="true" />}
           </button>
         </div>
       </div>
