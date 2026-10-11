@@ -1102,6 +1102,7 @@ class Transaction(BaseModel):
     moyen_paiement: str # 'especes', 'virement', 'carte', 'cheque'
     createur_id: Optional[str] = None
     date_creation: Optional[datetime] = None
+    paiement_id: Optional[str] = None  # entrée créée automatiquement par un paiement de facture
 
 class Rappel(BaseModel):
     id: Optional[str] = None
@@ -1518,16 +1519,25 @@ async def hydrate_document(data: dict, model_class, line_class=None):
             
             quantite = float(item.get('quantite') or 1)
             
-            # Utiliser le prix unitaire du formulaire s'il existe, sinon celui du service
+            # Le prix saisi est exprimé dans la devise du document (USD ou FC)
+            devise = (data.get('devise') or 'USD').upper()
+            taux = TAUX_CHANGE["USD_TO_FC"]
+            prix_service_usd = float(service.get('prix_usd') or 0)
+            prix_service_fc = float(service.get('prix_fc') or prix_service_usd * taux)
             try:
-                prix_unitaire_usd = float(item.get('prix_unitaire')) if item.get('prix_unitaire') else float(service.get('prix_usd', 0))
-            except ValueError:
-                prix_unitaire_usd = float(service.get('prix_usd', 0))
-                
-            prix_unitaire_fc = float(service.get('prix_fc', prix_unitaire_usd * 2800))
-            
+                prix_saisi = float(item.get('prix_unitaire')) if item.get('prix_unitaire') not in (None, '') else None
+            except (TypeError, ValueError):
+                prix_saisi = None
+            if prix_saisi is None:
+                prix_unitaire_usd, prix_unitaire_fc = prix_service_usd, prix_service_fc
+            elif devise == 'FC':
+                prix_unitaire_fc = prix_saisi
+                prix_unitaire_usd = prix_service_usd if prix_saisi == prix_service_fc else round(prix_saisi / taux, 2)
+            else:
+                prix_unitaire_usd = prix_saisi
+                prix_unitaire_fc = prix_service_fc if prix_saisi == prix_service_usd else round(prix_saisi * taux, 2)
+
             tva_taux = float(service.get('tva', 16.0))
-            devise = data.get('devise', 'USD')
             
             ligne_ht_usd = prix_unitaire_usd * quantite
             ligne_ht_fc = prix_unitaire_fc * quantite
@@ -3388,6 +3398,19 @@ async def enregistrer_paiement(donnees: PaiementCreate, current_user: dict = Dep
         "createur_id": current_user.get("id"),
         "date_creation": datetime.now(),
     }
+    # Encaissement : le paiement est inscrit au journal de caisse
+    entree_caisse = await db.transactions.insert_one({
+        "type": "entree",
+        "montant": montant_usd,
+        "date": paiement["date_paiement"],
+        "categorie": "Paiement facture",
+        "description": f"Facture {paiement['facture_numero']} – {paiement['client_nom']}".strip(" –"),
+        "moyen_paiement": donnees.methode_paiement,
+        "createur_id": current_user.get("id"),
+        "date_creation": datetime.now(),
+        "paiement_id": paiement["id"],
+    })
+    paiement["caisse_transaction_id"] = str(entree_caisse.inserted_id)
     await db.paiements.insert_one(dict(paiement))
     facture_maj = await recalculer_statut_facture(facture)
     return {"paiement": paiement, "facture": facture_maj}
@@ -4478,6 +4501,12 @@ async def supprimer_paiement(paiement_id: str, motif: str = Query("Non précisé
     
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Erreur lors de la suppression du paiement")
+
+    # Retirer l'entrée de caisse créée par ce paiement
+    if paiement.get("caisse_transaction_id") and ObjectId.is_valid(paiement["caisse_transaction_id"]):
+        await db.transactions.delete_one({"_id": ObjectId(paiement["caisse_transaction_id"])})
+    elif paiement.get("id"):
+        await db.transactions.delete_many({"paiement_id": paiement["id"]})
 
     # Recalculer le statut de la facture associée
     if paiement.get("facture_id"):
@@ -8293,7 +8322,12 @@ async def create_transaction(transaction: Transaction, current_user: dict = Depe
 @app.put("/api/transactions/{transaction_id}", response_model=Transaction)
 async def update_transaction(transaction_id: str, transaction: Transaction, current_user: dict = Depends(comptable_manager_admin())):
     try:
-        transaction_dict = transaction.dict(exclude={"id", "createur_id", "date_creation"}, exclude_unset=True)
+        existant = await db.transactions.find_one({"_id": ObjectId(transaction_id)}) if ObjectId.is_valid(transaction_id) else None
+        if not existant:
+            raise HTTPException(status_code=404, detail="Transaction non trouvée")
+        if existant.get("paiement_id"):
+            raise HTTPException(status_code=400, detail="Cette entrée provient d'un paiement de facture : modifiez ou supprimez le paiement depuis la page Paiements")
+        transaction_dict = transaction.dict(exclude={"id", "createur_id", "date_creation", "paiement_id"}, exclude_unset=True)
         result = await db.transactions.update_one(
             {"_id": ObjectId(transaction_id)},
             {"$set": transaction_dict}
@@ -8304,16 +8338,25 @@ async def update_transaction(transaction_id: str, transaction: Transaction, curr
         updated_doc = await db.transactions.find_one({"_id": ObjectId(transaction_id)})
         updated_doc["id"] = str(updated_doc["_id"])
         return Transaction(**updated_doc)
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.delete("/api/transactions/{transaction_id}")
 async def delete_transaction(transaction_id: str, current_user: dict = Depends(comptable_manager_admin())):
     try:
+        existant = await db.transactions.find_one({"_id": ObjectId(transaction_id)}) if ObjectId.is_valid(transaction_id) else None
+        if not existant:
+            raise HTTPException(status_code=404, detail="Transaction non trouvée")
+        if existant.get("paiement_id"):
+            raise HTTPException(status_code=400, detail="Cette entrée provient d'un paiement de facture : modifiez ou supprimez le paiement depuis la page Paiements")
         result = await db.transactions.delete_one({"_id": ObjectId(transaction_id)})
         if result.deleted_count == 0:
             raise HTTPException(status_code=404, detail="Transaction non trouvée")
         return {"status": "success", "message": "Transaction supprimée"}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

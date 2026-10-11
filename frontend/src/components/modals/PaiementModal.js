@@ -36,7 +36,8 @@ const PaiementModal = () => {
  const choisirFacture = (id) => {
  const f = facturesOuvertes.find(x => x.id === id);
  const resteFacture = f ? Math.max(0, (f.total_ttc_usd || 0) - (f.montant_paye_usd || 0)) : '';
- setPaiementForm({ ...paiementForm, facture_id: id, devise: 'USD', montant: f ? Math.round(resteFacture * 100) / 100 : '' });
+ const enFC = f?.devise === 'FC';
+ setPaiementForm({ ...paiementForm, facture_id: id, devise: enFC ? 'FC' : 'USD', montant: f ? (enFC ? Math.round(resteFacture * TAUX_USD_FC) : Math.round(resteFacture * 100) / 100) : '' });
  };
  const changer = (champ, valeur) => setPaiementForm({ ...paiementForm, [champ]: valeur });
 
@@ -81,6 +82,7 @@ const PaiementModal = () => {
  <div className="bg-slate-100 rounded-lg p-3">
  <p className="text-xs text-gray-500">Reste à payer</p>
  <p className="font-bold text-slate-900">${reste.toFixed(2)}</p>
+ {facture?.devise === 'FC' && <p className="text-xs text-gray-500">{Math.round(reste * TAUX_USD_FC).toLocaleString('fr-FR')} FC</p>}
  </div>
  </div>
 
