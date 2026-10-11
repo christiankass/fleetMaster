@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { api } from '../services/api';
+import { messageErreur } from '../services/messageErreur';
 
 /**
  * Hook pour les opérations CRUD sur les services
@@ -37,7 +38,7 @@ export const useServices = ({
  showNotification(editingService ? 'Service modifié' : 'Service créé');
  } catch (error) {
  console.error('Erreur sauvegarde service:', error);
- showNotification('Erreur lors de la sauvegarde', 'error');
+ showNotification(messageErreur(error, 'Erreur lors de la sauvegarde'), 'error');
  }
  }, [serviceForm, editingService, setShowServiceModal, setServiceForm, setEditingService, onSuccess, showNotification]);
 

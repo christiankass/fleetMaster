@@ -2,6 +2,7 @@ import React from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { Eye, Printer, Trash2, Plus } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { messageErreur } from '../../services/messageErreur';
 
 const FacturesSection = () => {
  const { user: utilisateurConnecte } = useAuth();
@@ -55,44 +56,55 @@ const FacturesSection = () => {
  (p.client_nom && p.client_nom.toLowerCase().includes(search));
  }) : [];
 
+ // Le serveur archive chaque suppression avec son motif
+ const demanderMotif = (libelle) => {
+ const saisie = window.prompt(`Supprimer ${libelle} ?
+Motif de la suppression :`, '');
+ if (saisie === null) return null;
+ return saisie.trim() || 'Non précisé';
+ };
+
  const handleDeleteFacture = async (facture) => {
- if (window.confirm('Êtes-vous sûr de vouloir supprimer cette facture ?')) {
+ const motif = demanderMotif('cette facture');
+ if (motif !== null) {
  try {
- await apiCall('DELETE', `/api/factures/${facture.id}`);
+ await apiCall('DELETE', `/api/factures/${facture.id}?motif=${encodeURIComponent(motif)}`);
  const response = await apiCall('GET', '/api/factures');
  setFactures(response.data || []);
  showNotification('Facture supprimée avec succès', 'success');
  } catch (error) {
  console.error('Erreur:', error);
- showNotification('Erreur lors de la suppression', 'error');
+ showNotification(messageErreur(error, 'Erreur lors de la suppression'), 'error');
  }
  }
  };
 
  const handleDeleteDevis = async (devisItem) => {
- if (window.confirm('Êtes-vous sûr de vouloir supprimer ce devis ?')) {
+ const motif = demanderMotif('ce devis');
+ if (motif !== null) {
  try {
- await apiCall('DELETE', `/api/devis/${devisItem.id}`);
+ await apiCall('DELETE', `/api/devis/${devisItem.id}?motif=${encodeURIComponent(motif)}`);
  const response = await apiCall('GET', '/api/devis');
  setDevis(response.data || []);
  showNotification('Devis supprimé avec succès', 'success');
  } catch (error) {
  console.error('Erreur:', error);
- showNotification('Erreur lors de la suppression', 'error');
+ showNotification(messageErreur(error, 'Erreur lors de la suppression'), 'error');
  }
  }
  };
 
  const handleDeleteProforma = async (proforma) => {
- if (window.confirm('Êtes-vous sûr de vouloir supprimer ce proforma ?')) {
+ const motif = demanderMotif('ce proforma');
+ if (motif !== null) {
  try {
- await apiCall('DELETE', `/api/proformas/${proforma.id}`);
+ await apiCall('DELETE', `/api/proformas/${proforma.id}?motif=${encodeURIComponent(motif)}`);
  const response = await apiCall('GET', '/api/proformas');
  setProformas(response.data || []);
  showNotification('Proforma supprimé avec succès', 'success');
  } catch (error) {
  console.error('Erreur:', error);
- showNotification('Erreur lors de la suppression', 'error');
+ showNotification(messageErreur(error, 'Erreur lors de la suppression'), 'error');
  }
  }
  };

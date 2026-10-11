@@ -5,6 +5,7 @@ import { useAuth } from './AuthContext';
 import { useLanguage } from './LanguageContext';
 import axios from 'axios';
 import { getAccessToken } from '../services/authStorage';
+import { messageErreur } from '../services/messageErreur';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
@@ -423,7 +424,7 @@ export const AppProvider = ({ children }) => {
  setTransactions(response.data || []);
  showNotification('Transaction supprimée');
  } catch(err) {
- showNotification('Erreur de suppression', 'error');
+ showNotification(messageErreur(err, 'Erreur de suppression'), 'error');
  }
  }, [apiCall]);
 
@@ -446,7 +447,7 @@ export const AppProvider = ({ children }) => {
  return true;
  } catch (error) {
  console.error('Erreur sauvegarde rappel:', error);
- showNotification('Erreur lors de la sauvegarde du rappel', 'error');
+ showNotification(messageErreur(error, 'Erreur lors de la sauvegarde du rappel'), 'error');
  return false;
  }
  }, [rappelForm, editingRappel, apiCall, showNotification]);
@@ -459,7 +460,7 @@ export const AppProvider = ({ children }) => {
  showNotification('Rappel supprimé');
  } catch(err) {
  console.error('Erreur suppression rappel:', err);
- showNotification('Erreur suppression rappel', 'error');
+ showNotification(messageErreur(err, 'Erreur suppression rappel'), 'error');
  }
  }, [apiCall, showNotification]);
  
@@ -534,7 +535,7 @@ export const AppProvider = ({ children }) => {
  return true;
  } catch (error) {
  console.error('Erreur sauvegarde client:', error);
- addNotification('error', 'Erreur', 'Erreur lors de la sauvegarde du client');
+ addNotification('error', 'Erreur', messageErreur(error, 'Erreur lors de la sauvegarde du client'));
  return false;
  }
  }, [clientForm, editingClient, resetClientForm, apiCall, showNotification, addNotification, t, loadData]);
@@ -564,7 +565,7 @@ export const AppProvider = ({ children }) => {
  return true;
  } catch (error) {
  console.error('Erreur sauvegarde service:', error);
- showNotification('Erreur lors de la sauvegarde du service', 'error');
+ showNotification(messageErreur(error, 'Erreur lors de la sauvegarde du service'), 'error');
  return false;
  }
  }, [serviceForm, editingService, loadData, apiCall, showNotification, t]);
@@ -599,7 +600,7 @@ export const AppProvider = ({ children }) => {
  return true;
  } catch (error) {
  console.error('Erreur sauvegarde facture:', error);
- showNotification('Erreur lors de la sauvegarde de la facture', 'error');
+ showNotification(messageErreur(error, 'Erreur lors de la sauvegarde de la facture'), 'error');
  return false;
  }
  }, [factureForm, editingFacture, loadData, apiCall, showNotification]);
@@ -630,7 +631,7 @@ export const AppProvider = ({ children }) => {
  return true;
  } catch (error) {
  console.error('Erreur sauvegarde devis:', error);
- showNotification('Erreur lors de la sauvegarde du devis', 'error');
+ showNotification(messageErreur(error, 'Erreur lors de la sauvegarde du devis'), 'error');
  return false;
  }
  }, [devisForm, loadData, apiCall, showNotification]);
@@ -661,7 +662,7 @@ export const AppProvider = ({ children }) => {
  return true;
  } catch (error) {
  console.error('Erreur sauvegarde proforma:', error);
- showNotification('Erreur lors de la sauvegarde du proforma', 'error');
+ showNotification(messageErreur(error, 'Erreur lors de la sauvegarde du proforma'), 'error');
  return false;
  }
  }, [proformaForm, loadData, apiCall, showNotification]);
@@ -689,7 +690,7 @@ export const AppProvider = ({ children }) => {
  return true;
  } catch (error) {
  console.error('Erreur sauvegarde mission:', error);
- showNotification('Erreur lors de la sauvegarde de la mission', 'error');
+ showNotification(messageErreur(error, 'Erreur lors de la sauvegarde de la mission'), 'error');
  return false;
  }
  }, [missionForm, editingMission, resetMissionForm, loadData, apiCall, showNotification]);
@@ -715,7 +716,7 @@ export const AppProvider = ({ children }) => {
  return true;
  } catch (error) {
  console.error('Erreur sauvegarde paiement:', error);
- showNotification('Erreur lors de la sauvegarde du paiement', 'error');
+ showNotification(messageErreur(error, 'Erreur lors de la sauvegarde du paiement'), 'error');
  return false;
  }
  }, [paiementForm, loadData, apiCall, showNotification]);
@@ -836,7 +837,7 @@ export const AppProvider = ({ children }) => {
  return true;
  } catch (error) {
  console.error('Erreur sauvegarde catégorie:', error);
- showNotification('Erreur lors de la sauvegarde de la catégorie', 'error');
+ showNotification(messageErreur(error, 'Erreur lors de la sauvegarde de la catégorie'), 'error');
  return false;
  }
  }, [categoryForm, editingCategory, apiCall, showNotification, t]);
@@ -849,7 +850,7 @@ export const AppProvider = ({ children }) => {
  showNotification('Catégorie supprimée avec succès', 'success');
  } catch (error) {
  console.error('Erreur suppression catégorie:', error);
- showNotification('Erreur lors de la suppression de la catégorie', 'error');
+ showNotification(messageErreur(error, 'Erreur lors de la suppression de la catégorie'), 'error');
  }
  }, [apiCall, showNotification]);
 
@@ -872,7 +873,7 @@ export const AppProvider = ({ children }) => {
       return true;
     } catch (error) {
       console.error('Erreur saveSimcard:', error);
-      showNotification('Erreur', 'error');
+      showNotification(messageErreur(error, 'Erreur'), 'error');
       return false;
     }
   }, [simcardForm, editingSimcard, apiCall, showNotification]);
@@ -885,7 +886,7 @@ export const AppProvider = ({ children }) => {
       showNotification('Carte SIM supprimée', 'success');
     } catch (error) {
       console.error('Erreur deleteSimcard:', error);
-      showNotification('Erreur', 'error');
+      showNotification(messageErreur(error, 'Erreur'), 'error');
     }
   }, [apiCall, showNotification]);
 
@@ -907,7 +908,7 @@ export const AppProvider = ({ children }) => {
       return true;
     } catch (error) {
       console.error('Erreur saveChauffeur:', error);
-      showNotification('Erreur', 'error');
+      showNotification(messageErreur(error, 'Erreur'), 'error');
       return false;
     }
   }, [chauffeurForm, editingChauffeur, apiCall, showNotification]);
@@ -920,7 +921,7 @@ export const AppProvider = ({ children }) => {
       showNotification('Chauffeur supprimé', 'success');
     } catch (error) {
       console.error('Erreur deleteChauffeur:', error);
-      showNotification('Erreur', 'error');
+      showNotification(messageErreur(error, 'Erreur'), 'error');
     }
   }, [apiCall, showNotification]);
 

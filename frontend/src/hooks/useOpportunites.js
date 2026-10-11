@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { api } from '../services/api';
+import { messageErreur } from '../services/messageErreur';
 
 /**
  * Hook pour les opérations CRUD sur les opportunités
@@ -44,7 +45,7 @@ export const useOpportunites = ({
  showNotification(editingOpportunite ? 'Opportunité modifiée' : 'Opportunité créée');
  } catch (error) {
  console.error('Erreur sauvegarde opportunité:', error);
- showNotification('Erreur lors de la sauvegarde', 'error');
+ showNotification(messageErreur(error, 'Erreur lors de la sauvegarde'), 'error');
  }
  }, [opportuniteForm, editingOpportunite, setShowOpportuniteModal, setOpportuniteForm, setEditingOpportunite, onSuccess, showNotification]);
 

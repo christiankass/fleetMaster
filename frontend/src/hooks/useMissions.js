@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { api } from '../services/api';
+import { messageErreur } from '../services/messageErreur';
 
 /**
  * Hook pour les opérations CRUD sur les missions
@@ -56,7 +57,7 @@ export const useMissions = ({
  showNotification(editingMission ? 'Mission modifiée avec succès' : 'Mission créée avec succès');
  } catch (error) {
  console.error('Erreur sauvegarde mission:', error);
- showNotification('Erreur lors de la sauvegarde de la mission', 'error');
+ showNotification(messageErreur(error, 'Erreur lors de la sauvegarde de la mission'), 'error');
  }
  }, [missionForm, editingMission, setShowMissionModal, resetMissionForm, setEditingMission, onSuccess, showNotification]);
 

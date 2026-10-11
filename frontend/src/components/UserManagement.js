@@ -3,6 +3,7 @@ import { User, Settings, Check, Users, Plus, CheckCircle, Wrench, Mail, XCircle,
 import { useAuth } from '../contexts/AuthContext';
 import { useApp } from '../contexts/AppContext';
 import axios from 'axios';
+import { messageErreur } from '../services/messageErreur';
 
 const UserManagement = () => {
  const { user, accessToken } = useAuth();
@@ -67,7 +68,7 @@ const UserManagement = () => {
  setAppUsers(response.data || []);
  } catch (error) {
  console.error('Erreur chargement utilisateurs:', error);
- showNotification('Erreur lors du chargement des utilisateurs', 'error');
+ showNotification(messageErreur(error, 'Erreur lors du chargement des utilisateurs'), 'error');
  } finally {
  setLoading(false);
  }

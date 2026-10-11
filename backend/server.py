@@ -3456,7 +3456,7 @@ async def marquer_payee(facture_id: str, paiement_id: Optional[str] = None, curr
 
 # Nouveaux endpoints pour annuler et supprimer des factures
 @app.post("/api/factures/{facture_id}/annuler")
-async def annuler_facture(facture_id: str, motif: str = Query(..., description="Motif de l'annulation"), current_user: dict = Depends(comptable_manager_admin())):
+async def annuler_facture(facture_id: str, motif: str = Query("Non précisé", description="Motif de l'annulation"), current_user: dict = Depends(comptable_manager_admin())):
     """Annuler une facture - Comptable, Manager et Admin"""
     print(f"🚫 ANNULATION FACTURE - Tentative d'annulation pour ID: {facture_id}, Motif: {motif}")
     
@@ -3531,7 +3531,7 @@ async def annuler_facture(facture_id: str, motif: str = Query(..., description="
     return {"message": "Facture annulée avec succès"}
 
 @app.delete("/api/factures/{facture_id}")
-async def supprimer_facture(facture_id: str, motif: str = Query(..., description="Motif de la suppression"), current_user: dict = Depends(comptable_manager_admin())):
+async def supprimer_facture(facture_id: str, motif: str = Query("Non précisé", description="Motif de la suppression"), current_user: dict = Depends(comptable_manager_admin())):
     """Supprimer une facture - Comptable, Manager et Admin"""
     print(f"🗑️ SUPPRESSION FACTURE - Tentative de suppression pour ID: {facture_id}, Motif: {motif}")
     
@@ -3725,7 +3725,7 @@ async def convertir_devis_facture(devis_id: str, current_user: dict = Depends(ma
     return {"message": "Devis converti en facture", "facture_id": facture.id, "facture_numero": facture.numero}
 
 @app.delete("/api/devis/{devis_id}")
-async def supprimer_devis(devis_id: str, motif: str = Query(..., description="Motif de la suppression"), current_user: dict = Depends(manager_and_admin())):
+async def supprimer_devis(devis_id: str, motif: str = Query("Non précisé", description="Motif de la suppression"), current_user: dict = Depends(manager_and_admin())):
     """Supprimer un devis - Manager et Admin"""
     print(f"🗑️ SUPPRESSION DEVIS - Tentative de suppression pour ID: {devis_id}, Motif: {motif}")
     
@@ -3840,7 +3840,7 @@ async def update_proforma_status(proforma_id: str, statut: str, current_user: di
     return {"message": f"Proforma mis à jour avec le statut: {statut}"}
 
 @app.delete("/api/proformas/{proforma_id}")
-async def supprimer_proforma(proforma_id: str, motif: str = Query(..., description="Motif de la suppression"), current_user: dict = Depends(manager_and_admin())):
+async def supprimer_proforma(proforma_id: str, motif: str = Query("Non précisé", description="Motif de la suppression"), current_user: dict = Depends(manager_and_admin())):
     """Supprimer un proforma - Manager et Admin"""
     print(f"🗑️ SUPPRESSION PROFORMA - Tentative de suppression pour ID: {proforma_id}, Motif: {motif}")
     
@@ -4094,6 +4094,17 @@ async def update_opportunite(opportunite_id: str, opportunite_update: dict, curr
         except:
             pass
     
+@app.delete("/api/opportunites/{opportunite_id}")
+async def supprimer_opportunite(opportunite_id: str, current_user: dict = Depends(manager_and_admin())):
+    """Supprimer une opportunité - Manager et Admin"""
+    filtre = {"id": opportunite_id}
+    if not await db.opportunites.find_one(filtre) and ObjectId.is_valid(opportunite_id):
+        filtre = {"_id": ObjectId(opportunite_id)}
+    result = await db.opportunites.delete_one(filtre)
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Opportunité non trouvée")
+    return {"message": "Opportunité supprimée"}
+
 @app.post("/api/opportunites/{opportunite_id}/lier-client")
 async def lier_opportunite_client(opportunite_id: str, request: dict, current_user: dict = Depends(manager_and_admin())):
     """Lier une opportunité à un client supplémentaire - Manager et Admin"""
@@ -4339,7 +4350,7 @@ async def get_paiements(page: int = Query(1, ge=1), limit: int = Query(10, ge=1,
     }
 
 @app.delete("/api/paiements/{paiement_id}")
-async def supprimer_paiement(paiement_id: str, motif: str = Query(..., description="Motif de la suppression"), current_user: dict = Depends(comptable_manager_admin())):
+async def supprimer_paiement(paiement_id: str, motif: str = Query("Non précisé", description="Motif de la suppression"), current_user: dict = Depends(comptable_manager_admin())):
     """Supprimer un paiement - Comptable, Manager et Admin"""
     print(f"🗑️ SUPPRESSION PAIEMENT - Tentative de suppression pour ID: {paiement_id}, Motif: {motif}")
     
@@ -4622,79 +4633,54 @@ async def get_app_config(current_user: dict = Depends(admin_support())):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération de la configuration: {str(e)}")
 
+async def _categories_initialisees():
+    """Catégories enregistrées en base ; la liste par défaut sert de point de départ"""
+    if await db.categories.count_documents({}) == 0:
+        await db.categories.insert_many([dict(c) for c in CATEGORIES_SERVICE])
+
+async def _trouver_categorie(category_id: str):
+    return await db.categories.find_one({"$or": [{"id": category_id}, {"nom": category_id}]}, {"_id": 0})
+
 @app.get("/api/categories")
 async def get_categories(current_user: dict = Depends(get_current_user)):
     """Récupérer toutes les catégories de services disponibles"""
-    return CATEGORIES_SERVICE
+    await _categories_initialisees()
+    return [c async for c in db.categories.find({}, {"_id": 0})]
 
 @app.post("/api/categories")
 async def create_category(category_data: dict, current_user: dict = Depends(manager_and_admin())):
     """Créer une nouvelle catégorie de service"""
-    try:
-        # Générer un nouvel ID unique en trouvant le plus grand ID existant + 1
-        existing_ids = [int(cat["id"]) for cat in CATEGORIES_SERVICE if cat["id"].isdigit()]
-        new_id = str(max(existing_ids) + 1 if existing_ids else 1)
-        
-        # Créer la nouvelle catégorie
-        new_category = {
-            "id": new_id,
-            "nom": category_data.get("nom", ""),
-            "description": category_data.get("description", "")
-        }
-        
-        # Ajouter à la liste
-        CATEGORIES_SERVICE.append(new_category)
-        
-        return new_category
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erreur lors de la création de la catégorie: {str(e)}")
+    await _categories_initialisees()
+    nom = (category_data.get("nom") or "").strip()
+    if not nom:
+        raise HTTPException(status_code=400, detail="Le nom de la catégorie est obligatoire")
+    if await db.categories.find_one({"nom": nom}):
+        raise HTTPException(status_code=400, detail="Cette catégorie existe déjà")
+    ids = [int(c["id"]) async for c in db.categories.find({}, {"id": 1}) if str(c.get("id", "")).isdigit()]
+    new_category = {"id": str(max(ids) + 1 if ids else 1), "nom": nom, "description": category_data.get("description", "")}
+    await db.categories.insert_one(dict(new_category))
+    return new_category
 
 @app.put("/api/categories/{category_id}")
 async def update_category(category_id: str, category_data: dict, current_user: dict = Depends(manager_and_admin())):
     """Modifier une catégorie existante"""
-    try:
-        # Trouver la catégorie à modifier
-        category_index = None
-        for i, category in enumerate(CATEGORIES_SERVICE):
-            if category["id"] == category_id:
-                category_index = i
-                break
-        
-        if category_index is None:
-            raise HTTPException(status_code=404, detail="Catégorie non trouvée")
-        
-        # Mettre à jour la catégorie
-        CATEGORIES_SERVICE[category_index]["nom"] = category_data.get("nom", CATEGORIES_SERVICE[category_index]["nom"])
-        CATEGORIES_SERVICE[category_index]["description"] = category_data.get("description", CATEGORIES_SERVICE[category_index]["description"])
-        
-        return CATEGORIES_SERVICE[category_index]
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erreur lors de la modification de la catégorie: {str(e)}")
+    await _categories_initialisees()
+    category = await _trouver_categorie(category_id)
+    if not category:
+        raise HTTPException(status_code=404, detail="Catégorie non trouvée")
+    changements = {k: category_data[k] for k in ("nom", "description") if category_data.get(k) is not None}
+    await db.categories.update_one({"id": category["id"]}, {"$set": changements})
+    return {**category, **changements}
 
 @app.delete("/api/categories/{category_id}")
 async def delete_category(category_id: str, current_user: dict = Depends(manager_and_admin())):
     """Supprimer une catégorie"""
-    try:
-        # Trouver et supprimer la catégorie
-        category_index = None
-        for i, category in enumerate(CATEGORIES_SERVICE):
-            if category["id"] == category_id:
-                category_index = i
-                break
-        
-        if category_index is None:
-            raise HTTPException(status_code=404, detail="Catégorie non trouvée")
-        
-        # Supprimer la catégorie
-        deleted_category = CATEGORIES_SERVICE.pop(category_index)
-        
-        return {"message": "Catégorie supprimée avec succès", "category": deleted_category}
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erreur lors de la suppression de la catégorie: {str(e)}")
+    await _categories_initialisees()
+    category = await _trouver_categorie(category_id)
+    if not category:
+        raise HTTPException(status_code=404, detail="Catégorie non trouvée")
+    await db.categories.delete_one({"id": category["id"]})
+    return {"message": "Catégorie supprimée avec succès", "category": category}
 
 @app.put("/api/users/{user_id}/status")
 async def toggle_user_status(user_id: str, status_data: dict, current_user: dict = Depends(admin_support())):
@@ -5632,7 +5618,7 @@ async def update_affectation(affectation_id: str, affectation_update: Affectatio
         raise HTTPException(status_code=500, detail=f"Erreur lors de la mise à jour: {str(e)}")
 
 @app.delete("/api/affectations/{affectation_id}")
-async def delete_affectation(affectation_id: str, motif: str = Query(..., description="Motif de suppression"), current_user: dict = Depends(manager_admin())):
+async def delete_affectation(affectation_id: str, motif: str = Query("Non précisé", description="Motif de suppression"), current_user: dict = Depends(manager_admin())):
     """Supprimer une affectation d'outil - Manager et Admin uniquement"""
     try:
         # Vérifier que l'affectation existe

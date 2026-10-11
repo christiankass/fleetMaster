@@ -1,6 +1,7 @@
 import React from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { Plus } from 'lucide-react';
+import { messageErreur } from '../../services/messageErreur';
 
 const ETAPES = {
  prospect: 'Prospect',
@@ -33,7 +34,7 @@ const SalesSection = () => {
  showNotification('Opportunité supprimée avec succès', 'success');
  } catch (error) {
  console.error('Erreur lors de la suppression:', error);
- showNotification('Erreur lors de la suppression', 'error');
+ showNotification(messageErreur(error, 'Erreur lors de la suppression'), 'error');
  }
  }
  };
