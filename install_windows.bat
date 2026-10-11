@@ -143,10 +143,7 @@ echo   - Frontend: http://localhost:3000
 echo   - Backend API: http://localhost:8001
 echo   - Documentation: http://localhost:8001/docs
 echo.
-echo Comptes de test:
-echo   - Admin: admin@facturapp.rdc / admin123
-echo   - Manager: manager@demo.com / manager123
-echo   - Comptable: comptable@demo.com / comptable123
-echo   - Utilisateur: user@demo.com / user123
+echo Creer un administrateur:
+echo   python backend/create_admin.py ^<email^> ^<mot_de_passe^>
 echo.
 pause

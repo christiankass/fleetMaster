@@ -3,6 +3,14 @@ import { useApp } from '../../contexts/AppContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { Plus, ArrowUpRight, ArrowDownRight, Wallet, Filter, Search } from 'lucide-react';
 
+const MOYENS_PAIEMENT = {
+  especes: 'Espèces',
+  virement: 'Virement bancaire',
+  carte: 'Carte bancaire',
+  cheque: 'Chèque',
+  mobile_money: 'Mobile Money'
+};
+
 const CaisseSection = () => {
   const { 
     transactions, 
@@ -169,7 +177,7 @@ const CaisseSection = () => {
                       {t.description || '-'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500 capitalize">
-                      {t.moyen_paiement}
+                      {MOYENS_PAIEMENT[t.moyen_paiement] || t.moyen_paiement}
                     </td>
                     <td className={`px-6 py-4 whitespace-nowrap text-sm font-bold text-right ${t.type === 'entree' ? 'text-emerald-600' : 'text-red-600'}`}>
                       {t.type === 'entree' ? '+$' : '-$'}{t.montant.toLocaleString('fr-FR')}

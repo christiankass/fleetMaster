@@ -1,6 +1,7 @@
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
+const http = require('http');
 const { execSync } = require('child_process');
 const app = express();
 const port = process.env.PORT || 3000;
@@ -56,6 +57,27 @@ function ensureBuildExists() {
 
 // Vérifier le build au démarrage
 ensureBuildExists();
+
+// Relais des appels /api vers le backend (ex. Docker : BACKEND_INTERNAL_URL=http://backend:8001)
+if (process.env.BACKEND_INTERNAL_URL) {
+  const target = new URL(process.env.BACKEND_INTERNAL_URL);
+  app.use('/api', (req, res) => {
+    const proxyReq = http.request({
+      hostname: target.hostname,
+      port: target.port,
+      path: req.originalUrl,
+      method: req.method,
+      headers: { ...req.headers, host: target.host }
+    }, (proxyRes) => {
+      res.writeHead(proxyRes.statusCode, proxyRes.headers);
+      proxyRes.pipe(res);
+    });
+    proxyReq.on('error', () => {
+      if (!res.headersSent) res.status(502).json({ detail: 'Backend injoignable' });
+    });
+    req.pipe(proxyReq);
+  });
+}
 
 // Middleware pour servir les fichiers statiques
 app.use(express.static(path.join(__dirname, 'build')));

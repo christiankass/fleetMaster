@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { api } from '../services/api';
+import { getAccessToken } from '../services/authStorage';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
@@ -24,7 +25,7 @@ export const useClients = ({
  nom: '', postnom: '', prenom: '', email: '', telephone: '', adresse: '', ville: 'Kinshasa', 
  code_postal: '', pays: 'RDC', devise_preferee: 'USD', 
  vehicules: [
- { marque: '', modele: '', numero_chassis: '', plaque: '', formule: 'basic' }
+ { marque: '', modele: '', numero_chassis: '', plaque: '', formule: 'Basic' }
  ]
  });
  }, [setClientForm]);
@@ -46,7 +47,7 @@ export const useClients = ({
  method: 'POST',
  headers: {
  'Content-Type': 'application/json',
- 'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
+ 'Authorization': `Bearer ${getAccessToken()}`
  },
  body: JSON.stringify(clientForm)
  });

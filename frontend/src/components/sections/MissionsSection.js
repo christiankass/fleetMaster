@@ -1,5 +1,6 @@
 import React from 'react';
 import { useApp } from '../../contexts/AppContext';
+import { Printer, Trash2 } from 'lucide-react';
 
 const MissionsSection = () => {
  const {
@@ -79,7 +80,7 @@ const MissionsSection = () => {
  </td>
  <td className="px-6 py-4 whitespace-nowrap">
  <div className="text-sm text-gray-900 ">{mission.nombre_jours} jour(s)</div>
- <div className="text-xs text-gray-500 ">{mission.date_debut} - {mission.date_fin}</div>
+ <div className="text-xs text-gray-500 ">{mission.date_debut ? new Date(mission.date_debut).toLocaleDateString('fr-FR') : '?'} - {mission.date_fin ? new Date(mission.date_fin).toLocaleDateString('fr-FR') : '?'}</div>
  </td>
  <td className="px-6 py-4 whitespace-nowrap">
  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
@@ -98,18 +99,18 @@ const MissionsSection = () => {
  setShowMissionDetailsModal(true);
  }}
  className="text-slate-900 hover:text-blue-900 "
- >️ Voir</button>
- <button
+ >Voir</button>
+ <button title="Imprimer" aria-label="Imprimer"
  onClick={() => {
  setPrintMission(mission);
  setShowPrintMissionModal(true);
  }}
  className="text-slate-700 hover:text-green-900 "
- >️</button>
- <button
+ ><Printer size={16} aria-hidden="true" /></button>
+ <button title="Supprimer" aria-label="Supprimer"
  onClick={() => handleDeleteMission(mission)}
  className="text-red-600 hover:text-red-900 "
- >️</button>
+ ><Trash2 size={16} aria-hidden="true" /></button>
  </td>
  </tr>
  ))}

@@ -1,6 +1,7 @@
 import React from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { Printer, Trash2 } from 'lucide-react';
 
 const ClientsSection = () => {
  const { t } = useLanguage();
@@ -132,23 +133,19 @@ const ClientsSection = () => {
  }}
  className="flex-1 bg-slate-50 text-slate-900 px-4 py-2 rounded-lg font-medium flex items-center justify-center space-x-2 hover:bg-slate-100 transition-colors"
  >
- <span>️ Voir</span>
+ <span>Voir</span>
  </button>
- <button
+ <button title="Imprimer" aria-label="Imprimer"
  onClick={() => {
  setPrintClient(client);
  setShowPrintClientModal(true);
  }}
  className="bg-slate-50 text-slate-700 px-4 py-2 rounded-lg font-medium flex items-center justify-center hover:bg-slate-100 transition-colors"
- >
- ️
- </button>
- <button
+ ><Printer size={16} aria-hidden="true" /></button>
+ <button title="Supprimer" aria-label="Supprimer"
  onClick={() => handleDeleteClient(client)}
  className="bg-red-50 text-red-600 px-4 py-2 rounded-lg font-medium flex items-center justify-center hover:bg-red-100 transition-colors"
- >
- ️
- </button>
+ ><Trash2 size={16} aria-hidden="true" /></button>
  </div>
  </div>
  ))}
@@ -265,7 +262,7 @@ const ClientsSection = () => {
  className="text-slate-900 hover:text-blue-900 "
  title="Voir la fiche client"
  >
- ️ {t('btn.details')}
+ {t('btn.details')}
  </button>
  <button
  onClick={() => {
@@ -275,13 +272,13 @@ const ClientsSection = () => {
  className="text-slate-700 hover:text-green-900 "
  title="Imprimer la fiche client"
  >
- ️ Imprimer
+ Imprimer
  </button>
  <button
  onClick={() => handleDeleteClient(client)}
  className="text-red-600 hover:text-red-900 "
  >
- ️ {t('btn.delete')}
+ {t('btn.delete')}
  </button>
  </td>
  </tr>

@@ -45,7 +45,11 @@ docker compose up -d --build
 - Frontend : http://localhost:3005
 - API : http://localhost:8002 (documentation interactive sur `/docs`)
 
-Au premier démarrage, `init_database.js` crée des comptes de démonstration (dont `admin@facturapp.rdc` / `admin123`). **Changez ces mots de passe avant toute mise en production**, par exemple avec `create_admin.py`.
+Aucun compte n'est créé automatiquement. Créez le premier administrateur :
+
+```bash
+docker compose exec backend python create_admin.py <email> <mot_de_passe>
+```
 
 ## Variables d'environnement (backend)
 

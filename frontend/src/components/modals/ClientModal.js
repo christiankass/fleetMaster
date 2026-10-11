@@ -2,6 +2,7 @@ import React from 'react';
 import ModalWrapper from './ModalWrapper';
 import { useApp } from '../../contexts/AppContext';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { Trash2 } from 'lucide-react';
 
 const MARQUES_AUTOMOBILES = [
  "Acura", "Alfa Romeo", "Aston Martin", "Audi", "Bentley", "BMW", "Bugatti", "Buick",
@@ -31,7 +32,7 @@ const ClientModal = () => {
  const addVehicule = () => {
  setClientForm({
  ...clientForm,
- vehicules: [...clientForm.vehicules, { marque: '', modele: '', immatriculation: '', annee: '', formule: 'Basic' }]
+ vehicules: [...clientForm.vehicules, { marque: '', modele: '', numero_chassis: '', plaque: '', formule: 'Basic' }]
  });
  };
 
@@ -149,7 +150,7 @@ const ClientModal = () => {
  <div className="flex justify-between items-center">
  <span className="font-medium text-gray-900 ">Véhicule {index + 1}</span>
  {clientForm.vehicules.length > 1 && (
- <button type="button" onClick={() => removeVehicule(index)} className="text-red-500 hover:text-red-700">️</button>
+ <button title="Supprimer" aria-label="Supprimer" type="button" onClick={() => removeVehicule(index)} className="text-red-500 hover:text-red-700"><Trash2 size={16} aria-hidden="true" /></button>
  )}
  </div>
  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -171,8 +172,8 @@ const ClientModal = () => {
  <input
  type="text"
  placeholder="Immatriculation"
- value={vehicule.immatriculation}
- onChange={(e) => updateVehicule(index, 'immatriculation', e.target.value)}
+ value={vehicule.plaque || ''}
+ onChange={(e) => updateVehicule(index, 'plaque', e.target.value)}
  className="px-3 py-2 border border-gray-300 rounded-lg "
  />
  <select

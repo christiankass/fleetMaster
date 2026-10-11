@@ -183,31 +183,9 @@ print("Import terminé!")
 ```
 
 ### Méthode 2: Créer un utilisateur admin
-```python
-from pymongo import MongoClient
-import bcrypt
-from uuid import uuid4
-from datetime import datetime
-
-client = MongoClient('mongodb://localhost:27017')
-db = client['billing_app']
-
-hashed_password = bcrypt.hashpw('admin123'.encode(), bcrypt.gensalt()).decode()
-admin = {{
-    "id": str(uuid4()),
-    "email": "admin@facturapp.com",
-    "nom": "Admin",
-    "prenom": "Super",
-    "hashed_password": hashed_password,
-    "role": "admin",
-    "actif": True,
-    "date_creation": datetime.utcnow()
-}}
-
-db.users.insert_one(admin)
-print("Utilisateur admin créé!")
-print("Email: admin@facturapp.com")
-print("Mot de passe: admin123")
+```bash
+cd backend
+python create_admin.py <email> <mot_de_passe>
 ```
 
 ---

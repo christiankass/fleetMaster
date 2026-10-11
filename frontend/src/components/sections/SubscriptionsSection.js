@@ -29,7 +29,7 @@ const SubscriptionsSection = () => {
  ];
 
  if (user?.role === 'admin') {
- tabs.push({ id: 'management', name: t('subscriptions.tabs.management') || 'Gestion', icon: '️' });
+ tabs.push({ id: 'management', name: t('subscriptions.tabs.management') || 'Gestion', icon: '' });
  }
 
  const getPlanColor = (color) => {

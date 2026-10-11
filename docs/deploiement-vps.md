@@ -121,10 +121,7 @@ yarn start
 ### 6. Accès à l'application locale
 - **Frontend** : http://localhost:3000
 - **Backend API** : http://localhost:8001
-- **Comptes de test** :
-  - Admin : admin@facturapp.rdc / admin123
-  - Manager : manager@demo.com / manager123
-  - Comptable : comptable@demo.com / comptable123
+- **Compte administrateur** : à créer avec `python backend/create_admin.py <email> <mot_de_passe>`
 
 ---
 
@@ -461,7 +458,4 @@ En cas de problème :
 Votre application FacturApp est maintenant déployée et prête à être utilisée !
 
 **Accès :** https://votre-domaine.com
-**Comptes de test :**
-- Admin : admin@facturapp.rdc / admin123
-- Manager : manager@demo.com / manager123
-- Comptable : comptable@demo.com / comptable123
+**Compte administrateur :** à créer avec `python backend/create_admin.py <email> <mot_de_passe>`

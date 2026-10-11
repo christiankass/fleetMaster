@@ -1,6 +1,15 @@
 import React from 'react';
 import { useApp } from '../../contexts/AppContext';
 
+const ETAPES = {
+ prospect: 'Prospect',
+ qualification: 'Qualification',
+ proposition: 'Proposition',
+ negociation: 'Négociation',
+ ferme_gagne: 'Gagnée',
+ ferme_perdu: 'Perdue'
+};
+
 const SalesSection = () => {
  const {
  opportunites,
@@ -65,24 +74,19 @@ const SalesSection = () => {
  <tr key={opp.id} className="hover:bg-gray-50 ">
  <td className="px-6 py-4 whitespace-nowrap">
  <div className="text-sm font-medium text-gray-900 ">{opp.titre}</div>
- <div className="text-xs text-gray-500 ">{opp.description?.substring(0, 50)}...</div>
+ <div className="text-xs text-gray-500 ">{opp.description?.length > 50 ? `${opp.description.substring(0, 50)}...` : opp.description}</div>
  </td>
  <td className="px-6 py-4 whitespace-nowrap">
  <div className="text-sm text-gray-900 ">{getClientName(opp.client_id)}</div>
  </td>
  <td className="px-6 py-4 whitespace-nowrap">
- <div className="text-sm font-medium text-slate-700 ">${opp.valeur_estimee || 0}</div>
+ <div className="text-sm font-medium text-slate-700 ">${opp.valeur_estimee_usd ?? opp.valeur_estimee ?? 0}</div>
  </td>
  <td className="px-6 py-4 whitespace-nowrap">
  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
- opp.statut === 'gagnee' ? 'bg-slate-100 text-slate-900 ' :
- opp.statut === 'perdue' ? 'bg-red-100 text-red-800 ' :
- opp.statut === 'en_negociation' ? 'bg-slate-100 text-slate-900 ' :
- 'bg-slate-100 text-slate-900 '
+ opp.etape === 'ferme_perdu' ? 'bg-red-100 text-red-800 ' : 'bg-slate-100 text-slate-900 '
  }`}>
- {opp.statut === 'gagnee' ? ' Gagnée' :
- opp.statut === 'perdue' ? ' Perdue' :
- opp.statut === 'en_negociation' ? ' En négociation' : ' Nouveau'}
+ {ETAPES[opp.etape] || 'Prospect'}
  </span>
  </td>
  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
@@ -92,11 +96,11 @@ const SalesSection = () => {
  setShowOpportuniteDetailsModal(true);
  }}
  className="text-slate-900 hover:text-blue-900 "
- >️ Voir</button>
+ >Voir</button>
  <button
  onClick={() => handleDeleteOpportunite(opp)}
  className="text-red-600 hover:text-red-900 "
- >️ Supprimer</button>
+ >Supprimer</button>
  </td>
  </tr>
  ))}

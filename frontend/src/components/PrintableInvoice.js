@@ -29,7 +29,7 @@ const PrintableInvoice = ({ facture, client, services, entreprise, onClose }) =>
  onClick={handlePrint}
  className="bg-slate-900 hover:bg-slate-800 text-white px-6 py-2 rounded-lg flex items-center gap-2 transition"
  >
- <span>️</span>
+ <span></span>
  Imprimer
  </button>
  <button

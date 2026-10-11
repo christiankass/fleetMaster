@@ -228,7 +228,7 @@ const Dashboard = () => {
  <div>
  <h5 className="text-gray-800 font-semibold">{mission.titre}</h5>
  <p className="text-gray-700 text-sm mt-1"> {mission.pays}, {mission.province}</p>
- <p className="text-gray-600 text-xs mt-1">️ {mission.nombre_jours} jour(s)</p>
+ <p className="text-gray-600 text-xs mt-1">{mission.nombre_jours} jour(s)</p>
  </div>
  <span className={`px-3 py-1 rounded-full text-xs font-medium `}>
  {mission.statut === 'terminee' ? '' : mission.statut === 'en_cours' ? '' : ''}

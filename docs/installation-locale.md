@@ -165,16 +165,13 @@ npm start
 yarn start
 ```
 
-## 🔐 Comptes de Test
+## 🔐 Premier compte administrateur
 
-Une fois l'application démarrée, vous pouvez vous connecter avec :
+Aucun compte n'est créé automatiquement. Créez un administrateur avec :
 
-| Rôle | Email | Mot de passe |
-|------|-------|--------------|
-| **Admin** | admin@facturapp.rdc | admin123 |
-| **Manager** | manager@demo.com | manager123 |
-| **Comptable** | comptable@demo.com | comptable123 |
-| **Utilisateur** | user@demo.com | user123 |
+```bash
+python backend/create_admin.py <email> <mot_de_passe>
+```
 
 ## 📊 Données Importées
 

@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { getAccessToken } from '../services/authStorage';
 
 const BASE_URL = process.env.REACT_APP_BACKEND_URL;
 
@@ -25,7 +26,7 @@ export const useSubscriptions = ({
  setSubscriptionLoading(true);
  setSubscriptionError(null);
  
- const token = localStorage.getItem('accessToken');
+ const token = getAccessToken();
  
  if (!token || !user) {
  setSubscriptionLoading(false);
@@ -70,7 +71,7 @@ export const useSubscriptions = ({
  const fetchClientSubscriptions = useCallback(async (clientId) => {
  try {
  const response = await fetch(`${BASE_URL}/api/clients/${clientId}/subscriptions`, {
- headers: { 'Authorization': `Bearer ${localStorage.getItem('accessToken')}` }
+ headers: { 'Authorization': `Bearer ${getAccessToken()}` }
  });
 
  if (response.ok) {
@@ -123,7 +124,7 @@ export const useSubscriptions = ({
  method: 'POST',
  headers: {
  'Content-Type': 'application/json',
- 'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
+ 'Authorization': `Bearer ${getAccessToken()}`
  },
  body: JSON.stringify({
  client_id: clientId,
@@ -154,7 +155,7 @@ export const useSubscriptions = ({
  method: 'PUT',
  headers: {
  'Content-Type': 'application/json',
- 'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
+ 'Authorization': `Bearer ${getAccessToken()}`
  },
  body: JSON.stringify({
  plan_id: newPlanId,
@@ -184,7 +185,7 @@ export const useSubscriptions = ({
  method: 'PUT',
  headers: {
  'Content-Type': 'application/json',
- 'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
+ 'Authorization': `Bearer ${getAccessToken()}`
  }
  });
 
@@ -264,7 +265,7 @@ export const useSubscriptions = ({
  method: 'POST',
  headers: {
  'Content-Type': 'application/json',
- 'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
+ 'Authorization': `Bearer ${getAccessToken()}`
  }
  });
 
