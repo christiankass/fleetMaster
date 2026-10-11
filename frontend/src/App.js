@@ -49,11 +49,13 @@ import {
  DevisDetailsModal,
  OpportuniteDetailsModal,
  OpportuniteModal,
+ PaiementModal,
  ParametresModal,
  RappelModal,
  TransactionModal
 } from './components/modals';
 import { X, Bell, BellOff } from 'lucide-react';
+import { messageErreur } from './services/messageErreur';
 
 const AppContent = () => {
  const { user } = useAuth();
@@ -96,8 +98,21 @@ const AppContent = () => {
  showOpportuniteDetailsModal, setShowOpportuniteDetailsModal, selectedOpportuniteDetails,
  setPrintFacture, setShowPrintModal, setPrintClient, setShowPrintClientModal,
  setEditingOpportunite, setOpportuniteForm, setShowOpportuniteModal,
- apiCall, loadData, showNotification
+ apiCall, loadData, showNotification, paiements
  } = useApp();
+
+ const supprimerPaiement = async (paiement) => {
+ const motif = window.prompt('Supprimer ce paiement ?\nMotif de la suppression :', '');
+ if (motif === null) return;
+ try {
+ await apiCall('DELETE', `/api/paiements/${paiement.id}?motif=${encodeURIComponent(motif.trim() || 'Non précisé')}`);
+ setShowFactureDetailsModal(false);
+ await loadData();
+ showNotification('Paiement supprimé');
+ } catch (error) {
+ showNotification(messageErreur(error, 'Erreur lors de la suppression du paiement'), 'error');
+ }
+ };
 
  const imprimerDocument = (doc) => {
  setShowFactureDetailsModal(false);
@@ -217,6 +232,8 @@ const AppContent = () => {
  facture={selectedFactureDetails}
  onClose={() => setShowFactureDetailsModal(false)}
  onPrint={imprimerDocument}
+ paiements={(paiements || []).filter(p => selectedFactureDetails && (p.facture_numero === selectedFactureDetails.numero || p.facture_id === selectedFactureDetails.id))}
+ onSupprimerPaiement={supprimerPaiement}
  />
  <DevisDetailsModal
  isOpen={showDevisDetailsModal}
@@ -232,6 +249,7 @@ const AppContent = () => {
  onEdit={modifierOpportunite}
  />
  <OpportuniteModal />
+ <PaiementModal />
  <ParametresModal />
  <CategoriesListModal />
  <RappelModal isOpen={showRappelModal} onClose={() => setShowRappelModal(false)} />

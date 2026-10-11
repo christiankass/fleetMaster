@@ -30,6 +30,7 @@ export const AppProvider = ({ children }) => {
  const [clients, setClients] = useState([]);
  const [services, setServices] = useState([]);
  const [factures, setFactures] = useState([]);
+ const [paiements, setPaiements] = useState([]);
  const [devis, setDevis] = useState([]);
  const [proformas, setProformas] = useState([]);
  const [missions, setMissions] = useState([]);
@@ -153,7 +154,7 @@ export const AppProvider = ({ children }) => {
  date_debut: '', date_fin: '', description: ''
  });
  const [paiementForm, setPaiementForm] = useState({
- facture_id: '', montant: '', devise: 'USD', methode_paiement: 'especes', reference_transaction: '', notes: ''
+ facture_id: '', montant: '', devise: 'USD', methode_paiement: 'especes', reference_transaction: '', notes: '', date_paiement: ''
  });
  const [opportuniteForm, setOpportuniteForm] = useState({
  titre: '', description: '', client_id: '', valeur_estimee_usd: '', devise: 'USD',
@@ -298,7 +299,7 @@ export const AppProvider = ({ children }) => {
  apiCall('GET', '/api/categories'),
  // Admin/support voient tous les utilisateurs ; le manager a seulement besoin des techniciens
  ['admin', 'support'].includes(user?.role) ? apiCall('GET', '/api/users') : siRole(GESTION, '/api/techniciens'),
- siRole(FINANCE, '/api/paiements'),
+ siRole(FINANCE, '/api/paiements?limit=1000'),
  siRole(GESTION, '/api/devis'),
  siRole(GESTION, '/api/proformas'),
  apiCall('GET', '/api/missions'),
@@ -322,6 +323,7 @@ export const AppProvider = ({ children }) => {
  if (usersRes.status === 'fulfilled') setUsers(usersRes.value.data || []);
  if (paiementsRes.status === 'fulfilled') {
  const paiementsData = paiementsRes.value.data;
+ setPaiements(paiementsData?.paiements || (Array.isArray(paiementsData) ? paiementsData : []));
  }
  if (devisRes.status === 'fulfilled') setDevis(devisRes.value.data || []);
  if (proformasRes.status === 'fulfilled') setProformas(proformasRes.value.data || []);
@@ -710,7 +712,7 @@ export const AppProvider = ({ children }) => {
  setShowPaiementModal(false);
  setPaiementForm({
  facture_id: '', montant: '', devise: 'USD',
- methode_paiement: 'especes', reference_transaction: '', notes: ''
+ methode_paiement: 'especes', reference_transaction: '', notes: '', date_paiement: ''
  });
  showNotification('Paiement enregistré avec succès');
  return true;
@@ -1184,7 +1186,7 @@ export const AppProvider = ({ children }) => {
  lire(null, '/api/services'),
  lire(FINANCE, '/api/factures'),
  lire(null, '/api/stats'),
- lire(FINANCE, '/api/paiements'),
+ lire(FINANCE, '/api/paiements?limit=1000'),
  lire(GESTION, '/api/devis'),
  lire(GESTION, '/api/proformas'),
  lire(null, '/api/missions'),
@@ -1198,6 +1200,7 @@ export const AppProvider = ({ children }) => {
  if (statsRes.status === 'fulfilled') setStats(statsRes.value.data || {});
  if (paiementsRes.status === 'fulfilled') {
  const paiementsData = paiementsRes.value.data;
+ setPaiements(paiementsData?.paiements || (Array.isArray(paiementsData) ? paiementsData : []));
  }
  if (devisRes.status === 'fulfilled') setDevis(devisRes.value.data || []);
  if (proformasRes.status === 'fulfilled') setProformas(proformasRes.value.data || []);
@@ -1278,7 +1281,7 @@ export const AppProvider = ({ children }) => {
  // Valeur du context
  const value = {
  // Données
- clients, setClients, services, setServices, factures, setFactures,
+ clients, setClients, services, setServices, factures, setFactures, paiements, setPaiements,
  devis, setDevis, proformas, setProformas, missions, setMissions, opportunites, setOpportunites,
  mesOutils, setMesOutils, outils, setOutils, equipements, setEquipements,
  categories, setCategories, users, setUsers, simcards, setSimcards, chauffeurs, setChauffeurs, stats, setStats,

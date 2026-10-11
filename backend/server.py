@@ -869,11 +869,12 @@ class Facture(BaseModel):
     total_tva_fc: float
     total_ttc_usd: float
     total_ttc_fc: float
-    statut: str = "brouillon"  # brouillon, envoyee, payee, annulee
+    statut: str = "brouillon"  # brouillon, envoyee, partiellement_payee, payee, annulee
     date_creation: Optional[datetime] = None
     date_echeance: Optional[datetime] = None
     date_paiement: Optional[datetime] = None
     notes: Optional[str] = None
+    montant_paye_usd: float = 0.0
 
 class Paiement(BaseModel):
     id: Optional[str] = None
@@ -3310,6 +3311,88 @@ async def envoyer_facture(facture_id: str, background_tasks: BackgroundTasks, cu
     
     return {"message": "Facture envoyée par email"}
 
+async def trouver_facture(facture_id: str):
+    """Retrouve une facture par son champ id ou par son _id (l'API expose l'_id)"""
+    facture = await db.factures.find_one({"id": facture_id})
+    if not facture and ObjectId.is_valid(facture_id):
+        facture = await db.factures.find_one({"_id": ObjectId(facture_id)})
+    return facture
+
+async def recalculer_statut_facture(facture: dict):
+    """Somme les paiements encaissés et met à jour le statut de la facture"""
+    ids = list({str(facture["_id"]), facture.get("id") or str(facture["_id"])})
+    total_paye = 0.0
+    async for p in db.paiements.find({"facture_id": {"$in": ids}, "statut": {"$in": ["completed", "valide"]}}):
+        total_paye += float(p.get("montant_usd") or 0)
+    total_paye = round(total_paye, 2)
+    total_du = round(float(facture.get("total_ttc_usd") or 0), 2)
+    if total_paye >= total_du - 0.01 and total_du > 0:
+        statut = "payee"
+    elif total_paye > 0:
+        statut = "partiellement_payee"
+    elif facture.get("statut") in ("payee", "partiellement_payee"):
+        statut = "envoyee"
+    else:
+        statut = facture.get("statut", "brouillon")
+    changements = {"montant_paye_usd": total_paye, "statut": statut,
+                   "date_paiement": datetime.now() if statut == "payee" else None}
+    await db.factures.update_one({"_id": facture["_id"]}, {"$set": changements})
+    return changements
+
+class PaiementCreate(BaseModel):
+    facture_id: str
+    montant: float
+    devise: str = "USD"  # USD ou FC
+    methode_paiement: str = "especes"  # especes, virement, mobile_money, carte, cheque
+    date_paiement: Optional[datetime] = None
+    reference_transaction: Optional[str] = None
+    notes: Optional[str] = None
+
+@app.post("/api/paiements")
+async def enregistrer_paiement(donnees: PaiementCreate, current_user: dict = Depends(comptable_manager_admin())):
+    """Enregistre un paiement (total ou partiel) sur une facture - Comptable, Manager et Admin"""
+    facture = await trouver_facture(donnees.facture_id)
+    if not facture:
+        raise HTTPException(status_code=404, detail="Facture non trouvée")
+    if facture.get("statut") == "annulee":
+        raise HTTPException(status_code=400, detail="Impossible d'encaisser une facture annulée")
+    if donnees.montant <= 0:
+        raise HTTPException(status_code=400, detail="Le montant doit être supérieur à zéro")
+
+    devise = (donnees.devise or "USD").upper()
+    if devise == "FC":
+        montant_fc = round(donnees.montant, 2)
+        montant_usd = round(donnees.montant * TAUX_CHANGE["FC_TO_USD"], 2)
+    else:
+        devise = "USD"
+        montant_usd = round(donnees.montant, 2)
+        montant_fc = round(donnees.montant * TAUX_CHANGE["USD_TO_FC"], 2)
+
+    deja_paye = float(facture.get("montant_paye_usd") or 0)
+    reste = round(float(facture.get("total_ttc_usd") or 0) - deja_paye, 2)
+    if montant_usd > reste + 0.01:
+        raise HTTPException(status_code=400, detail=f"Le montant dépasse le reste à payer ({reste:.2f} USD)")
+
+    paiement = {
+        "id": str(uuid.uuid4()),
+        "facture_id": facture.get("id") or str(facture["_id"]),
+        "facture_numero": facture.get("numero", ""),
+        "client_nom": facture.get("client_nom", ""),
+        "montant_usd": montant_usd,
+        "montant_fc": montant_fc,
+        "devise_paiement": devise,
+        "methode_paiement": donnees.methode_paiement,
+        "statut": "completed",
+        "transaction_id": donnees.reference_transaction,
+        "date_paiement": donnees.date_paiement or datetime.now(),
+        "notes": donnees.notes,
+        "createur_id": current_user.get("id"),
+        "date_creation": datetime.now(),
+    }
+    await db.paiements.insert_one(dict(paiement))
+    facture_maj = await recalculer_statut_facture(facture)
+    return {"paiement": paiement, "facture": facture_maj}
+
 @app.post("/api/paiements/simulate")
 async def simulate_payment(request: dict, current_user: dict = Depends(comptable_manager_admin())):
     """Simuler un paiement - Comptable, Manager et Admin"""
@@ -4318,16 +4401,23 @@ async def get_vente_stats(current_user: dict = Depends(manager_and_admin())):
     )
 
 @app.get("/api/paiements")
-async def get_paiements(page: int = Query(1, ge=1), limit: int = Query(10, ge=1, le=100), current_user: dict = Depends(comptable_manager_admin())):
+async def get_paiements(page: int = Query(1, ge=1), limit: int = Query(10, ge=1, le=1000),
+                        facture_id: Optional[str] = Query(None, description="Filtrer par facture"),
+                        current_user: dict = Depends(comptable_manager_admin())):
     """Récupérer tous les paiements avec pagination - Comptable, Manager et Admin"""
     skip = (page - 1) * limit
     
     # Compter le total des paiements
-    total_paiements = await db.paiements.count_documents({})
+    query = {}
+    if facture_id:
+        facture = await trouver_facture(facture_id)
+        ids = [facture_id] + ([facture.get("id"), str(facture["_id"])] if facture else [])
+        query = {"facture_id": {"$in": [i for i in ids if i]}}
+    total_paiements = await db.paiements.count_documents(query)
     
     # Récupérer les paiements avec pagination
     paiements = []
-    async for paiement in db.paiements.find().sort("date_paiement", -1).skip(skip).limit(limit):
+    async for paiement in db.paiements.find(query).sort("date_paiement", -1).skip(skip).limit(limit):
         # Normaliser les données pour compatibilité ancien/nouveau schéma
         paiement = normalize_paiement(dict(paiement))
         paiements.append(paiement)
@@ -4381,24 +4471,6 @@ async def supprimer_paiement(paiement_id: str, motif: str = Query("Non précisé
     }
     await db.paiements_supprimes.insert_one(paiement_archive)
     
-    # Remettre la facture associée en état "envoyee" si elle était marquée comme payée
-    if paiement.get("facture_id"):
-        facture = await db.factures.find_one({"$or": [{"id": paiement["facture_id"]}, {"_id": paiement["facture_id"]}]})
-        if facture and facture.get("statut") == "payee":
-            await db.factures.update_one(
-                {"$or": [{"id": paiement["facture_id"]}, {"_id": paiement["facture_id"]}]},
-                {
-                    "$set": {
-                        "statut": "envoyee",
-                        "date_paiement": None
-                    },
-                    "$unset": {
-                        "methode_paiement": "",
-                        "reference_paiement": ""
-                    }
-                }
-            )
-    
     # Supprimer le paiement
     if "_id" in paiement and not paiement.get("id"):
         result = await db.paiements.delete_one({"_id": paiement["_id"]})
@@ -4407,6 +4479,12 @@ async def supprimer_paiement(paiement_id: str, motif: str = Query("Non précisé
     
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Erreur lors de la suppression du paiement")
+
+    # Recalculer le statut de la facture associée
+    if paiement.get("facture_id"):
+        facture = await trouver_facture(paiement["facture_id"])
+        if facture:
+            await recalculer_statut_facture(facture)
     
     print(f"✅ SUPPRESSION PAIEMENT - Paiement {paiement.get('reference_paiement', 'N/A')} supprimé avec succès")
     
