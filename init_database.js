@@ -118,7 +118,7 @@ db.app_config.insertMany([
   {
     "id": "logo-config",
     "key": "logo_url",
-    "value": "/logo.png",
+    "value": "/logo_exd.png",
     "description": "URL du logo de l'application",
     "date_creation": new Date()
   }

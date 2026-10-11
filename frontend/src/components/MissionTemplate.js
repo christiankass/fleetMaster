@@ -1,26 +1,5 @@
 import React from 'react';
-
-const API_URL = process.env.REACT_APP_BACKEND_URL || '';
-
-// Logo dynamique
-const DynamicLogo = ({ logoUrl, companyName }) => {
- if (logoUrl) {
- return (
- <img 
- src={`${API_URL}${logoUrl}`} 
- alt={companyName || 'Logo'} 
- style={{ maxWidth: '180px', maxHeight: '80px', objectFit: 'contain' }}
- />
- );
- }
- 
- return (
- <svg width="180" height="80" viewBox="0 0 180 80" xmlns="http://www.w3.org/2000/svg">
- <text x="0" y="50" style={{ fontFamily: 'Arial Black, Arial, sans-serif', fontSize: '48px', fontWeight: 'bold', fill: '#002654' }}>{companyName?.substring(0, 3) || 'EXD'}</text>
- <text x="0" y="70" style={{ fontFamily: 'Arial, sans-serif', fontSize: '12px', fill: '#888888' }}>Solution & Services</text>
- </svg>
- );
-};
+import LogoEntreprise from './LogoEntreprise';
 
 const MissionTemplate = ({ mission, client, entreprise }) => {
  const formatDate = (dateString) => {
@@ -53,7 +32,7 @@ const MissionTemplate = ({ mission, client, entreprise }) => {
  }}>
  {/* En-tête - EXACT comme facture */}
  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '30px' }}>
- <div><DynamicLogo logoUrl={entreprise?.logo_url} companyName={entreprise?.nom_entreprise} /></div>
+ <div><LogoEntreprise logoUrl={entreprise?.logo_url} companyName={entreprise?.nom_entreprise} /></div>
  <div style={{ textAlign: 'right', maxWidth: '400px' }}>
  <div style={{ fontWeight: 'bold', fontSize: '12pt', marginBottom: '5px', color: '#002654' }}>
  {client?.nom || ''} {client?.prenom || ''} {client?.postnom || ''}
