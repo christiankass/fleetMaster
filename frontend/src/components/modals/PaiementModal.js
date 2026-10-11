@@ -32,6 +32,12 @@ const PaiementModal = () => {
  const inputClass = "w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-green-500 focus:border-slate-900 ";
 
  const handleClose = () => setShowPaiementModal(false);
+ const facturesOuvertes = (factures || []).filter(f => !['payee', 'annulee'].includes(f.statut));
+ const choisirFacture = (id) => {
+ const f = facturesOuvertes.find(x => x.id === id);
+ const resteFacture = f ? Math.max(0, (f.total_ttc_usd || 0) - (f.montant_paye_usd || 0)) : '';
+ setPaiementForm({ ...paiementForm, facture_id: id, devise: 'USD', montant: f ? Math.round(resteFacture * 100) / 100 : '' });
+ };
  const changer = (champ, valeur) => setPaiementForm({ ...paiementForm, [champ]: valeur });
 
  return (
@@ -45,6 +51,24 @@ const PaiementModal = () => {
  maxWidth="max-w-lg"
  >
  <form onSubmit={savePaiement} className="space-y-4">
+ <div className="space-y-2">
+ <label className="block text-sm font-medium text-gray-700 ">Facture *</label>
+ <select
+ value={paiementForm.facture_id}
+ onChange={(e) => choisirFacture(e.target.value)}
+ className={inputClass}
+ required
+ >
+ <option value="">Choisir une facture à encaisser</option>
+ {facturesOuvertes.map(f => (
+ <option key={f.id} value={f.id}>
+ {f.numero} – {f.client_nom} – reste ${Math.max(0, (f.total_ttc_usd || 0) - (f.montant_paye_usd || 0)).toFixed(2)}
+ </option>
+ ))}
+ </select>
+ {facturesOuvertes.length === 0 && <p className="text-xs text-gray-500">Aucune facture à encaisser.</p>}
+ </div>
+
  <div className="grid grid-cols-3 gap-3 text-center">
  <div className="bg-slate-50 rounded-lg p-3">
  <p className="text-xs text-gray-500">Total</p>

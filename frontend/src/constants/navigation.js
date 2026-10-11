@@ -27,6 +27,7 @@ export const getNavigationItems = (t) => [
  { id: 'clients', label: t('nav.clients'), icon: <Users size={20} />, roles: [] },
  { id: 'services', label: t('nav.products'), icon: <Package size={20} />, roles: ['admin', 'manager', 'comptable'] },
  { id: 'factures', label: t('nav.invoices'), icon: <FileText size={20} />, roles: ['admin', 'manager', 'comptable'] },
+ { id: 'paiements', label: 'Paiements', icon: <CreditCard size={20} />, roles: ['admin', 'manager', 'comptable'] },
  { id: 'missions', label: 'Missions', icon: <Target size={20} />, roles: [] },
  { id: 'sales', label: t('nav.sales'), icon: <CircleDollarSign size={20} />, roles: ['admin', 'manager'] },
  { id: 'caisse', label: 'Caisse', icon: <Wallet size={20} />, roles: ['admin', 'manager', 'comptable'] },

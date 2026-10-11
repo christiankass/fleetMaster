@@ -8,6 +8,7 @@ export { default as ToolsSection } from './ToolsSection';
 export { default as ReportsSection } from './ReportsSection';
 export { default as SubscriptionsSection } from './SubscriptionsSection';
 export { default as CaisseSection } from './CaisseSection';
+export { default as PaiementsSection } from './PaiementsSection';
 
 export { default as SimCardsSection } from './SimCardsSection';
 export { default as ChauffeursSection } from './ChauffeursSection';
