@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
-import { Plus } from 'lucide-react';
+import { UserPlus } from 'lucide-react';
 
 const ChauffeursSection = () => {
  const confirmer = useConfirm();
@@ -34,7 +34,7 @@ const ChauffeursSection = () => {
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold text-gray-800">Gestion des Chauffeurs</h2>
-        {peutGerer && (<button onClick={handleAddNew} className="bg-slate-800 text-white px-4 py-2 rounded hover:bg-slate-700 inline-flex items-center gap-2"><Plus size={16} aria-hidden="true" /> Nouveau chauffeur</button>)}
+        {peutGerer && (<button onClick={handleAddNew} className="bg-slate-800 text-white px-4 py-2 rounded hover:bg-slate-700 inline-flex items-center gap-2"><UserPlus size={16} aria-hidden="true" /> Nouveau chauffeur</button>)}
       </div>
 
       {showForm && (

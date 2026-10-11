@@ -2,7 +2,7 @@ import React from 'react';
 import ModalWrapper from './ModalWrapper';
 import { useApp } from '../../contexts/AppContext';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { Trash2, ClipboardList, Plus } from 'lucide-react';
+import { Trash2, ClipboardList, ListPlus } from 'lucide-react';
 
 const DevisModal = () => {
  const { t } = useLanguage();
@@ -116,7 +116,7 @@ const DevisModal = () => {
  <div className="space-y-4">
  <div className="flex justify-between items-center">
  <h3 className="text-lg font-medium text-gray-900 ">Services</h3>
- <button type="button" onClick={addItem} className="px-3 py-1 bg-slate-500 text-white rounded-lg hover:bg-slate-900 text-sm inline-flex items-center gap-1"><Plus size={14} aria-hidden="true" /> Ajouter</button>
+ <button type="button" onClick={addItem} className="px-3 py-1 bg-slate-500 text-white rounded-lg hover:bg-slate-900 text-sm inline-flex items-center gap-1"><ListPlus size={14} aria-hidden="true" /> Ajouter</button>
  </div>
 
  {devisForm.items.map((item, index) => (

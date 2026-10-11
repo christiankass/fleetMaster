@@ -1,6 +1,6 @@
 import React from 'react';
 import { useApp } from '../../contexts/AppContext';
-import { Pencil, Printer, Trash2, Plus } from 'lucide-react';
+import { Pencil, Printer, Trash2, Target } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { messageErreur } from '../../services/messageErreur';
 import { useConfirm } from '../../contexts/ConfirmContext';
@@ -65,7 +65,7 @@ const MissionsSection = () => {
  }}
  className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
  >
- <Plus size={16} aria-hidden="true" /> Nouvelle mission
+ <Target size={16} aria-hidden="true" /> Nouvelle mission
  </button>)}
  </div>
 

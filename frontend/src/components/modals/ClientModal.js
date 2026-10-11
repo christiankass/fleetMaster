@@ -2,7 +2,7 @@ import React from 'react';
 import ModalWrapper from './ModalWrapper';
 import { useApp } from '../../contexts/AppContext';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { Trash2, Users, Car, Plus } from 'lucide-react';
+import { Trash2, Users, Car } from 'lucide-react';
 
 const MARQUES_AUTOMOBILES = [
  "Acura", "Alfa Romeo", "Aston Martin", "Audi", "Bentley", "BMW", "Bugatti", "Buick",
@@ -141,7 +141,7 @@ const ClientModal = () => {
  onClick={addVehicule}
  className="px-3 py-1 bg-slate-500 text-white rounded-lg hover:bg-slate-900 text-sm inline-flex items-center gap-1"
  >
- <Plus size={14} aria-hidden="true" /> Ajouter un véhicule
+ <Car size={14} aria-hidden="true" /> Ajouter un véhicule
  </button>
  </div>
 

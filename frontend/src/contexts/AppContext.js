@@ -289,7 +289,7 @@ export const AppProvider = ({ children }) => {
  const [
  clientsRes, servicesRes, facturesRes, statsRes, tauxRes, categoriesRes,
  usersRes, paiementsRes, devisRes, proformasRes, missionsRes,
- opportunitesRes, outilsRes, equipementsRes, settingsRes, rappelsRes, simcardsRes, chauffeursRes
+ opportunitesRes, outilsRes, equipementsRes, settingsRes, rappelsRes, simcardsRes, chauffeursRes, transactionsRes
  ] = await Promise.allSettled([
  apiCall('GET', '/api/clients'),
  apiCall('GET', '/api/services'),
@@ -309,8 +309,10 @@ export const AppProvider = ({ children }) => {
  apiCall('GET', '/api/settings'),
  apiCall('GET', '/api/rappels'),
  apiCall('GET', '/api/simcards'),
- apiCall('GET', '/api/chauffeurs')
+ apiCall('GET', '/api/chauffeurs'),
+ siRole(FINANCE, '/api/transactions')
  ]);
+ if (transactionsRes.status === 'fulfilled') setTransactions(transactionsRes.value.data || []);
 
  if (clientsRes.status === 'fulfilled') setClients(clientsRes.value.data || []);
  if (servicesRes.status === 'fulfilled') setServices(servicesRes.value.data || []);
@@ -1181,7 +1183,7 @@ export const AppProvider = ({ children }) => {
  const GESTION = ['admin', 'manager'];
  const FINANCE = ['admin', 'manager', 'comptable'];
 
- const [clientsRes, servicesRes, facturesRes, statsRes, paiementsRes, devisRes, proformasRes, missionsRes, outilsRes, equipementsRes] = await Promise.allSettled([
+ const [clientsRes, servicesRes, facturesRes, statsRes, paiementsRes, devisRes, proformasRes, missionsRes, outilsRes, equipementsRes, transactionsRes] = await Promise.allSettled([
  lire(null, '/api/clients'),
  lire(null, '/api/services'),
  lire(FINANCE, '/api/factures'),
@@ -1191,8 +1193,10 @@ export const AppProvider = ({ children }) => {
  lire(GESTION, '/api/proformas'),
  lire(null, '/api/missions'),
  lire(['admin', 'manager', 'technicien'], '/api/outils'),
- lire(null, '/api/equipements')
+ lire(null, '/api/equipements'),
+ lire(FINANCE, '/api/transactions')
  ]);
+ if (transactionsRes.status === 'fulfilled') setTransactions(transactionsRes.value.data || []);
 
  if (clientsRes.status === 'fulfilled') setClients(clientsRes.value.data || []);
  if (servicesRes.status === 'fulfilled') setServices(servicesRes.value.data || []);

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { User, Settings, Check, Users, Plus, CheckCircle, Wrench, Mail, XCircle, AlertTriangle, Tag, Zap, Trash2, ShieldAlert, Calendar, Edit, Briefcase, BadgeDollarSign, RefreshCw } from 'lucide-react';
+import { User, Settings, Check, Users, CheckCircle, Wrench, Mail, XCircle, AlertTriangle, Tag, Zap, Trash2, ShieldAlert, Calendar, Edit, Briefcase, BadgeDollarSign, RefreshCw, UserPlus } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useApp } from '../contexts/AppContext';
 import axios from 'axios';
@@ -238,7 +238,7 @@ const UserManagement = () => {
  onClick={() => setShowModal(true)}
  className="bg-white border-2 border-gray-300 text-gray-800 px-6 py-3 rounded-xl font-semibold hover:border-gray-400 hover:shadow-md transition-all duration-300 flex items-center space-x-2"
  >
- <span><Plus className="w-5 h-5" /></span>
+ <span><UserPlus className="w-5 h-5" aria-hidden="true" /></span>
  <span>Nouvel utilisateur</span>
  </button>
  </div>
