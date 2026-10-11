@@ -88,7 +88,18 @@ const FactureModal = () => {
  <label className="block text-sm font-medium text-gray-700 ">Devise</label>
  <select
  value={factureForm.devise}
- onChange={(e) => setFactureForm({...factureForm, devise: e.target.value})}
+ onChange={(e) => {
+ const devise = e.target.value;
+ // Reprendre le prix de chaque service dans la nouvelle devise
+ setFactureForm({
+ ...factureForm,
+ devise,
+ items: factureForm.items.map(item => {
+ const service = (services || []).find(s => s.id === item.service_id);
+ return service ? { ...item, prix_unitaire: devise === 'USD' ? service.prix_usd : service.prix_fc } : item;
+ })
+ });
+ }}
  className="w-full px-3 py-2 border border-gray-300 rounded-lg "
  >
  <option value="USD">USD</option>

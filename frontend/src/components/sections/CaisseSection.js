@@ -185,6 +185,11 @@ const CaisseSection = () => {
                       {t.type === 'entree' ? '+$' : '-$'}{t.montant.toLocaleString('fr-FR')}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-center">
+                      {t.paiement_id ? (
+                        <span className="text-xs text-slate-500" title="Entrée créée par un paiement de facture : gérez-la depuis la page Paiements">
+                          Via Paiements
+                        </span>
+                      ) : (
                       <button 
                         onClick={async () => {
                           if (await confirmer({ titre: 'Supprimer cette opération ?', message: 'Le solde de la caisse sera recalculé.' })) {
@@ -195,6 +200,7 @@ const CaisseSection = () => {
                       >
                         Supprimer
                       </button>
+                      )}
                     </td>
                   </tr>
                 ))
