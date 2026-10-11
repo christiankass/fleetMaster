@@ -77,23 +77,17 @@ agenthub/agents/youtube/db
 
 # Mobile development
 android-sdk/
--e 
+
 # Environment files
 *.env
 *.env.*
--e 
-# Environment files
-*.env
-*.env.*
--e 
-# Environment files
-*.env
-*.env.*
--e 
-# Environment files
-*.env
-*.env.*
--e 
-# Environment files
-*.env
-*.env.*
+!*.env.example
+.env
+
+# Frontend build output (rebuilt by frontend/server.js)
+frontend/build/
+
+# Runtime uploads (avatars, logos)
+backend/uploads/*
+!backend/uploads/.gitkeep
+.pytest_cache/

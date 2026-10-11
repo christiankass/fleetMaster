@@ -59,7 +59,11 @@ CATEGORIES_SERVICE = [
 
 # Environment variables
 MONGO_URL = os.environ.get('MONGO_URL', 'mongodb://localhost:27017')
-SECRET_KEY = os.environ.get('SECRET_KEY', secrets.token_urlsafe(32))
+SECRET_KEY = os.environ.get('SECRET_KEY')
+if not SECRET_KEY:
+    # Sans SECRET_KEY fixe, chaque redémarrage (et chaque worker) invalide les sessions
+    print("⚠️ SECRET_KEY non définie : clé aléatoire générée, les sessions ne survivront pas à un redémarrage")
+    SECRET_KEY = secrets.token_urlsafe(32)
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
@@ -69,7 +73,7 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 # Security
 security = HTTPBearer()
 
-app = FastAPI(title="FacturApp", description="Système de gestion de facturation professionnel avec authentification")
+app = FastAPI(title="FleetMaster", description="Gestion des outils, missions et abonnements des agents de tracking")
 
 # Validation globale des payloads JSON (middleware)
 @app.middleware("http")
@@ -131,15 +135,18 @@ app.add_middleware(
 )
 
 # Créer le dossier uploads s'il n'existe pas
-uploads_dir = "/app/uploads"
+uploads_dir = os.environ.get("UPLOADS_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads"))
 os.makedirs(uploads_dir, exist_ok=True)
 
 # Route pour servir les fichiers uploadés
 @app.get("/api/uploads/{filename}")
 async def get_uploaded_file(filename: str):
     """Servir les fichiers uploadés"""
+    # Refuser tout chemin qui sortirait du dossier uploads
+    if filename != os.path.basename(filename) or filename.startswith("."):
+        raise HTTPException(status_code=404, detail="Fichier non trouvé")
     file_path = os.path.join(uploads_dir, filename)
-    if os.path.exists(file_path):
+    if os.path.isfile(file_path):
         return FileResponse(file_path)
     raise HTTPException(status_code=404, detail="Fichier non trouvé")
 
@@ -162,78 +169,6 @@ async def health_check_root():
         "message": "Service is operational",
         "timestamp": datetime.now().isoformat()
     }
-
-@app.get("/api/debug/db-status")
-async def check_db_status():
-    """Vérifie l'état de la connexion MongoDB"""
-    try:
-        if db is None:
-            return {"status": "error", "message": "Database not initialized", "mongo_url": MONGO_URL[:30] + "..."}
-        
-        # Test connection
-        await db.command("ping")
-        user_count = await db.users.count_documents({})
-        
-        # Get user emails (not sensitive)
-        users = await db.users.find({}, {"email": 1, "role": 1, "_id": 0}).to_list(100)
-        
-        return {
-            "status": "connected",
-            "database": os.environ.get("DB_NAME", "billing_app"),
-            "users_count": user_count,
-            "users": users,
-            "mongo_url_prefix": MONGO_URL[:30] + "..."
-        }
-    except Exception as e:
-        return {
-            "status": "error",
-            "message": str(e),
-            "mongo_url_prefix": MONGO_URL[:30] + "..."
-        }
-
-@app.post("/api/debug/create-admin")
-async def create_admin_user():
-    """Crée un utilisateur admin par défaut si aucun admin n'existe"""
-    try:
-        if db is None:
-            return {"status": "error", "message": "Database not initialized"}
-        
-        # Check if admin already exists
-        existing_admin = await db.users.find_one({"email": "admin@facturapp.rdc"})
-        if existing_admin:
-            # Update password if admin exists
-            hashed_password = pwd_context.hash("admin123")
-            await db.users.update_one(
-                {"email": "admin@facturapp.rdc"},
-                {"$set": {"hashed_password": hashed_password, "is_active": True}}
-            )
-            return {"status": "updated", "message": "Mot de passe admin mis à jour", "email": "admin@facturapp.rdc"}
-        
-        # Create admin user
-        from uuid import uuid4
-        hashed_password = pwd_context.hash("admin123")
-        
-        admin_user = {
-            "id": str(uuid4()),
-            "email": "admin@facturapp.rdc",
-            "nom": "Admin",
-            "prenom": "System",
-            "hashed_password": hashed_password,
-            "role": "admin",
-            "is_active": True,
-            "date_creation": datetime.now()
-        }
-        
-        await db.users.insert_one(admin_user)
-        
-        return {
-            "status": "created",
-            "message": "Utilisateur admin créé avec succès",
-            "email": "admin@facturapp.rdc"
-        }
-    except Exception as e:
-        return {"status": "error", "message": str(e)}
-
 
 @app.get("/readiness")
 async def readiness_check():
@@ -1952,7 +1887,7 @@ def comptable_manager_admin():
 
 def all_authenticated():
     """Tous les utilisateurs authentifiés peuvent accéder"""
-    return check_permissions_with_admin_override(["admin", "manager", "comptable", "utilisateur", "support"])
+    return check_permissions_with_admin_override(["admin", "manager", "comptable", "utilisateur", "support", "technicien"])
 
 def support_only():
     """Seul le support peut accéder (sans override admin)"""
@@ -2398,10 +2333,9 @@ async def upload_own_avatar(file: UploadFile = File(...), current_user: dict = D
     from uuid import uuid4
     from datetime import timezone
     try:
-        uploads_dir = "/app/uploads"
         os.makedirs(uploads_dir, exist_ok=True)
         
-        print('UPLOAD AVATAR HIT!', file.filename, flush=True); allowed_extensions = ['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp']
+        allowed_extensions = ['jpg', 'jpeg', 'png', 'gif', 'webp']
         file_extension = file.filename.split('.')[-1].lower() if '.' in file.filename else 'png'
         if file_extension not in allowed_extensions:
             raise HTTPException(status_code=400, detail=f"Type de fichier non autorisé. Extensions autorisées: {', '.join(allowed_extensions)}")
@@ -2441,10 +2375,9 @@ async def upload_user_avatar(user_id: str, file: UploadFile = File(...), current
         if not user:
             raise HTTPException(status_code=404, detail="Utilisateur non trouvé")
             
-        uploads_dir = "/app/uploads"
         os.makedirs(uploads_dir, exist_ok=True)
         
-        print('UPLOAD AVATAR HIT!', file.filename, flush=True); allowed_extensions = ['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp']
+        allowed_extensions = ['jpg', 'jpeg', 'png', 'gif', 'webp']
         file_extension = file.filename.split('.')[-1].lower() if '.' in file.filename else 'png'
         if file_extension not in allowed_extensions:
             raise HTTPException(status_code=400, detail=f"Type de fichier non autorisé. Extensions autorisées: {', '.join(allowed_extensions)}")
@@ -3151,7 +3084,7 @@ async def update_stock(service_id: str, request: dict, current_user: dict = Depe
     return response
 
 @app.get("/api/services/{service_id}/mouvements")
-async def get_mouvements_services(service_id: str):
+async def get_mouvements_services(service_id: str, current_user: dict = Depends(get_current_user)):
     mouvements = []
     # Chercher par id ou _id
     async for mouvement in db.mouvements_services.find({
@@ -3291,7 +3224,7 @@ async def create_facture(facture_data: dict, current_user: dict = Depends(compta
         raise HTTPException(status_code=500, detail=f"Erreur lors de la création de la facture: {str(e)}")
 
 @app.put("/api/factures/{facture_id}", response_model=Facture)
-async def update_facture(facture_id: str, facture: Facture):
+async def update_facture(facture_id: str, facture: Facture, current_user: dict = Depends(comptable_manager_admin())):
     facture.id = facture_id
     facture_dict = facture.dict()
     if "_id" in facture_dict:
@@ -4521,23 +4454,6 @@ async def get_stats(current_user: dict = Depends(all_authenticated())):
         totalRevenue=total_revenue_usd
     )
 
-@app.post("/api/services/{service_id}/test-mouvement")
-async def create_test_movement(service_id: str):
-    """Crée un mouvement de stock de test pour vérifier l'historique"""
-    mouvement = {
-        "id": str(uuid.uuid4()),
-        "service_id": service_id,
-        "type_mouvement": "correction",
-        "quantite": 10,
-        "stock_avant": 40,
-        "stock_après": 50,
-        "motif": "Test de mouvement de stock",
-        "date_mouvement": datetime.now()
-    }
-    
-    await db.mouvements_services.insert_one(mouvement)
-    return {"message": "Mouvement de test créé", "mouvement": mouvement}
-
 @app.post("/api/paiements/{paiement_id}/valider")
 async def valider_paiement(paiement_id: str, current_user: dict = Depends(comptable_manager_admin())):
     """Valider un paiement - Comptable, Manager et Admin"""
@@ -4681,12 +4597,12 @@ async def get_app_config(current_user: dict = Depends(admin_support())):
         raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération de la configuration: {str(e)}")
 
 @app.get("/api/categories")
-async def get_categories():
+async def get_categories(current_user: dict = Depends(get_current_user)):
     """Récupérer toutes les catégories de services disponibles"""
     return CATEGORIES_SERVICE
 
 @app.post("/api/categories")
-async def create_category(category_data: dict):
+async def create_category(category_data: dict, current_user: dict = Depends(manager_and_admin())):
     """Créer une nouvelle catégorie de service"""
     try:
         # Générer un nouvel ID unique en trouvant le plus grand ID existant + 1
@@ -4708,7 +4624,7 @@ async def create_category(category_data: dict):
         raise HTTPException(status_code=500, detail=f"Erreur lors de la création de la catégorie: {str(e)}")
 
 @app.put("/api/categories/{category_id}")
-async def update_category(category_id: str, category_data: dict):
+async def update_category(category_id: str, category_data: dict, current_user: dict = Depends(manager_and_admin())):
     """Modifier une catégorie existante"""
     try:
         # Trouver la catégorie à modifier
@@ -4732,7 +4648,7 @@ async def update_category(category_id: str, category_data: dict):
         raise HTTPException(status_code=500, detail=f"Erreur lors de la modification de la catégorie: {str(e)}")
 
 @app.delete("/api/categories/{category_id}")
-async def delete_category(category_id: str):
+async def delete_category(category_id: str, current_user: dict = Depends(manager_and_admin())):
     """Supprimer une catégorie"""
     try:
         # Trouver et supprimer la catégorie
@@ -5289,11 +5205,10 @@ async def upload_logo_settings(file: UploadFile = File(...), current_user: dict 
     from datetime import timezone
     try:
         # Créer le dossier uploads s'il n'existe pas
-        uploads_dir = "/app/uploads"
         os.makedirs(uploads_dir, exist_ok=True)
         
         # Vérifier le type de fichier
-        print('UPLOAD AVATAR HIT!', file.filename, flush=True); allowed_extensions = ['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp']
+        allowed_extensions = ['jpg', 'jpeg', 'png', 'gif', 'webp']
         file_extension = file.filename.split('.')[-1].lower() if '.' in file.filename else 'png'
         if file_extension not in allowed_extensions:
             raise HTTPException(status_code=400, detail=f"Type de fichier non autorisé. Extensions autorisées: {', '.join(allowed_extensions)}")
