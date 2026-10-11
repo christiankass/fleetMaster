@@ -168,11 +168,8 @@ echo   Frontend: http://localhost:3000
 echo   Backend:  http://localhost:8001
 echo   API Docs: http://localhost:8001/docs
 echo.
-echo 🔐 Comptes de test:
-echo   Admin:     admin@facturapp.rdc / admin123
-echo   Manager:   manager@demo.com / manager123
-echo   Comptable: comptable@demo.com / comptable123
-echo   Utilisateur: user@demo.com / user123
+echo 🔐 Créer un administrateur:
+echo   python backend/create_admin.py ^<email^> ^<mot_de_passe^>
 echo.
 echo Fermez cette fenêtre une fois l'application démarrée.
 echo.
@@ -220,11 +217,8 @@ Write-Host "   • Frontend: http://localhost:3000" -ForegroundColor Yellow
 Write-Host "   • Backend:  http://localhost:8001" -ForegroundColor Yellow
 Write-Host "   • API Docs: http://localhost:8001/docs" -ForegroundColor Yellow
 
-Write-Host "`n🔐 Comptes de test:" -ForegroundColor White
-Write-Host "   • Admin:      admin@facturapp.rdc / admin123" -ForegroundColor Yellow
-Write-Host "   • Manager:    manager@demo.com / manager123" -ForegroundColor Yellow
-Write-Host "   • Comptable:  comptable@demo.com / comptable123" -ForegroundColor Yellow
-Write-Host "   • Utilisateur: user@demo.com / user123" -ForegroundColor Yellow
+Write-Host "`n🔐 Créer un administrateur:" -ForegroundColor White
+Write-Host "   python backend/create_admin.py <email> <mot_de_passe>" -ForegroundColor Yellow
 
 Write-Host "`n📚 Fichiers créés:" -ForegroundColor White
 Write-Host "   • start_facturapp.bat - Démarrer l'application" -ForegroundColor Yellow

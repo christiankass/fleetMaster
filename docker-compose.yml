@@ -1,6 +1,4 @@
 # FleetMaster avec Docker
-version: '3.8'
-
 services:
   # MongoDB
   mongodb:
@@ -44,6 +42,7 @@ services:
       - backend
     environment:
       - REACT_APP_BACKEND_URL=
+      - BACKEND_INTERNAL_URL=http://backend:8001
     ports:
       - "3005:3000"
     networks:
