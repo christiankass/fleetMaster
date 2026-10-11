@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { BookOpen, User, Settings as SettingsIcon, Package, Database, Rocket, Save, Check, Users, Wrench, FolderOpen, Eye, Clipboard, Image, EyeOff, AlertTriangle, Building2, ShieldAlert, Lock, ShieldCheck, Edit, Briefcase, Landmark } from 'lucide-react';
+import { BookOpen, User, Settings as SettingsIcon, Package, Database, Rocket, Save, Check, Users, Wrench, FolderOpen, Eye, Clipboard, Image, EyeOff, AlertTriangle, Building2, ShieldAlert, Lock, ShieldCheck, Edit, Briefcase, Landmark, BarChart3, Headphones } from 'lucide-react';
 import axios from 'axios';
 import UsersSection from './sections/UsersSection';
 import { getAccessToken } from '../services/authStorage';
@@ -39,7 +39,7 @@ const ROLES_CONFIG = {
  },
  comptable: {
  label: 'Comptable',
- icon: '📊',
+ icon: <BarChart3 className="inline w-4 h-4" />,
  color: 'bg-slate-100 text-slate-900 ',
  description: 'Gestion financière et comptabilité',
  permissions: [
@@ -63,7 +63,7 @@ const ROLES_CONFIG = {
  },
  support: {
  label: 'Support',
- icon: '🎧',
+ icon: <Headphones className="inline w-4 h-4" />,
  color: 'bg-slate-100 text-slate-900 ',
  description: 'Support client et assistance',
  permissions: [
@@ -591,7 +591,7 @@ const handleLogoUpload = async (e) => {
  disabled={changingPassword || !passwordForm.currentPassword || !passwordForm.newPassword || !passwordForm.confirmPassword}
  className="bg-slate-900 hover:bg-slate-800 text-white px-6 py-2 rounded-lg font-medium transition disabled:opacity-50 disabled:cursor-not-allowed"
  >
- {changingPassword ? 'Modification...' : '🔐 Changer le mot de passe'}
+ {changingPassword ? 'Modification...' : <><Lock size={16} className="inline mr-1" aria-hidden="true" />Changer le mot de passe</>}
  </button>
  </div>
  </div>

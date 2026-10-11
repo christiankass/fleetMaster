@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import ModalWrapper from './ModalWrapper';
 import { useApp } from '../../contexts/AppContext';
+import { ClipboardList, X } from 'lucide-react';
 
 const CategoriesListModal = () => {
   const { 
@@ -39,7 +40,7 @@ const CategoriesListModal = () => {
       onClose={() => setShowCategoriesListModal(false)}
       title="Gérer les catégories"
       subtitle="Ajouter ou supprimer des catégories"
-      icon=""
+      icon={<ClipboardList size={20} aria-hidden="true" />}
       iconBg=" bg-slate-500 "
     >
       <div className="space-y-4">
@@ -73,8 +74,10 @@ const CategoriesListModal = () => {
                 <button
                   onClick={() => deleteCategory(cat.id || cat.nom)}
                   className="text-red-500 hover:text-red-700 "
+                  title="Supprimer"
+                  aria-label="Supprimer"
                 >
-                  ✕
+                  <X size={16} aria-hidden="true" />
                 </button>
               </div>
             ))

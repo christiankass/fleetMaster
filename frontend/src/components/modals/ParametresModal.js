@@ -1,5 +1,5 @@
 import React from 'react';
-import { Settings } from 'lucide-react';
+import { Settings, Building2, Globe, Lightbulb } from 'lucide-react';
 
 const ParametresModal = ({
  isOpen,
@@ -58,7 +58,7 @@ const ParametresModal = ({
  {/* Section Thème */}
  <div className="bg-gray-50 rounded-lg p-4">
  <h3 className="text-lg font-medium text-gray-900 mb-3 flex items-center">
- <span className="mr-2"></span>
+ <Lightbulb size={18} className="mr-2" aria-hidden="true" />
  Apparence
  </h3>
  <div className="flex items-center justify-between">
@@ -77,7 +77,7 @@ const ParametresModal = ({
  {/* Section Langue */}
  <div className="bg-gray-50 rounded-lg p-4">
  <h3 className="text-lg font-medium text-gray-900 mb-3 flex items-center">
- <span className="mr-2"></span>
+ <Globe size={18} className="mr-2" aria-hidden="true" />
  Langue
  </h3>
  <div className="flex items-center justify-between">
@@ -96,7 +96,7 @@ const ParametresModal = ({
  {/* Section Application */}
  <div className="bg-gray-50 rounded-lg p-4">
  <h3 className="text-lg font-medium text-gray-900 mb-3 flex items-center">
- <span className="mr-2"></span>
+ <Building2 size={18} className="mr-2" aria-hidden="true" />
  Application
  </h3>
  <div className="space-y-2">

@@ -1,6 +1,7 @@
 import React from 'react';
 import ModalWrapper from './ModalWrapper';
 import { useApp } from '../../contexts/AppContext';
+import { Target } from 'lucide-react';
 
 const MissionModal = () => {
  const {
@@ -53,7 +54,7 @@ const MissionModal = () => {
  onClose={handleClose}
  title={editingMission ? 'Modifier la mission' : 'Nouvelle mission'}
  subtitle="Planifier une intervention technique"
- icon=""
+ icon={<Target size={20} aria-hidden="true" />}
  iconBg=" bg-slate-500 "
  maxWidth="max-w-4xl"
  >

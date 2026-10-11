@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../../contexts/AppContext';
+import { CircleCheck, FileText, Hourglass, Wallet, ChartPie, Users } from 'lucide-react';
 
 const JOURS_PAR_PERIODE = { week: 7, month: 30, year: 365 };
 const CIRCONFERENCE = 2 * Math.PI * 80;
@@ -51,7 +52,7 @@ const ReportsSection = () => {
  <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
  <div className="flex items-center">
  <div className="p-3 bg-slate-100 rounded-full">
- <span className="text-2xl"></span>
+ <FileText size={24} className="text-slate-700" aria-hidden="true" />
  </div>
  <div className="ml-4">
  <p className="text-sm text-gray-500 ">Total Factures</p>
@@ -63,7 +64,7 @@ const ReportsSection = () => {
  <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
  <div className="flex items-center">
  <div className="p-3 bg-slate-100 rounded-full">
- <span className="text-2xl"></span>
+ <CircleCheck size={24} className="text-slate-700" aria-hidden="true" />
  </div>
  <div className="ml-4">
  <p className="text-sm text-gray-500 ">Factures Payées</p>
@@ -75,7 +76,7 @@ const ReportsSection = () => {
  <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
  <div className="flex items-center">
  <div className="p-3 bg-slate-100 rounded-full">
- <span className="text-2xl"></span>
+ <Hourglass size={24} className="text-slate-700" aria-hidden="true" />
  </div>
  <div className="ml-4">
  <p className="text-sm text-gray-500 ">En Attente</p>
@@ -87,7 +88,7 @@ const ReportsSection = () => {
  <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
  <div className="flex items-center">
  <div className="p-3 bg-slate-100 rounded-full">
- <span className="text-2xl"></span>
+ <Wallet size={24} className="text-slate-700" aria-hidden="true" />
  </div>
  <div className="ml-4">
  <p className="text-sm text-gray-500 ">Total Paiements</p>
@@ -100,7 +101,7 @@ const ReportsSection = () => {
  {/* Graphique de répartition */}
  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
  <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
- <h4 className="text-lg font-medium text-gray-900 mb-4"> Répartition des Factures</h4>
+ <h4 className="text-lg font-medium text-gray-900 mb-4 flex items-center"><FileText size={18} className="mr-2" aria-hidden="true" />Répartition des Factures</h4>
  <div className="space-y-4">
  <div>
  <div className="flex justify-between text-sm mb-1">
@@ -124,7 +125,7 @@ const ReportsSection = () => {
  </div>
 
  <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
- <h4 className="text-lg font-medium text-gray-900 mb-4"> Statistiques Clients</h4>
+ <h4 className="text-lg font-medium text-gray-900 mb-4 flex items-center"><Users size={18} className="mr-2" aria-hidden="true" />Statistiques Clients</h4>
  <div className="space-y-4">
  <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
  <span className="text-gray-600 ">Total Clients</span>
@@ -145,7 +146,7 @@ const ReportsSection = () => {
   <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
   <div className="flex justify-between items-center mb-6">
   <h3 className="text-lg font-bold text-gray-900 flex items-center">
-  <span className="mr-2">📊</span>
+  <ChartPie size={20} className="mr-2" aria-hidden="true" />
   Répartition des Revenus
   </h3>
   <select 
@@ -213,7 +214,7 @@ const ReportsSection = () => {
 
   <div className="pt-4 border-t border-gray-200 ">
   <div className="flex justify-between items-center">
-  <span className="text-base font-bold text-gray-900 "> Total sur la période</span>
+  <span className="text-base font-bold text-gray-900 ">Total sur la période</span>
   <span className="text-xl font-bold text-slate-700 ">${totalPeriode.toFixed(2)}</span>
   </div>
   </div>

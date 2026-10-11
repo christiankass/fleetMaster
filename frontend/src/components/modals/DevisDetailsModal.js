@@ -1,4 +1,5 @@
 import React from 'react';
+import { ClipboardList, NotebookPen, Package, Wallet } from 'lucide-react';
 
 const DevisDetailsModal = ({
  isOpen,
@@ -79,7 +80,7 @@ const DevisDetailsModal = ({
  {/* Informations du devis */}
  <div className="bg-gray-50 rounded-lg p-4">
  <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
- <span className="mr-2"></span> Informations
+ <ClipboardList size={18} className="mr-2" aria-hidden="true" /> Informations
  </h3>
  <div className="space-y-3">
  <div className="flex justify-between">
@@ -114,7 +115,7 @@ const DevisDetailsModal = ({
  {/* Montants */}
  <div className=" bg-slate-50 rounded-lg p-4">
  <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
- <span className="mr-2"></span> Montant total
+ <Wallet size={18} className="mr-2" aria-hidden="true" /> Montant total
  </h3>
  <div className="text-center">
  <p className="text-4xl font-bold text-slate-900 ">
@@ -131,7 +132,7 @@ const DevisDetailsModal = ({
  {devis.lignes && devis.lignes.length > 0 && (
  <div className="mt-6 bg-gray-50 rounded-lg p-4">
  <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
- <span className="mr-2"></span> Lignes du devis ({devis.lignes.length})
+ <Package size={18} className="mr-2" aria-hidden="true" /> Lignes du devis ({devis.lignes.length})
  </h3>
  <div className="overflow-x-auto">
  <table className="min-w-full divide-y divide-gray-200 ">
@@ -164,7 +165,7 @@ const DevisDetailsModal = ({
  {devis.notes && (
  <div className="mt-6 bg-gray-50 rounded-lg p-4">
  <h3 className="text-lg font-semibold text-gray-900 mb-2 flex items-center">
- <span className="mr-2"></span> Notes
+ <NotebookPen size={18} className="mr-2" aria-hidden="true" /> Notes
  </h3>
  <p className="text-gray-700 whitespace-pre-wrap">{devis.notes}</p>
  </div>

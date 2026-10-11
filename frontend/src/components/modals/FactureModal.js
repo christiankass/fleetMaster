@@ -2,7 +2,7 @@ import React from 'react';
 import ModalWrapper from './ModalWrapper';
 import { useApp } from '../../contexts/AppContext';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { Trash2 } from 'lucide-react';
+import { Trash2, FileText } from 'lucide-react';
 
 const FactureModal = () => {
  const { t } = useLanguage();
@@ -62,7 +62,7 @@ const FactureModal = () => {
  onClose={handleClose}
  title={editingFacture ? 'Modifier la facture' : 'Nouvelle facture'}
  subtitle="Créez ou modifiez une facture"
- icon=""
+ icon={<FileText size={20} aria-hidden="true" />}
  iconBg=" bg-slate-500 "
  maxWidth="max-w-4xl"
  >

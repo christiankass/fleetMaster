@@ -1,6 +1,7 @@
 import React from 'react';
 import ModalWrapper from './ModalWrapper';
 import { useApp } from '../../contexts/AppContext';
+import { Wrench } from 'lucide-react';
 
 const OutilModal = () => {
  const {
@@ -30,7 +31,7 @@ const OutilModal = () => {
  onClose={handleClose}
  title={editingOutil ? 'Modifier l\'outil' : 'Nouvel outil'}
  subtitle="Informations de l'outil"
- icon=""
+ icon={<Wrench size={20} aria-hidden="true" />}
  iconBg=" bg-slate-500 "
  >
  <form onSubmit={saveOutil} className="space-y-4">

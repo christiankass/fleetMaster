@@ -2,6 +2,7 @@ import React from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { CircleCheck } from 'lucide-react';
 
 const SubscriptionsSection = () => {
  const { t } = useLanguage();
@@ -161,7 +162,7 @@ const SubscriptionsSection = () => {
  <ul className="space-y-2">
  {(currentPlan?.features || ['Fonctionnalités de base']).map((feature, index) => (
  <li key={index} className="flex items-center text-gray-600 ">
- <span className="text-slate-600 mr-2"></span>
+ <CircleCheck size={16} className="text-slate-600 mr-2" aria-hidden="true" />
  {feature}
  </li>
  ))}
@@ -194,7 +195,7 @@ const SubscriptionsSection = () => {
  <ul className="mt-4 space-y-2">
  {plan.features.map((feature, index) => (
  <li key={index} className="flex items-center text-sm text-gray-600 ">
- <span className="text-slate-600 mr-2"></span>
+ <CircleCheck size={16} className="text-slate-600 mr-2" aria-hidden="true" />
  {feature}
  </li>
  ))}

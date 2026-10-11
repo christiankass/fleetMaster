@@ -1,6 +1,7 @@
 import React from 'react';
 import ModalWrapper from './ModalWrapper';
 import { useApp } from '../../contexts/AppContext';
+import { Package } from 'lucide-react';
 
 const EquipementModal = () => {
  const {
@@ -31,7 +32,7 @@ const EquipementModal = () => {
  onClose={handleClose}
  title={editingEquipement ? 'Modifier l\'équipement' : 'Nouvel équipement'}
  subtitle="Informations de l'équipement"
- icon=""
+ icon={<Package size={20} aria-hidden="true" />}
  iconBg=" bg-slate-500 "
  maxWidth="max-w-3xl"
  >

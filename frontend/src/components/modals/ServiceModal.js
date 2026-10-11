@@ -2,6 +2,7 @@ import React from 'react';
 import ModalWrapper from './ModalWrapper';
 import { useApp } from '../../contexts/AppContext';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { Settings } from 'lucide-react';
 
 const ServiceModal = () => {
  const { t } = useLanguage();
@@ -30,7 +31,7 @@ const ServiceModal = () => {
  onClose={handleClose}
  title={editingService ? t('products.form.title.edit') : t('products.form.title.new')}
  subtitle={t('products.form.subtitle')}
- icon=""
+ icon={<Settings size={20} aria-hidden="true" />}
  iconBg=" bg-slate-500 "
  maxWidth="max-w-2xl"
  >

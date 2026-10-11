@@ -2,7 +2,7 @@ import React from 'react';
 import ModalWrapper from './ModalWrapper';
 import { useApp } from '../../contexts/AppContext';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { Trash2 } from 'lucide-react';
+import { Trash2, ClipboardList } from 'lucide-react';
 
 const DevisModal = () => {
  const { t } = useLanguage();
@@ -59,7 +59,7 @@ const DevisModal = () => {
  onClose={handleClose}
  title="Nouveau devis"
  subtitle="Créez un devis pour un client"
- icon=""
+ icon={<ClipboardList size={20} aria-hidden="true" />}
  iconBg=" bg-slate-500 "
  maxWidth="max-w-4xl"
  >
