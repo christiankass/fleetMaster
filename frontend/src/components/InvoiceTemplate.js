@@ -14,12 +14,13 @@ const DynamicLogo = ({ logoUrl, companyName }) => {
  );
  }
  
- // Logo par défaut si aucun logo n'est défini
+ // Logo EXD par défaut si aucun logo n'est défini dans les paramètres
  return (
- <svg width="180" height="80" viewBox="0 0 180 80" xmlns="http://www.w3.org/2000/svg">
- <text x="0" y="50" style={{ fontFamily: 'Arial Black, Arial, sans-serif', fontSize: '48px', fontWeight: 'bold', fill: '#002654' }}>{companyName?.substring(0, 3) || 'EXD'}</text>
- <text x="0" y="70" style={{ fontFamily: 'Arial, sans-serif', fontSize: '12px', fill: '#888888' }}>Solution & Services</text>
- </svg>
+ <img
+ src="/logo_facture.png"
+ alt={companyName || 'EXD Solution & Services'}
+ style={{ maxWidth: '180px', maxHeight: '80px', objectFit: 'contain' }}
+ />
  );
 };
 
@@ -28,6 +29,9 @@ const InvoiceTemplate = ({ facture, client, services, entreprise }) => {
  const totalHT = facture.total_ht_usd || 0;
  const tva = facture.total_tva_usd || 0;
  const totalTTC = facture.total_ttc_usd || 0;
+ // Le même modèle sert aux factures, devis et proformas
+ const numero = facture.numero_facture || facture.numero || '';
+ const typeDocument = numero.startsWith('DEVIS') ? 'DEVIS' : numero.startsWith('PRO') ? 'FACTURE PROFORMA' : 'FACTURE';
 
  const formatDate = (dateString) => {
  if (!dateString) return '';
@@ -73,11 +77,11 @@ const InvoiceTemplate = ({ facture, client, services, entreprise }) => {
  {/* Titre facture et date */}
  <div style={{ marginBottom: '20px' }}>
  <div style={{ fontSize: '24pt', fontWeight: 'bold', color: '#002654', marginBottom: '10px' }}>
- FACTURE N° {facture.numero_facture || 'N/A'}
+ {typeDocument} N° {facture.numero_facture || facture.numero || 'N/A'}
  </div>
  <div style={{ marginBottom: '8px' }}>
  <span style={{ fontWeight: 'bold' }}>Date : </span>
- <span>{formatDate(facture.date_emission)}</span>
+ <span>{formatDate(facture.date_emission || facture.date_creation)}</span>
  </div>
  <div style={{ marginBottom: '20px' }}>
  <span style={{ fontWeight: 'bold' }}>Concerne : </span>
@@ -154,9 +158,9 @@ const InvoiceTemplate = ({ facture, client, services, entreprise }) => {
  return (
  <tr key={index} style={{ borderBottom: '1px solid #cccccc' }}>
  <td style={{ padding: '10px 8px', textAlign: 'center', borderRight: '1px solid #cccccc' }}>{index + 1}</td>
- <td style={{ padding: '10px 8px', borderRight: '1px solid #cccccc' }}>{service?.reference || ligne.service_id}</td>
+ <td style={{ padding: '10px 8px', borderRight: '1px solid #cccccc' }}>{service?.reference || ''}</td>
  <td style={{ padding: '10px 8px', borderRight: '1px solid #cccccc' }}>
- {ligne.description || service?.nom || ''}
+ {ligne.description || service?.nom || ligne.nom_service || ''}
  {ligne.notes && <div style={{ fontSize: '9pt', color: '#666', marginTop: '2px' }}>{ligne.notes}</div>}
  </td>
  <td style={{ padding: '10px 8px', textAlign: 'center', borderRight: '1px solid #cccccc' }}>{ligne.quantite || 1}</td>
