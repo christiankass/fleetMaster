@@ -445,7 +445,7 @@ def normalize_service(service_data: dict) -> dict:
     # Valeurs par défaut
     service_data.setdefault("prix_usd", 0)
     service_data.setdefault("unite", "service")
-    service_data.setdefault("tva", 20.0)
+    service_data.setdefault("tva", 16.0)
     service_data.setdefault("actif", True)
     service_data.setdefault("gestion_stock", False)
     
@@ -830,7 +830,7 @@ class Service(BaseModel):
     prix_usd: float
     prix_fc: Optional[float] = None
     unite: str = "service"
-    tva: float = 20.0
+    tva: float = 16.0  # TVA RDC
     actif: bool = True
     duree_estimee: Optional[str] = None  # Ex: "2 heures", "1 jour"
     categorie: Optional[str] = None  # Ex: "Maintenance", "Réparation", "Diagnostic"
@@ -1525,7 +1525,7 @@ async def hydrate_document(data: dict, model_class, line_class=None):
                 
             prix_unitaire_fc = float(service.get('prix_fc', prix_unitaire_usd * 2800))
             
-            tva_taux = float(service.get('tva', 20.0))
+            tva_taux = float(service.get('tva', 16.0))
             devise = data.get('devise', 'USD')
             
             ligne_ht_usd = prix_unitaire_usd * quantite

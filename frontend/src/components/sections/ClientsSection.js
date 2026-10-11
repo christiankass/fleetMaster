@@ -2,8 +2,12 @@ import React from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { Printer, Trash2 } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
 
 const ClientsSection = () => {
+ const { user: utilisateurConnecte } = useAuth();
+ const peutCreer = ['admin', 'manager', 'comptable'].includes(utilisateurConnecte?.role);
+ const peutGerer = ['admin', 'manager'].includes(utilisateurConnecte?.role);
  const { t } = useLanguage();
  const {
  clients,
@@ -61,7 +65,7 @@ const ClientsSection = () => {
  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
  </svg>
  </div>
- <button 
+ {peutCreer && (<button 
  onClick={() => {
  closeAllModals();
  resetClientForm();
@@ -70,7 +74,7 @@ const ClientsSection = () => {
  className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
  >
  <span></span> {t('clients.add')}
- </button>
+ </button>)}
  </div>
  </div>
 
@@ -142,10 +146,10 @@ const ClientsSection = () => {
  }}
  className="bg-slate-50 text-slate-700 px-4 py-2 rounded-lg font-medium flex items-center justify-center hover:bg-slate-100 transition-colors"
  ><Printer size={16} aria-hidden="true" /></button>
- <button title="Supprimer" aria-label="Supprimer"
+ {peutGerer && (<button title="Supprimer" aria-label="Supprimer"
  onClick={() => handleDeleteClient(client)}
  className="bg-red-50 text-red-600 px-4 py-2 rounded-lg font-medium flex items-center justify-center hover:bg-red-100 transition-colors"
- ><Trash2 size={16} aria-hidden="true" /></button>
+ ><Trash2 size={16} aria-hidden="true" /></button>)}
  </div>
  </div>
  ))}
@@ -274,12 +278,12 @@ const ClientsSection = () => {
  >
  Imprimer
  </button>
- <button
+ {peutGerer && (<button
  onClick={() => handleDeleteClient(client)}
  className="text-red-600 hover:text-red-900 "
  >
  {t('btn.delete')}
- </button>
+ </button>)}
  </td>
  </tr>
  ))}

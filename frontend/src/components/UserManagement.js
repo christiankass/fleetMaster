@@ -1,10 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { User, Settings, Check, Users, Plus, CheckCircle, Wrench, Mail, XCircle, AlertTriangle, Tag, Zap, Trash2, ShieldAlert, Calendar, Edit, Briefcase, BadgeDollarSign, RefreshCw } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { useApp } from '../contexts/AppContext';
 import axios from 'axios';
 
 const UserManagement = () => {
  const { user, accessToken } = useAuth();
+ // Liste partagée (ex. choix du technicien dans les missions)
+ const { setUsers: setAppUsers } = useApp();
  const [users, setUsers] = useState([]);
  const [loading, setLoading] = useState(false);
  const [showModal, setShowModal] = useState(false);
@@ -61,6 +64,7 @@ const UserManagement = () => {
  try {
  const response = await apiCall('GET', '/api/users');
  setUsers(response.data || []);
+ setAppUsers(response.data || []);
  } catch (error) {
  console.error('Erreur chargement utilisateurs:', error);
  showNotification('Erreur lors du chargement des utilisateurs', 'error');

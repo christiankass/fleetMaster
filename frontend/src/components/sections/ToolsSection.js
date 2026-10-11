@@ -2,8 +2,11 @@ import React from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { Pencil, Printer, Trash2 } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
 
 const ToolsSection = () => {
+ const { user: utilisateurConnecte } = useAuth();
+ const peutGerer = ['admin', 'manager'].includes(utilisateurConnecte?.role);
  const { t } = useLanguage();
  const {
  outils,
@@ -92,7 +95,7 @@ const ToolsSection = () => {
  <p className="text-gray-500 text-sm">Gestion des outils et équipements</p>
  </div>
  <div className="flex space-x-3">
- <button 
+ {peutGerer && (<button 
  onClick={() => {
  closeAllModals();
  setShowOutilModal(true);
@@ -100,8 +103,8 @@ const ToolsSection = () => {
  className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
  >
  <span></span> Nouvel Outil
- </button>
- <button 
+ </button>)}
+ {peutGerer && (<button 
  onClick={() => {
  closeAllModals();
  setShowEquipementModal(true);
@@ -109,7 +112,7 @@ const ToolsSection = () => {
  className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
  >
  <span></span> Nouvel Équipement
- </button>
+ </button>)}
  </div>
  </div>
 
@@ -161,9 +164,9 @@ const ToolsSection = () => {
  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 ">{outil.quantite_stock}</td>
  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 ">${outil.prix_unitaire_usd}</td>
  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
- <button title="Modifier" aria-label="Modifier" onClick={() => handleEditOutil(outil)} className="text-slate-700 hover:text-indigo-900 "><Pencil size={16} aria-hidden="true" /></button>
+ {peutGerer && (<button title="Modifier" aria-label="Modifier" onClick={() => handleEditOutil(outil)} className="text-slate-700 hover:text-indigo-900 "><Pencil size={16} aria-hidden="true" /></button>)}
  <button title="Imprimer" aria-label="Imprimer" onClick={() => { setPrintOutil(outil); setShowPrintOutilModal(true); }} className="text-slate-700 hover:text-green-900 "><Printer size={16} aria-hidden="true" /></button>
- <button title="Supprimer" aria-label="Supprimer" onClick={() => handleDeleteOutil(outil)} className="text-red-600 hover:text-red-900 "><Trash2 size={16} aria-hidden="true" /></button>
+ {peutGerer && (<button title="Supprimer" aria-label="Supprimer" onClick={() => handleDeleteOutil(outil)} className="text-red-600 hover:text-red-900 "><Trash2 size={16} aria-hidden="true" /></button>)}
  </td>
  </tr>
  ))}
@@ -209,9 +212,9 @@ const ToolsSection = () => {
  </span>
  </td>
  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
- <button title="Modifier" aria-label="Modifier" onClick={() => handleEditEquipement(equipement)} className="text-slate-700 hover:text-indigo-900 "><Pencil size={16} aria-hidden="true" /></button>
+ {peutGerer && (<button title="Modifier" aria-label="Modifier" onClick={() => handleEditEquipement(equipement)} className="text-slate-700 hover:text-indigo-900 "><Pencil size={16} aria-hidden="true" /></button>)}
  <button title="Imprimer" aria-label="Imprimer" onClick={() => { setPrintEquipement(equipement); setShowPrintEquipementModal(true); }} className="text-slate-700 hover:text-green-900 "><Printer size={16} aria-hidden="true" /></button>
- <button title="Supprimer" aria-label="Supprimer" onClick={() => handleDeleteEquipement(equipement)} className="text-red-600 hover:text-red-900 "><Trash2 size={16} aria-hidden="true" /></button>
+ {peutGerer && (<button title="Supprimer" aria-label="Supprimer" onClick={() => handleDeleteEquipement(equipement)} className="text-red-600 hover:text-red-900 "><Trash2 size={16} aria-hidden="true" /></button>)}
  </td>
  </tr>
  ))}
