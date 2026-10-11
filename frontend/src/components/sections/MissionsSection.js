@@ -2,6 +2,7 @@ import React from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { Pencil, Printer, Trash2, Plus } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { messageErreur } from '../../services/messageErreur';
 
 const MissionsSection = () => {
  const { user: utilisateurConnecte } = useAuth();
@@ -44,7 +45,7 @@ const MissionsSection = () => {
  showNotification('Mission supprimée avec succès', 'success');
  } catch (error) {
  console.error('Erreur lors de la suppression de la mission:', error);
- showNotification('Erreur lors de la suppression de la mission', 'error');
+ showNotification(messageErreur(error, 'Erreur lors de la suppression de la mission'), 'error');
  }
  }
  };

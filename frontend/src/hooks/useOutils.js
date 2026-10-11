@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { api } from '../services/api';
+import { messageErreur } from '../services/messageErreur';
 
 /**
  * Hook pour les opérations CRUD sur les outils
@@ -47,7 +48,7 @@ export const useOutils = ({
  showNotification(editingOutil ? 'Outil modifié avec succès' : 'Outil créé avec succès');
  } catch (error) {
  console.error('Erreur sauvegarde outil:', error);
- showNotification('Erreur lors de la sauvegarde', 'error');
+ showNotification(messageErreur(error, 'Erreur lors de la sauvegarde'), 'error');
  }
  }, [outilForm, editingOutil, setShowOutilModal, setOutilForm, setEditingOutil, onSuccess, showNotification, user]);
 
@@ -98,7 +99,7 @@ export const useEquipements = ({
  showNotification(editingEquipement ? 'Équipement modifié avec succès' : 'Équipement créé avec succès');
  } catch (error) {
  console.error('Erreur sauvegarde équipement:', error);
- showNotification('Erreur lors de la sauvegarde', 'error');
+ showNotification(messageErreur(error, 'Erreur lors de la sauvegarde'), 'error');
  }
  }, [equipementForm, editingEquipement, setShowEquipementModal, setEquipementForm, setEditingEquipement, onSuccess, showNotification]);
 

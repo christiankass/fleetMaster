@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { api } from '../services/api';
+import { messageErreur } from '../services/messageErreur';
 
 /**
  * Hook pour les opérations CRUD sur les factures
@@ -41,7 +42,7 @@ export const useFactures = ({
  showNotification(editingFacture ? 'Facture modifiée' : 'Facture créée');
  } catch (error) {
  console.error('Erreur sauvegarde facture:', error);
- showNotification('Erreur lors de la sauvegarde', 'error');
+ showNotification(messageErreur(error, 'Erreur lors de la sauvegarde'), 'error');
  }
  }, [factureForm, editingFacture, setShowFactureModal, setFactureForm, setEditingFacture, onSuccess, showNotification]);
 
@@ -82,7 +83,7 @@ export const useDevis = ({
  showNotification('Devis créé avec succès');
  } catch (error) {
  console.error('Erreur sauvegarde devis:', error);
- showNotification('Erreur lors de la sauvegarde du devis', 'error');
+ showNotification(messageErreur(error, 'Erreur lors de la sauvegarde du devis'), 'error');
  }
  }, [devisForm, setShowDevisModal, setDevisForm, onSuccess, showNotification]);
 
@@ -123,7 +124,7 @@ export const useProformas = ({
  showNotification('Proforma créé avec succès');
  } catch (error) {
  console.error('Erreur sauvegarde proforma:', error);
- showNotification('Erreur lors de la sauvegarde du proforma', 'error');
+ showNotification(messageErreur(error, 'Erreur lors de la sauvegarde du proforma'), 'error');
  }
  }, [proformaForm, setShowProformaModal, setProformaForm, onSuccess, showNotification]);
 

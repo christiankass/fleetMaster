@@ -2,6 +2,7 @@ import React from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { FolderOpen, Plus } from 'lucide-react';
+import { messageErreur } from '../../services/messageErreur';
 
 const ServicesSection = () => {
  const { t } = useLanguage();
@@ -47,7 +48,7 @@ const ServicesSection = () => {
  showNotification('Service supprimé avec succès', 'success');
  } catch (error) {
  console.error('Erreur lors de la suppression du service:', error);
- showNotification('Erreur lors de la suppression du service', 'error');
+ showNotification(messageErreur(error, 'Erreur lors de la suppression du service'), 'error');
  }
  }
  };

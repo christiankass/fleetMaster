@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { api } from '../services/api';
 import { getAccessToken } from '../services/authStorage';
+import { messageErreur } from '../services/messageErreur';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
@@ -82,7 +83,7 @@ export const useClients = ({
  } catch (error) {
  console.error('Erreur sauvegarde client:', error);
  if (addNotification) {
- addNotification('error', 'Erreur', 'Erreur lors de la sauvegarde du client');
+ addNotification('error', 'Erreur', messageErreur(error, 'Erreur lors de la sauvegarde du client'));
  }
  }
  }, [clientForm, editingClient, setShowClientModal, resetClientForm, setEditingClient, onSuccess, showNotification, addNotification, t]);

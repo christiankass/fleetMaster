@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { api } from '../services/api';
+import { messageErreur } from '../services/messageErreur';
 
 /**
  * Hook pour les opérations CRUD sur les catégories
@@ -22,7 +23,7 @@ export const useCategories = ({
  showNotification('Catégorie créée avec succès');
  } catch (error) {
  console.error('Erreur sauvegarde catégorie:', error);
- showNotification('Erreur lors de la sauvegarde', 'error');
+ showNotification(messageErreur(error, 'Erreur lors de la sauvegarde'), 'error');
  }
  }, [categoryForm, setShowCategoryModal, setCategoryForm, onSuccess, showNotification]);
 
@@ -33,7 +34,7 @@ export const useCategories = ({
  showNotification('Catégorie supprimée');
  } catch (error) {
  console.error('Erreur suppression catégorie:', error);
- showNotification('Erreur lors de la suppression', 'error');
+ showNotification(messageErreur(error, 'Erreur lors de la suppression'), 'error');
  }
  }, [onSuccess, showNotification]);
 

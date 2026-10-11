@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { getAccessToken } from '../services/authStorage';
+import { messageErreur } from '../services/messageErreur';
 
 const BASE_URL = process.env.REACT_APP_BACKEND_URL || '';
 
@@ -197,7 +198,7 @@ export const useSubscriptions = ({
  }
  } catch (error) {
  console.error('Erreur toggle auto-renewal:', error);
- addNotification('error', 'Erreur', 'Erreur lors de la modification');
+ addNotification('error', 'Erreur', messageErreur(error, 'Erreur lors de la modification'));
  }
  }, [addNotification, fetchClientSubscriptions]);
 
@@ -278,7 +279,7 @@ export const useSubscriptions = ({
  }
  } catch (error) {
  console.error('Erreur génération proforma:', error);
- addNotification('error', 'Erreur', 'Erreur lors de la génération de la proforma');
+ addNotification('error', 'Erreur', messageErreur(error, 'Erreur lors de la génération de la proforma'));
  return null;
  }
  }, [addNotification]);

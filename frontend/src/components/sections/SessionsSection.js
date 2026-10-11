@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useApp } from '../../contexts/AppContext';
+import { messageErreur } from '../../services/messageErreur';
 
 const SessionsSection = () => {
   const [sessions, setSessions] = useState([]);
@@ -33,7 +34,7 @@ const SessionsSection = () => {
         loadSessions();
       } catch (error) {
         console.error("Erreur déconnexion session:", error);
-        showNotification("Erreur lors de la déconnexion", "error");
+        showNotification(messageErreur(error, 'Erreur lors de la déconnexion'), 'error');
       }
     }
   };
