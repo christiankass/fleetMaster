@@ -1,5 +1,5 @@
 import React from 'react';
-import { Settings, Building2, Globe, Lightbulb } from 'lucide-react';
+import { Settings, Building2, Globe, Lightbulb, X } from 'lucide-react';
 
 const ParametresModal = ({
  isOpen,
@@ -46,12 +46,10 @@ const ParametresModal = ({
  </p>
  </div>
  </div>
- <button
+ <button aria-label="Fermer" title="Fermer"
  onClick={onClose}
  className="text-gray-400 hover:text-gray-600 text-2xl"
- >
- 
- </button>
+ ><X size={20} aria-hidden="true" /></button>
  </div>
 
  <div className="space-y-6">

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ClipboardList, NotebookPen, Package, Wallet } from 'lucide-react';
+import { ClipboardList, NotebookPen, Package, Wallet, X } from 'lucide-react';
 
 const DevisDetailsModal = ({
  isOpen,
@@ -66,12 +66,10 @@ const DevisDetailsModal = ({
  Imprimer
  </button>
  )}
- <button
+ <button aria-label="Fermer" title="Fermer"
  onClick={onClose}
  className="p-2 text-gray-500 hover:text-gray-700 rounded-lg hover:bg-gray-100 transition-colors"
- >
- 
- </button>
+ ><X size={20} aria-hidden="true" /></button>
  </div>
  </div>
  

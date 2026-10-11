@@ -1,5 +1,5 @@
 import React from 'react';
-import { Eye, Trash2, Bell } from 'lucide-react';
+import { Eye, Trash2, Bell, Check } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -199,21 +199,17 @@ const Header = () => {
  </div>
  <div className="flex space-x-1 ml-2">
  {!notif.read && (
- <button
+ <button aria-label="Marquer comme lu"
  onClick={() => markNotificationAsRead(notif.id)}
  className="text-xs text-slate-900 hover:text-slate-900 "
  title="Marquer comme lu"
- >
- 
- </button>
+ ><Check size={14} aria-hidden="true" /></button>
  )}
- <button
+ <button aria-label="Supprimer"
  onClick={() => deleteNotification(notif.id)}
  className="text-xs text-red-600 hover:text-red-800 "
  title="Supprimer"
- >
- 
- </button>
+ ><Trash2 size={14} aria-hidden="true" /></button>
  </div>
  </div>
  </div>

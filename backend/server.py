@@ -1495,7 +1495,7 @@ async def hydrate_document(data: dict, model_class, line_class=None):
                 pass
         
         if client:
-            data['client_nom'] = f"{client.get('nom', '')} {client.get('prenom', '')}".strip()
+            data['client_nom'] = " ".join(filter(None, [client.get('nom'), client.get('prenom')]))
             data['client_email'] = client.get('email', '')
             data['client_adresse'] = client.get('adresse', '')
     
@@ -6301,7 +6301,7 @@ async def get_rapport_clients(
             # Préparer les données du client
             client_data = {
                 "id": client.get("id", str(client["_id"])),
-                "nom_complet": f"{client.get('nom', '')} {client.get('postnom', '')} {client.get('prenom', '')}".strip(),
+                "nom_complet": " ".join(filter(None, [client.get('nom'), client.get('postnom'), client.get('prenom')])),
                 "email": client.get("email"),
                 "telephone": client.get("telephone"),
                 "ville": client.get("ville"),
@@ -7022,7 +7022,7 @@ async def get_client_subscriptions(
             if next_renewal is None or subscription.end_date < next_renewal:
                 next_renewal = subscription.end_date
     
-    client_name = f"{client.get('nom', '')} {client.get('postnom', '')} {client.get('prenom', '')}".strip()
+    client_name = " ".join(filter(None, [client.get('nom'), client.get('postnom'), client.get('prenom')]))
     
     return ClientSubscriptionSummary(
         client_id=client_search_id,
