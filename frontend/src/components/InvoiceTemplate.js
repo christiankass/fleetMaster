@@ -1,28 +1,5 @@
 import React from 'react';
-
-const API_URL = process.env.REACT_APP_BACKEND_URL || '';
-
-// Logo dynamique - utilise le logo des paramètres ou le logo par défaut
-const DynamicLogo = ({ logoUrl, companyName }) => {
- if (logoUrl) {
- return (
- <img 
- src={`${API_URL}${logoUrl}`} 
- alt={companyName || 'Logo'} 
- style={{ maxWidth: '180px', maxHeight: '80px', objectFit: 'contain' }}
- />
- );
- }
- 
- // Logo EXD par défaut si aucun logo n'est défini dans les paramètres
- return (
- <img
- src="/logo_facture.png"
- alt={companyName || 'EXD Solution & Services'}
- style={{ maxWidth: '180px', maxHeight: '80px', objectFit: 'contain' }}
- />
- );
-};
+import LogoEntreprise from './LogoEntreprise';
 
 const InvoiceTemplate = ({ facture, client, services, entreprise }) => {
  // Calculs
@@ -59,7 +36,7 @@ const InvoiceTemplate = ({ facture, client, services, entreprise }) => {
  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '30px' }}>
  {/* Logo gauche */}
  <div>
- <DynamicLogo logoUrl={entreprise?.logo_url} companyName={entreprise?.nom_entreprise} />
+ <LogoEntreprise logoUrl={entreprise?.logo_url} companyName={entreprise?.nom_entreprise} />
  </div>
  
  {/* Destinataire droite */}

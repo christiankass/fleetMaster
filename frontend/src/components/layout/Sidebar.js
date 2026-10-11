@@ -49,11 +49,11 @@ const Sidebar = () => {
       {/* Header du sidebar */}
       <div className="p-4 border-b border-slate-100 flex items-center justify-center min-h-[6rem]">
         <img
-          src={appConfig.logoUrl?.startsWith('/api/') ? `${API_URL}${appConfig.logoUrl}` : (appConfig.logoUrl || '/logo_new.png')}
-          alt="FleetMaster Logo"
+          src={appConfig.logoUrl?.startsWith('/api/') ? `${API_URL}${appConfig.logoUrl}` : (appConfig.logoUrl || '/logo_exd.png')}
+          alt="EXD Solution & Services"
           className={`${sidebarCollapsed && !mobileMenuOpen ? 'h-10 w-auto' : 'w-56 h-20'} object-contain transition-all duration-300`}
           onError={(e) => {
-            e.target.src = '/logo_new.png';
+            e.target.src = '/logo_exd.png';
           }}
         />
       </div>

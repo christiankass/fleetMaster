@@ -20,14 +20,14 @@ const Login = () => {
   const { t } = useLanguage();
   const { appConfig } = useApp();
 
-  const { logoUrl, appName } = appConfig || { logoUrl: '/logo_new.png', appName: 'FleetMaster' };
+  const { logoUrl, appName } = appConfig || { logoUrl: '/logo_exd.png', appName: 'FleetMaster' };
 
   // Construire l'URL du logo
   const getLogoSrc = () => {
     if (logoUrl && logoUrl.startsWith('/api/')) {
       return `${API_URL}${logoUrl}`;
     }
-    return logoUrl || '/logo_new.png';
+    return logoUrl || '/logo_exd.png';
   };
 
   const handleSubmit = async (e) => {
@@ -56,11 +56,11 @@ const Login = () => {
               alt={`${appName} Logo`} 
               className="w-72 sm:w-80 md:w-96 h-auto object-contain drop-shadow-lg"
               onError={(e) => {
-                e.target.src = '/logo_new.png';
+                e.target.src = '/logo_exd.png';
               }}
             />
           </div>
-          <p className="text-sm text-slate-400 -mt-8 relative z-10">
+          <p className="text-sm text-slate-400 mt-3 relative z-10">
             {t('login.subtitle')}
           </p>
         </div>
