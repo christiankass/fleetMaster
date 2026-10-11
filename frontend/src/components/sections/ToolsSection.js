@@ -4,8 +4,10 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import { Pencil, Printer, Trash2, Plus } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { messageErreur } from '../../services/messageErreur';
+import { useConfirm } from '../../contexts/ConfirmContext';
 
 const ToolsSection = () => {
+ const confirmer = useConfirm();
  const { user: utilisateurConnecte } = useAuth();
  const peutGerer = ['admin', 'manager'].includes(utilisateurConnecte?.role);
  const { t } = useLanguage();
@@ -32,7 +34,7 @@ const ToolsSection = () => {
  } = useApp();
 
  const handleDeleteOutil = async (outil) => {
- if (window.confirm('Êtes-vous sûr de vouloir supprimer cet outil ?')) {
+ if (await confirmer({ titre: 'Supprimer cet outil ?', message: 'Cette action est définitive.' })) {
  try {
  await apiCall('DELETE', `/api/outils/${outil.id}`);
  const response = await apiCall('GET', '/api/outils');
@@ -46,7 +48,7 @@ const ToolsSection = () => {
  };
 
  const handleDeleteEquipement = async (equipement) => {
- if (window.confirm('Êtes-vous sûr de vouloir supprimer cet équipement ?')) {
+ if (await confirmer({ titre: 'Supprimer cet équipement ?', message: 'Cette action est définitive.' })) {
  try {
  await apiCall('DELETE', `/api/equipements/${equipement.id}`);
  const response = await apiCall('GET', '/api/equipements');

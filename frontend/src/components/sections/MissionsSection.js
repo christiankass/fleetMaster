@@ -3,8 +3,10 @@ import { useApp } from '../../contexts/AppContext';
 import { Pencil, Printer, Trash2, Plus } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { messageErreur } from '../../services/messageErreur';
+import { useConfirm } from '../../contexts/ConfirmContext';
 
 const MissionsSection = () => {
+ const confirmer = useConfirm();
  const { user: utilisateurConnecte } = useAuth();
  const peutGerer = ['admin', 'manager'].includes(utilisateurConnecte?.role);
  const {
@@ -37,7 +39,7 @@ const MissionsSection = () => {
  };
 
  const handleDeleteMission = async (mission) => {
- if (window.confirm('Êtes-vous sûr de vouloir supprimer cette mission ?')) {
+ if (await confirmer({ titre: 'Supprimer cette mission ?', message: 'Cette action est définitive.' })) {
  try {
  await apiCall('DELETE', `/api/missions/${mission.id}`);
  const response = await apiCall('GET', '/api/missions');

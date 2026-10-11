@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
+import { useConfirm } from '../../contexts/ConfirmContext';
 
 const ChauffeursSection = () => {
+ const confirmer = useConfirm();
  const { user: utilisateurConnecte } = useAuth();
  const estAdmin = ['admin'].includes(utilisateurConnecte?.role);
  const peutGerer = ['admin', 'manager'].includes(utilisateurConnecte?.role);
@@ -102,7 +104,7 @@ const ChauffeursSection = () => {
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                   {peutGerer && (<button onClick={() => handleEdit(chauff)} className="text-indigo-600 hover:text-indigo-900 mr-3">Modifier</button>)}
-                  {estAdmin && (<button onClick={() => { if(window.confirm('Supprimer ce chauffeur ?')) deleteChauffeur(chauff.id); }} className="text-red-600 hover:text-red-900">Supprimer</button>)}
+                  {estAdmin && (<button onClick={async () => { if (await confirmer({ titre: 'Supprimer ce chauffeur ?', message: 'Cette action est définitive.' })) deleteChauffeur(chauff.id); }} className="text-red-600 hover:text-red-900">Supprimer</button>)}
                 </td>
               </tr>
             ))}

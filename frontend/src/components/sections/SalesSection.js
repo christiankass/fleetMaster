@@ -2,6 +2,7 @@ import React from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { Plus } from 'lucide-react';
 import { messageErreur } from '../../services/messageErreur';
+import { useConfirm } from '../../contexts/ConfirmContext';
 
 const ETAPES = {
  prospect: 'Prospect',
@@ -13,6 +14,7 @@ const ETAPES = {
 };
 
 const SalesSection = () => {
+ const confirmer = useConfirm();
  const {
  opportunites,
  clients,
@@ -26,7 +28,7 @@ const SalesSection = () => {
  } = useApp();
 
  const handleDeleteOpportunite = async (opportunite) => {
- if (window.confirm('Êtes-vous sûr de vouloir supprimer cette opportunité ?')) {
+ if (await confirmer({ titre: 'Supprimer cette offre ?', message: 'Cette action est définitive.' })) {
  try {
  await apiCall('DELETE', `/api/opportunites/${opportunite.id}`);
  const response = await apiCall('GET', '/api/opportunites');

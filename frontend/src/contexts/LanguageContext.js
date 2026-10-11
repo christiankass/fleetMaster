@@ -269,6 +269,7 @@ const translations = {
  'btn.edit': 'Modifier',
  'btn.delete': 'Supprimer',
  'btn.save': 'Enregistrer',
+ 'btn.update': 'Mettre à jour',
  'btn.cancel': 'Annuler',
  'btn.close': 'Fermer',
  'btn.confirm': 'Confirmer',
@@ -317,6 +318,7 @@ const translations = {
  'msg.serviceModified': 'Service modifié avec succès',
  'msg.categoryCreated': 'Catégorie créée avec succès',
  'msg.clientCreated': 'Le client {{name}} a été créé avec succès',
+ 'msg.clientUpdated': 'Client modifié avec succès',
  'msg.clientModified': 'Le client {{name}} a été modifié avec succès',
  'msg.dataLoadingError': 'Erreur lors du chargement des données',
  
@@ -713,6 +715,7 @@ const translations = {
  'btn.edit': 'Edit',
  'btn.delete': 'Delete',
  'btn.save': 'Save',
+ 'btn.update': 'Update',
  'btn.cancel': 'Cancel',
  'btn.close': 'Close',
  'btn.confirm': 'Confirm',
@@ -761,6 +764,7 @@ const translations = {
  'msg.serviceModified': 'Service modified successfully',
  'msg.categoryCreated': 'Category created successfully',
  'msg.clientCreated': 'Client {{name}} has been created successfully',
+ 'msg.clientUpdated': 'Client updated successfully',
  'msg.clientModified': 'Client {{name}} has been modified successfully',
  'msg.dataLoadingError': 'Error loading data',
  

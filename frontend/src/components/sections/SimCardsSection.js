@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
+import { useConfirm } from '../../contexts/ConfirmContext';
 
 const SimCardsSection = () => {
+ const confirmer = useConfirm();
  const { user: utilisateurConnecte } = useAuth();
  const estAdmin = ['admin'].includes(utilisateurConnecte?.role);
  const peutGerer = ['admin', 'manager'].includes(utilisateurConnecte?.role);
@@ -115,7 +117,7 @@ const SimCardsSection = () => {
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{sim.vehicule_affecte || '-'}</td>
                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                   {peutGerer && (<button onClick={() => handleEdit(sim)} className="text-indigo-600 hover:text-indigo-900 mr-3">Modifier</button>)}
-                  {estAdmin && (<button onClick={() => { if(window.confirm('Supprimer cette SIM ?')) deleteSimcard(sim.id); }} className="text-red-600 hover:text-red-900">Supprimer</button>)}
+                  {estAdmin && (<button onClick={async () => { if (await confirmer({ titre: 'Supprimer cette carte SIM ?', message: 'Cette action est définitive.' })) deleteSimcard(sim.id); }} className="text-red-600 hover:text-red-900">Supprimer</button>)}
                 </td>
               </tr>
             ))}

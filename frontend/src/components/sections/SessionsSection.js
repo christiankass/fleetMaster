@@ -3,8 +3,10 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useApp } from '../../contexts/AppContext';
 import { messageErreur } from '../../services/messageErreur';
+import { useConfirm } from '../../contexts/ConfirmContext';
 
 const SessionsSection = () => {
+ const confirmer = useConfirm();
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);
   const { apiCall, showNotification } = useApp();
@@ -27,7 +29,7 @@ const SessionsSection = () => {
   }, []);
 
   const handleRevoke = async (id) => {
-    if (window.confirm("Voulez-vous vraiment déconnecter cet appareil ?")) {
+    if (await confirmer({ titre: 'Déconnecter cet appareil ?', message: 'La personne devra se reconnecter sur cet appareil.', libelleConfirmer: 'Déconnecter' })) {
       try {
         await apiCall('DELETE', `/api/sessions/${id}`);
         showNotification("Session déconnectée avec succès", "success");

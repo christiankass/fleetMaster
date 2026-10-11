@@ -4,9 +4,11 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { Users, Package, FileText, DollarSign, FilePlus, Wrench, BarChart3, Calendar, CheckCircle, Clock, Trash2, Zap, ArrowRight, Target, MapPin } from 'lucide-react';
 import CalendarWidget from '../widgets/CalendarWidget';
+import { useConfirm } from '../../contexts/ConfirmContext';
 
 
 const Dashboard = () => {
+ const confirmer = useConfirm();
  const { t } = useLanguage();
  const { user } = useAuth();
  const {
@@ -75,7 +77,7 @@ const Dashboard = () => {
             </p>
           </div>
             <button 
-              onClick={() => { if(window.confirm('Voulez-vous vraiment supprimer ce rappel ?')) deleteRappel(rappel.id); }}
+              onClick={async () => { if (await confirmer({ titre: 'Supprimer ce rappel ?' })) deleteRappel(rappel.id); }}
               className="p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
               title="Supprimer"
             >

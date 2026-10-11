@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { Plus, ArrowUpRight, ArrowDownRight, Wallet, Filter, Search } from 'lucide-react';
+import { useConfirm } from '../../contexts/ConfirmContext';
 
 const MOYENS_PAIEMENT = {
   especes: 'Espèces',
@@ -12,6 +13,7 @@ const MOYENS_PAIEMENT = {
 };
 
 const CaisseSection = () => {
+ const confirmer = useConfirm();
   const { 
     transactions, 
     setTransactionForm, 
@@ -184,8 +186,8 @@ const CaisseSection = () => {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-center">
                       <button 
-                        onClick={() => {
-                          if (window.confirm("Voulez-vous vraiment supprimer cette opération ? Le solde sera recalculé.")) {
+                        onClick={async () => {
+                          if (await confirmer({ titre: 'Supprimer cette opération ?', message: 'Le solde de la caisse sera recalculé.' })) {
                             deleteTransaction(t.id);
                           }
                         }}
