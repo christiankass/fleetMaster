@@ -24,7 +24,7 @@ const PrintableInvoice = ({ facture, client, services, entreprise, onClose }) =>
  <div className="bg-white rounded-lg shadow-xl max-w-6xl w-full max-h-[90vh] overflow-y-auto">
  {/* Barre d'actions */}
  <div className="sticky top-0 bg-white border-b border-gray-200 p-4 flex justify-between items-center print:hidden z-10">
- <h2 className="text-xl font-bold text-gray-900">Aperçu de la facture</h2>
+ <h2 className="text-xl font-bold text-gray-900">Aperçu {(facture?.numero || '').startsWith('DEVIS') ? 'du devis' : (facture?.numero || '').startsWith('PRO') ? 'du proforma' : 'de la facture'}</h2>
  <div className="flex gap-3">
  <button
  onClick={handlePrint}
