@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getAccessToken, clearAuthStorage } from './authStorage';
 
 const BASE_URL = '';
 
@@ -16,7 +17,7 @@ class ApiService {
 
  // Intercepteur pour ajouter le token automatiquement
  this.client.interceptors.request.use((config) => {
- const token = localStorage.getItem('accessToken');
+ const token = getAccessToken();
  if (token) {
  config.headers.Authorization = `Bearer ${token}`;
  }
@@ -29,8 +30,10 @@ class ApiService {
  (error) => {
  if (error.response?.status === 401) {
  // Token expiré ou invalide
- localStorage.removeItem('accessToken');
+ clearAuthStorage();
+ if (window.location.pathname !== '/login') {
  window.location.href = '/login';
+ }
  }
  if (error.response?.data?.detail && Array.isArray(error.response.data.detail)) {
      error.response.data.detail = error.response.data.detail.map(d => (typeof d === 'object' && d.msg) ? d.msg : String(d)).join(', ');

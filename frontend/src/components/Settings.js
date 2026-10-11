@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { BookOpen, User, Settings as SettingsIcon, Package, Database, Rocket, Save, Check, Users, Wrench, FolderOpen, Eye, Clipboard, Image, EyeOff, AlertTriangle, Building2, ShieldAlert, Lock, ShieldCheck, Edit, Briefcase, Landmark } from 'lucide-react';
 import axios from 'axios';
 import UsersSection from './sections/UsersSection';
+import { getAccessToken } from '../services/authStorage';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
@@ -140,7 +141,7 @@ const Settings = () => {
 
  const fetchSettings = async () => {
  try {
- const token = localStorage.getItem('token');
+ const token = getAccessToken();
  const response = await axios.get(`${API_URL}/api/settings`, {
  headers: { Authorization: `Bearer ${token}` }
  });
@@ -155,7 +156,7 @@ const Settings = () => {
 
  const fetchProfile = async () => {
  try {
- const token = localStorage.getItem('token');
+ const token = getAccessToken();
  const response = await axios.get(`${API_URL}/api/auth/me`, {
  headers: { Authorization: `Bearer ${token}` }
  });
@@ -174,7 +175,7 @@ const Settings = () => {
  const fetchUsers = async () => {
  setLoadingUsers(true);
  try {
- const token = localStorage.getItem('token');
+ const token = getAccessToken();
  const response = await axios.get(`${API_URL}/api/users`, {
  headers: { Authorization: `Bearer ${token}` }
  });
@@ -193,7 +194,7 @@ const Settings = () => {
  }
  setChangingRole(true);
  try {
- const token = localStorage.getItem('token');
+ const token = getAccessToken();
  await axios.put(`${API_URL}/api/users/${userId}/role`, 
  { role: newRole },
  { headers: { Authorization: `Bearer ${token}` } }
@@ -236,7 +237,7 @@ const Settings = () => {
  formData.append('file', file);
 
  try {
- const token = localStorage.getItem('token');
+ const token = getAccessToken();
  const response = await axios.post(`${API_URL}/api/auth/upload-avatar`, formData, {
  headers: {
  Authorization: `Bearer ${token}`,
@@ -248,12 +249,13 @@ const Settings = () => {
  setTimeout(() => setMessage(''), 3000);
  
  // Update local storage if needed
- const userStr = localStorage.getItem('user');
+ const userStore = localStorage.getItem('user') ? localStorage : sessionStorage;
+ const userStr = userStore.getItem('user');
  if (userStr) {
  try {
  const userObj = JSON.parse(userStr);
  userObj.avatar_url = response.data.avatar_url;
- localStorage.setItem('user', JSON.stringify(userObj));
+ userStore.setItem('user', JSON.stringify(userObj));
  // Also dispatch a custom event to update AppContext if needed
  window.dispatchEvent(new Event('avatarUpdated'));
  } catch(e) {}
@@ -275,7 +277,7 @@ const handleLogoUpload = async (e) => {
  formData.append('file', file);
 
  try {
- const token = localStorage.getItem('token');
+ const token = getAccessToken();
  const response = await axios.post(`${API_URL}/api/settings/upload-logo`, formData, {
  headers: {
  Authorization: `Bearer ${token}`,
@@ -296,7 +298,7 @@ const handleLogoUpload = async (e) => {
  const handleSave = async () => {
  setSaving(true);
  try {
- const token = localStorage.getItem('token');
+ const token = getAccessToken();
  await axios.put(`${API_URL}/api/settings`, settings, {
  headers: { Authorization: `Bearer ${token}` }
  });
@@ -313,7 +315,7 @@ const handleLogoUpload = async (e) => {
  const handleSaveProfile = async () => {
  setSavingProfile(true);
  try {
- const token = localStorage.getItem('token');
+ const token = getAccessToken();
  await axios.put(`${API_URL}/api/auth/profile`, profile, {
  headers: { Authorization: `Bearer ${token}` }
  });
@@ -339,7 +341,7 @@ const handleLogoUpload = async (e) => {
 
  setChangingPassword(true);
  try {
- const token = localStorage.getItem('token');
+ const token = getAccessToken();
  await axios.put(`${API_URL}/api/auth/change-password`, {
  current_password: passwordForm.currentPassword,
  new_password: passwordForm.newPassword

@@ -4,6 +4,7 @@ import { api } from '../services/api';
 import { useAuth } from './AuthContext';
 import { useLanguage } from './LanguageContext';
 import axios from 'axios';
+import { getAccessToken } from '../services/authStorage';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
@@ -483,7 +484,7 @@ export const AppProvider = ({ children }) => {
  method: 'POST',
  headers: {
  'Content-Type': 'application/json',
- 'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
+ 'Authorization': `Bearer ${getAccessToken()}`
  },
  body: JSON.stringify(clientForm)
  });
@@ -908,7 +909,7 @@ export const AppProvider = ({ children }) => {
  setSubscriptionLoading(true);
  setSubscriptionError(null);
 
- const token = localStorage.getItem('accessToken');
+ const token = getAccessToken();
  if (!token || !user) {
  setSubscriptionLoading(false);
  return;
@@ -947,7 +948,7 @@ export const AppProvider = ({ children }) => {
  const fetchClientSubscriptions = useCallback(async (clientId) => {
  try {
  const response = await fetch(`${API_URL}/api/clients/${clientId}/subscriptions`, {
- headers: { 'Authorization': `Bearer ${localStorage.getItem('accessToken')}` }
+ headers: { 'Authorization': `Bearer ${getAccessToken()}` }
  });
 
  if (response.ok) {
@@ -1009,7 +1010,7 @@ export const AppProvider = ({ children }) => {
  method: 'POST',
  headers: {
  'Content-Type': 'application/json',
- 'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
+ 'Authorization': `Bearer ${getAccessToken()}`
  },
  body: JSON.stringify({ client_id: clientId, vehicle_index: vehicleIndex, plan_id: planId, auto_renewal: true })
  });
@@ -1143,7 +1144,7 @@ export const AppProvider = ({ children }) => {
  if (!user) return;
 
  const refreshDataSilently = async () => {
- const storedToken = localStorage.getItem('accessToken');
+ const storedToken = getAccessToken();
  if (!storedToken) return;
 
  try {

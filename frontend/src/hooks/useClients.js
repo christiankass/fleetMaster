@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { api } from '../services/api';
+import { getAccessToken } from '../services/authStorage';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
@@ -46,7 +47,7 @@ export const useClients = ({
  method: 'POST',
  headers: {
  'Content-Type': 'application/json',
- 'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
+ 'Authorization': `Bearer ${getAccessToken()}`
  },
  body: JSON.stringify(clientForm)
  });
