@@ -3,8 +3,8 @@ from fastapi.responses import JSONResponse, FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, EmailStr, Field
-from typing import List, Optional, Dict, Any, Union
+from pydantic import BaseModel as _PydanticBaseModel, EmailStr, Field, model_validator
+from typing import List, Optional, Dict, Any, Union, get_args
 from datetime import datetime, timedelta
 import uuid
 import os
@@ -15,6 +15,28 @@ from bson import ObjectId
 from passlib.context import CryptContext
 from jose import jwt, JWTError
 import secrets
+
+
+def _accepte_texte(annotation) -> bool:
+    if annotation in (str, Any):
+        return True
+    return any(_accepte_texte(a) for a in get_args(annotation))
+
+
+class BaseModel(_PydanticBaseModel):
+    """Les formulaires envoient "" pour un champ vide : on l'ignore pour les
+    champs non textuels (dates, nombres…) afin d'appliquer la valeur par défaut."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _ignorer_chaines_vides(cls, data):
+        if isinstance(data, dict):
+            return {
+                k: v for k, v in data.items()
+                if not (v == "" and k in cls.model_fields
+                        and not _accepte_texte(cls.model_fields[k].annotation))
+            }
+        return data
 
 # Constantes pour l'application automobile
 MARQUES_AUTOMOBILES = [
@@ -759,7 +781,7 @@ def normalize_user(user_data: dict) -> dict:
 # Models
 # Modèle pour un véhicule individuel
 class SimCard(BaseModel):
-    id: Optional[str] = Field(default_factory=lambda: str(ObjectId()), alias="_id")
+    id: Optional[str] = None
     numero: str
     operateur: str
     numero_puce_ccid: Optional[str] = None
@@ -770,7 +792,7 @@ class SimCard(BaseModel):
     notes: Optional[str] = None
 
 class Chauffeur(BaseModel):
-    id: Optional[str] = Field(default_factory=lambda: str(ObjectId()), alias="_id")
+    id: Optional[str] = None
     nom: str
     prenom: str
     numero_puce_demarrage: str
@@ -1064,6 +1086,10 @@ class Mission(BaseModel):
     client_id: Optional[str] = None
     client_nom: Optional[str] = None
     technicien_id: Optional[str] = None
+    technicien_nom: Optional[str] = None
+    technicien_email: Optional[str] = None
+    description: Optional[str] = None
+    outils_assignes: List[str] = []
 
 class Transaction(BaseModel):
     id: Optional[str] = None
@@ -1240,6 +1266,9 @@ class Equipement(BaseModel):
     fournisseur: Optional[str] = None
     prix_achat_usd: Optional[float] = None
     garantie_mois: Optional[int] = None
+    notes: Optional[str] = None
+    date_creation: Optional[datetime] = None
+    date_modification: Optional[datetime] = None
 
 # Model pour les paramètres d'entreprise
 class EntrepriseSettings(BaseModel):
@@ -1443,6 +1472,15 @@ def calculer_etape_probabilite(etape: str) -> int:
     }
     return etapes_probabilite.get(etape, 50)
 
+async def trouver_service(service_id: str):
+    """Retrouve un service par son champ id ou par son _id (l'API expose l'_id)"""
+    if not service_id:
+        return None
+    service = await db.services.find_one({"id": service_id})
+    if not service and ObjectId.is_valid(service_id):
+        service = await db.services.find_one({"_id": ObjectId(service_id)})
+    return service
+
 async def hydrate_document(data: dict, model_class, line_class=None):
     """Remplit un document (Facture, Devis, etc.) à partir des données brutes"""
     # Récupérer le client
@@ -1473,8 +1511,9 @@ async def hydrate_document(data: dict, model_class, line_class=None):
             service_id = item.get('service_id')
             if not service_id: continue
             
-            service = await db.services.find_one({'id': service_id})
+            service = await trouver_service(service_id)
             if not service: continue
+            service_id = service.get('id') or str(service['_id'])
             
             quantite = float(item.get('quantite') or 1)
             
@@ -1506,6 +1545,8 @@ async def hydrate_document(data: dict, model_class, line_class=None):
                 'prix_unitaire_fc': prix_unitaire_fc,
                 'devise': devise,
                 'tva': tva_taux,
+                'total_ht_usd': ligne_ht_usd,
+                'total_ht_fc': ligne_ht_fc,
                 'total_ttc_usd': ligne_ttc_usd,
                 'total_ttc_fc': ligne_ttc_fc
             }
@@ -1917,7 +1958,7 @@ def calculer_prix_produit(prix_base: float, devise_base: str, devise_cible: str,
 
 async def mettre_a_jour_stock(service_id: str, quantite_vendue: float, motif: str = "vente"):
     """Met à jour le stock d'un service et enregistre le mouvement"""
-    service = await db.services.find_one({"id": service_id})
+    service = await trouver_service(service_id)
     if not service or not service.get("gestion_stock", False):
         return
     
@@ -1926,7 +1967,7 @@ async def mettre_a_jour_stock(service_id: str, quantite_vendue: float, motif: st
     
     # Mettre à jour le stock du service
     await db.services.update_one(
-        {"id": service_id},
+        {"_id": service["_id"]},
         {"$set": {"stock_actuel": nouveau_stock}}
     )
     
@@ -2607,6 +2648,7 @@ async def get_simcards(current_user: dict = Depends(all_authenticated())):
 async def create_simcard(simcard: SimCard, current_user: dict = Depends(manager_and_admin())):
     sim_dict = simcard.model_dump(by_alias=True, exclude={"id"})
     result = await db.simcards.insert_one(sim_dict)
+    sim_dict.pop("_id", None)
     sim_dict["id"] = str(result.inserted_id)
     return SimCard(**sim_dict)
 
@@ -2641,6 +2683,7 @@ async def get_chauffeurs(current_user: dict = Depends(all_authenticated())):
 async def create_chauffeur(chauffeur: Chauffeur, current_user: dict = Depends(manager_and_admin())):
     chauff_dict = chauffeur.model_dump(by_alias=True, exclude={"id"})
     result = await db.chauffeurs.insert_one(chauff_dict)
+    chauff_dict.pop("_id", None)
     chauff_dict["id"] = str(result.inserted_id)
     return Chauffeur(**chauff_dict)
 
@@ -2788,7 +2831,7 @@ async def get_services(current_user: dict = Depends(all_authenticated())):
 @app.get("/api/services/{service_id}", response_model=Service)
 async def get_service(service_id: str, current_user: dict = Depends(all_authenticated())):
     """Récupérer un service - Tous les utilisateurs authentifiés"""
-    service = await db.services.find_one({"id": service_id})
+    service = await trouver_service(service_id)
     if not service:
         raise HTTPException(status_code=404, detail="Service non trouvé")
     
@@ -3703,8 +3746,9 @@ async def get_proforma_by_id(proforma_id: str, current_user: dict = Depends(mana
     return Proforma(**proforma)
 
 @app.post("/api/proformas", response_model=Proforma)
-async def create_proforma(proforma: Proforma, current_user: dict = Depends(manager_and_admin())):
+async def create_proforma(proforma_data: dict, current_user: dict = Depends(manager_and_admin())):
     """Créer un nouveau proforma - Manager et Admin"""
+    proforma = await hydrate_document(proforma_data, Proforma, LigneProforma)
     proforma.id = str(uuid.uuid4())
     proforma.numero = generate_proforma_number()
     proforma.date_creation = datetime.now()
@@ -3948,6 +3992,9 @@ async def get_opportunites_filtres(current_user: dict = Depends(manager_and_admi
 @app.post("/api/opportunites", response_model=Opportunite)
 async def create_opportunite(opportunite_data: dict, current_user: dict = Depends(manager_and_admin())):
     """Créer une nouvelle opportunité - Manager et Admin"""
+    if opportunite_data.get("valeur_estimee_fc") in (None, ""):
+        opportunite_data["valeur_estimee_fc"] = convertir_devise(
+            float(opportunite_data.get("valeur_estimee_usd") or 0), "USD", "FC")
     opportunite = await hydrate_document(opportunite_data, Opportunite)
     opportunite.id = str(uuid.uuid4())
     opportunite.date_creation = datetime.now()
