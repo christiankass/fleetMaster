@@ -3,8 +3,10 @@ import { useApp } from '../../contexts/AppContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { Printer, Trash2, UserPlus } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { useConfirm } from '../../contexts/ConfirmContext';
 
 const ClientsSection = () => {
+ const confirmer = useConfirm();
  const { user: utilisateurConnecte } = useAuth();
  const peutCreer = ['admin', 'manager', 'comptable'].includes(utilisateurConnecte?.role);
  const peutGerer = ['admin', 'manager'].includes(utilisateurConnecte?.role);
@@ -34,7 +36,7 @@ const ClientsSection = () => {
  }) : [];
 
  const handleDeleteClient = async (client) => {
- if (window.confirm(t('clients.deleteConfirm') || 'Êtes-vous sûr de vouloir supprimer ce client ?')) {
+ if (await confirmer({ titre: 'Supprimer ce client ?', message: 'Le client et ses véhicules seront supprimés définitivement.' })) {
  try {
  await apiCall('DELETE', `/api/clients/${client.id}`);
  const response = await apiCall('GET', '/api/clients');

@@ -4,8 +4,10 @@ import { useAuth } from '../contexts/AuthContext';
 import { useApp } from '../contexts/AppContext';
 import axios from 'axios';
 import { messageErreur } from '../services/messageErreur';
+import { useConfirm } from '../contexts/ConfirmContext';
 
 const UserManagement = () => {
+ const confirmer = useConfirm();
  const { user, accessToken } = useAuth();
  // Liste partagée (ex. choix du technicien dans les missions)
  const { setUsers: setAppUsers } = useApp();
@@ -155,7 +157,7 @@ const UserManagement = () => {
  };
 
  const handleDelete = async (userId) => {
- if (window.confirm('Êtes-vous sûr de vouloir supprimer cet utilisateur ?')) {
+ if (await confirmer({ titre: 'Supprimer cet utilisateur ?', message: 'Il ne pourra plus se connecter à l’application.' })) {
  try {
  await apiCall('DELETE', `/api/users/${userId}`);
  showNotification('Utilisateur supprimé avec succès !');

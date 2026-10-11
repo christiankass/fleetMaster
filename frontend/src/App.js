@@ -56,8 +56,10 @@ import {
 } from './components/modals';
 import { X, Bell, BellOff } from 'lucide-react';
 import { messageErreur } from './services/messageErreur';
+import { ConfirmProvider, useConfirm } from './contexts/ConfirmContext';
 
 const AppContent = () => {
+ const confirmer = useConfirm();
  const { user } = useAuth();
  const { t } = useLanguage();
 
@@ -102,10 +104,14 @@ const AppContent = () => {
  } = useApp();
 
  const supprimerPaiement = async (paiement) => {
- const motif = window.prompt('Supprimer ce paiement ?\nMotif de la suppression :', '');
+ const motif = await confirmer({
+ titre: 'Supprimer ce paiement ?',
+ message: 'Le statut de la facture sera recalculé. Le motif est conservé dans l’historique.',
+ motif: true
+ });
  if (motif === null) return;
  try {
- await apiCall('DELETE', `/api/paiements/${paiement.id}?motif=${encodeURIComponent(motif.trim() || 'Non précisé')}`);
+ await apiCall('DELETE', `/api/paiements/${paiement.id}?motif=${encodeURIComponent(motif)}`);
  setShowFactureDetailsModal(false);
  await loadData();
  showNotification('Paiement supprimé');
@@ -369,7 +375,9 @@ function App() {
  <LanguageProvider>
  <AuthProvider>
  <AppProvider>
+ <ConfirmProvider>
  <AppContent />
+ </ConfirmProvider>
  </AppProvider>
  </AuthProvider>
  </LanguageProvider>

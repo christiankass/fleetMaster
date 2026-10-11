@@ -3,8 +3,10 @@ import { useApp } from '../../contexts/AppContext';
 import { Eye, Printer, Trash2, Plus, CreditCard } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { messageErreur } from '../../services/messageErreur';
+import { useConfirm } from '../../contexts/ConfirmContext';
 
 const FacturesSection = () => {
+ const confirmer = useConfirm();
  const { user: utilisateurConnecte } = useAuth();
  const peutGerer = ['admin', 'manager'].includes(utilisateurConnecte?.role);
  const peutEncaisser = ['admin', 'manager', 'comptable'].includes(utilisateurConnecte?.role);
@@ -70,15 +72,14 @@ const FacturesSection = () => {
  };
 
  // Le serveur archive chaque suppression avec son motif
- const demanderMotif = (libelle) => {
- const saisie = window.prompt(`Supprimer ${libelle} ?
-Motif de la suppression :`, '');
- if (saisie === null) return null;
- return saisie.trim() || 'Non précisé';
- };
+ const demanderMotif = (libelle) => confirmer({
+ titre: `Supprimer ${libelle} ?`,
+ message: 'Cette action est définitive. Le motif est conservé dans l’historique des suppressions.',
+ motif: true
+ });
 
  const handleDeleteFacture = async (facture) => {
- const motif = demanderMotif('cette facture');
+ const motif = await demanderMotif('cette facture');
  if (motif !== null) {
  try {
  await apiCall('DELETE', `/api/factures/${facture.id}?motif=${encodeURIComponent(motif)}`);
@@ -93,7 +94,7 @@ Motif de la suppression :`, '');
  };
 
  const handleDeleteDevis = async (devisItem) => {
- const motif = demanderMotif('ce devis');
+ const motif = await demanderMotif('ce devis');
  if (motif !== null) {
  try {
  await apiCall('DELETE', `/api/devis/${devisItem.id}?motif=${encodeURIComponent(motif)}`);
@@ -108,7 +109,7 @@ Motif de la suppression :`, '');
  };
 
  const handleDeleteProforma = async (proforma) => {
- const motif = demanderMotif('ce proforma');
+ const motif = await demanderMotif('ce proforma');
  if (motif !== null) {
  try {
  await apiCall('DELETE', `/api/proformas/${proforma.id}?motif=${encodeURIComponent(motif)}`);

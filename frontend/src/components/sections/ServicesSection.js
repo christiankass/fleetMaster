@@ -3,8 +3,10 @@ import { useApp } from '../../contexts/AppContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { FolderOpen, Plus } from 'lucide-react';
 import { messageErreur } from '../../services/messageErreur';
+import { useConfirm } from '../../contexts/ConfirmContext';
 
 const ServicesSection = () => {
+ const confirmer = useConfirm();
  const { t } = useLanguage();
  const {
  services,
@@ -40,7 +42,7 @@ const ServicesSection = () => {
  };
 
  const handleDeleteService = async (service) => {
- if (window.confirm('Êtes-vous sûr de vouloir supprimer ce service ?')) {
+ if (await confirmer({ titre: 'Supprimer ce service ?', message: 'Il ne pourra plus être ajouté aux factures et devis.' })) {
  try {
  await apiCall('DELETE', `/api/services/${service.id}`);
  const response = await apiCall('GET', '/api/services');
