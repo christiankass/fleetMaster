@@ -1,8 +1,11 @@
 import React from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { Printer, Trash2 } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
 
 const MissionsSection = () => {
+ const { user: utilisateurConnecte } = useAuth();
+ const peutGerer = ['admin', 'manager'].includes(utilisateurConnecte?.role);
  const {
  missions,
  closeAllModals,
@@ -34,7 +37,7 @@ const MissionsSection = () => {
  <div className="space-y-6">
  <div className="flex justify-between items-center">
  <h3 className="text-lg font-medium text-gray-900 ">Gestion des Missions</h3>
- <button 
+ {peutGerer && (<button 
  onClick={() => {
  closeAllModals();
  setShowMissionModal(true);
@@ -42,7 +45,7 @@ const MissionsSection = () => {
  className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
  >
  <span></span> + Nouvelle mission
- </button>
+ </button>)}
  </div>
 
  <div className="bg-white rounded-2xl shadow-sm border border-slate-100">
@@ -107,10 +110,10 @@ const MissionsSection = () => {
  }}
  className="text-slate-700 hover:text-green-900 "
  ><Printer size={16} aria-hidden="true" /></button>
- <button title="Supprimer" aria-label="Supprimer"
+ {peutGerer && (<button title="Supprimer" aria-label="Supprimer"
  onClick={() => handleDeleteMission(mission)}
  className="text-red-600 hover:text-red-900 "
- ><Trash2 size={16} aria-hidden="true" /></button>
+ ><Trash2 size={16} aria-hidden="true" /></button>)}
  </td>
  </tr>
  ))}

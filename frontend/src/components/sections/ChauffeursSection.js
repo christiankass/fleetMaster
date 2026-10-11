@@ -1,7 +1,11 @@
 import React, { useState } from 'react';
 import { useApp } from '../../contexts/AppContext';
+import { useAuth } from '../../contexts/AuthContext';
 
 const ChauffeursSection = () => {
+ const { user: utilisateurConnecte } = useAuth();
+ const estAdmin = ['admin'].includes(utilisateurConnecte?.role);
+ const peutGerer = ['admin', 'manager'].includes(utilisateurConnecte?.role);
   const { chauffeurs, chauffeurForm, setChauffeurForm, saveChauffeur, deleteChauffeur, editingChauffeur, setEditingChauffeur } = useApp();
   const [showForm, setShowForm] = useState(false);
 
@@ -27,7 +31,7 @@ const ChauffeursSection = () => {
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold text-gray-800">Gestion des Chauffeurs</h2>
-        <button onClick={handleAddNew} className="bg-slate-800 text-white px-4 py-2 rounded hover:bg-slate-700">+ Nouveau Chauffeur</button>
+        {peutGerer && (<button onClick={handleAddNew} className="bg-slate-800 text-white px-4 py-2 rounded hover:bg-slate-700">+ Nouveau Chauffeur</button>)}
       </div>
 
       {showForm && (
@@ -97,8 +101,8 @@ const ChauffeursSection = () => {
                   </span>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                  <button onClick={() => handleEdit(chauff)} className="text-indigo-600 hover:text-indigo-900 mr-3">Modifier</button>
-                  <button onClick={() => { if(window.confirm('Supprimer ce chauffeur ?')) deleteChauffeur(chauff.id); }} className="text-red-600 hover:text-red-900">Supprimer</button>
+                  {peutGerer && (<button onClick={() => handleEdit(chauff)} className="text-indigo-600 hover:text-indigo-900 mr-3">Modifier</button>)}
+                  {estAdmin && (<button onClick={() => { if(window.confirm('Supprimer ce chauffeur ?')) deleteChauffeur(chauff.id); }} className="text-red-600 hover:text-red-900">Supprimer</button>)}
                 </td>
               </tr>
             ))}

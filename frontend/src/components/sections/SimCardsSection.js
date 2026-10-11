@@ -1,7 +1,11 @@
 import React, { useState } from 'react';
 import { useApp } from '../../contexts/AppContext';
+import { useAuth } from '../../contexts/AuthContext';
 
 const SimCardsSection = () => {
+ const { user: utilisateurConnecte } = useAuth();
+ const estAdmin = ['admin'].includes(utilisateurConnecte?.role);
+ const peutGerer = ['admin', 'manager'].includes(utilisateurConnecte?.role);
   const { simcards, simcardForm, setSimcardForm, saveSimcard, deleteSimcard, editingSimcard, setEditingSimcard } = useApp();
   const [showForm, setShowForm] = useState(false);
 
@@ -27,7 +31,7 @@ const SimCardsSection = () => {
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold text-gray-800">Gestion des Cartes SIM</h2>
-        <button onClick={handleAddNew} className="bg-slate-800 text-white px-4 py-2 rounded hover:bg-slate-700">+ Nouvelle SIM</button>
+        {peutGerer && (<button onClick={handleAddNew} className="bg-slate-800 text-white px-4 py-2 rounded hover:bg-slate-700">+ Nouvelle SIM</button>)}
       </div>
 
       {showForm && (
@@ -110,8 +114,8 @@ const SimCardsSection = () => {
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{sim.vehicule_affecte || '-'}</td>
                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                  <button onClick={() => handleEdit(sim)} className="text-indigo-600 hover:text-indigo-900 mr-3">Modifier</button>
-                  <button onClick={() => { if(window.confirm('Supprimer cette SIM ?')) deleteSimcard(sim.id); }} className="text-red-600 hover:text-red-900">Supprimer</button>
+                  {peutGerer && (<button onClick={() => handleEdit(sim)} className="text-indigo-600 hover:text-indigo-900 mr-3">Modifier</button>)}
+                  {estAdmin && (<button onClick={() => { if(window.confirm('Supprimer cette SIM ?')) deleteSimcard(sim.id); }} className="text-red-600 hover:text-red-900">Supprimer</button>)}
                 </td>
               </tr>
             ))}

@@ -1,8 +1,11 @@
 import React from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { Eye, Printer, Trash2 } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
 
 const FacturesSection = () => {
+ const { user: utilisateurConnecte } = useAuth();
+ const peutGerer = ['admin', 'manager'].includes(utilisateurConnecte?.role);
  const {
  factures,
  devis,
@@ -136,18 +139,18 @@ const FacturesSection = () => {
  >
  <span></span> + Facture
  </button>
- <button 
+ {peutGerer && (<button 
  onClick={() => { closeAllModals(); setShowDevisModal(true); }}
  className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
  >
  <span></span> + Devis
- </button>
- <button 
+ </button>)}
+ {peutGerer && (<button 
  onClick={() => { closeAllModals(); setShowProformaModal(true); }}
  className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
  >
  <span></span> + Proforma
- </button>
+ </button>)}
  </div>
  </div>
  </div>
@@ -271,7 +274,7 @@ const FacturesSection = () => {
  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
  <button title="Voir" aria-label="Voir" onClick={() => { setSelectedDevisDetails(devisItem); setShowDevisDetailsModal(true); }} className="text-slate-900 hover:text-blue-900 "><Eye size={16} aria-hidden="true" /></button>
  <button title="Imprimer" aria-label="Imprimer" onClick={() => { setPrintFacture(devisItem); setShowPrintModal(true); }} className="text-slate-700 hover:text-green-900 "><Printer size={16} aria-hidden="true" /></button>
- <button title="Supprimer" aria-label="Supprimer" onClick={() => handleDeleteDevis(devisItem)} className="text-red-600 hover:text-red-900 "><Trash2 size={16} aria-hidden="true" /></button>
+ {peutGerer && (<button title="Supprimer" aria-label="Supprimer" onClick={() => handleDeleteDevis(devisItem)} className="text-red-600 hover:text-red-900 "><Trash2 size={16} aria-hidden="true" /></button>)}
  </td>
  </tr>
  ))}
@@ -319,7 +322,7 @@ const FacturesSection = () => {
  </td>
  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
  <button title="Imprimer" aria-label="Imprimer" onClick={() => { setPrintFacture(proforma); setShowPrintModal(true); }} className="text-slate-700 hover:text-green-900 "><Printer size={16} aria-hidden="true" /></button>
- <button title="Supprimer" aria-label="Supprimer" onClick={() => handleDeleteProforma(proforma)} className="text-red-600 hover:text-red-900 "><Trash2 size={16} aria-hidden="true" /></button>
+ {peutGerer && (<button title="Supprimer" aria-label="Supprimer" onClick={() => handleDeleteProforma(proforma)} className="text-red-600 hover:text-red-900 "><Trash2 size={16} aria-hidden="true" /></button>)}
  </td>
  </tr>
  ))}
