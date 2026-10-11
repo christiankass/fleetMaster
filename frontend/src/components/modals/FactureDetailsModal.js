@@ -1,11 +1,14 @@
 import React from 'react';
-import { ClipboardList, NotebookPen, Package, Wallet, X } from 'lucide-react';
+import { ClipboardList, NotebookPen, Package, Wallet, X, CreditCard, Trash2 } from 'lucide-react';
+import { METHODES_PAIEMENT } from './PaiementModal';
 
 const FactureDetailsModal = ({
  isOpen,
  facture,
  onClose,
- onPrint
+ onPrint,
+ paiements = [],
+ onSupprimerPaiement
 }) => {
  if (!isOpen || !facture) return null;
 
@@ -14,12 +17,14 @@ const FactureDetailsModal = ({
 
  const getStatusBadge = (statut) => {
  const styles = {
- payee: 'bg-slate-100 text-slate-900 ',
+ payee: 'bg-emerald-100 text-emerald-800 ',
+ partiellement_payee: 'bg-amber-100 text-amber-800 ',
  envoyee: 'bg-slate-100 text-slate-900 ',
  brouillon: 'bg-slate-100 text-slate-900 '
  };
  const labels = {
- payee: ' Payée',
+ payee: 'Payée',
+ partiellement_payee: 'Partiellement payée',
  envoyee: ' Envoyée',
  brouillon: ' Brouillon'
  };
@@ -114,10 +119,49 @@ const FactureDetailsModal = ({
  ${facture.total_ttc_usd ?? facture.montant_usd ?? '0.00'}
  </span>
  </div>
+ <div className="flex justify-between mt-2">
+ <span className="text-gray-500 ">Déjà payé:</span>
+ <span className="text-emerald-700 font-bold">${(facture.montant_paye_usd || 0).toFixed(2)}</span>
+ </div>
+ <div className="flex justify-between">
+ <span className="text-gray-500 ">Reste à payer:</span>
+ <span className="text-amber-700 font-bold">${Math.max(0, (facture.total_ttc_usd || 0) - (facture.montant_paye_usd || 0)).toFixed(2)}</span>
  </div>
  </div>
  </div>
  </div>
+ </div>
+
+ {/* Paiements */}
+ {paiements.length > 0 && (
+ <div className="mt-6 bg-gray-50 rounded-lg p-4">
+ <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+ <CreditCard size={18} className="mr-2" aria-hidden="true" /> Paiements ({paiements.length})
+ </h3>
+ <div className="space-y-2">
+ {paiements.map((p) => (
+ <div key={p.id} className="flex items-center justify-between bg-white rounded-lg px-4 py-2 border border-gray-200">
+ <div>
+ <p className="font-medium text-gray-900">
+ {p.devise_paiement === 'FC' ? `${p.montant_fc} FC` : `$${(p.montant_usd || 0).toFixed(2)}`}
+ <span className="ml-2 text-sm text-gray-500">{METHODES_PAIEMENT[p.methode_paiement] || p.methode_paiement}</span>
+ </p>
+ <p className="text-xs text-gray-500">
+ {p.date_paiement ? new Date(p.date_paiement).toLocaleDateString('fr-FR') : ''}
+ {p.transaction_id ? ` · Réf. ${p.transaction_id}` : ''}
+ {p.notes ? ` · ${p.notes}` : ''}
+ </p>
+ </div>
+ {onSupprimerPaiement && (
+ <button type="button" title="Supprimer ce paiement" aria-label="Supprimer ce paiement" onClick={() => onSupprimerPaiement(p)} className="text-red-500 hover:text-red-700">
+ <Trash2 size={16} aria-hidden="true" />
+ </button>
+ )}
+ </div>
+ ))}
+ </div>
+ </div>
+ )}
 
  {/* Articles/Services */}
  {lignes.length > 0 && (

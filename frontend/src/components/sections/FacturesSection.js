@@ -1,12 +1,13 @@
 import React from 'react';
 import { useApp } from '../../contexts/AppContext';
-import { Eye, Printer, Trash2, Plus } from 'lucide-react';
+import { Eye, Printer, Trash2, Plus, CreditCard } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { messageErreur } from '../../services/messageErreur';
 
 const FacturesSection = () => {
  const { user: utilisateurConnecte } = useAuth();
  const peutGerer = ['admin', 'manager'].includes(utilisateurConnecte?.role);
+ const peutEncaisser = ['admin', 'manager', 'comptable'].includes(utilisateurConnecte?.role);
  const {
  factures,
  devis,
@@ -20,6 +21,8 @@ const FacturesSection = () => {
  setShowDevisModal,
  setShowProformaModal,
  setPrintFacture,
+ setPaiementForm,
+ setShowPaiementModal,
  setShowPrintModal,
  setSelectedFactureDetails,
  setShowFactureDetailsModal,
@@ -55,6 +58,16 @@ const FacturesSection = () => {
  return (p.numero && p.numero.toLowerCase().includes(search)) || 
  (p.client_nom && p.client_nom.toLowerCase().includes(search));
  }) : [];
+
+ const ouvrirPaiement = (facture) => {
+ const reste = Math.max(0, (facture.total_ttc_usd || 0) - (facture.montant_paye_usd || 0));
+ setPaiementForm({
+ facture_id: facture.id, montant: Math.round(reste * 100) / 100, devise: 'USD',
+ methode_paiement: 'especes', date_paiement: new Date().toISOString().slice(0, 10),
+ reference_transaction: '', notes: ''
+ });
+ setShowPaiementModal(true);
+ };
 
  // Le serveur archive chaque suppression avec son motif
  const demanderMotif = (libelle) => {
@@ -111,7 +124,11 @@ Motif de la suppression :`, '');
 
  const getStatusBadge = (statut) => {
  const statusConfig = {
- 'payee': { bg: 'bg-slate-100 ', text: 'text-slate-900 ', label: ' Payée' },
+ 'payee': { bg: 'bg-emerald-100 ', text: 'text-emerald-800 ', label: 'Payée' },
+ 'partiellement_payee': { bg: 'bg-amber-100 ', text: 'text-amber-800 ', label: 'Partiellement payée' },
+ 'brouillon': { bg: 'bg-slate-100 ', text: 'text-slate-700 ', label: 'Brouillon' },
+ 'envoyee': { bg: 'bg-slate-100 ', text: 'text-slate-900 ', label: 'Envoyée' },
+ 'envoye': { bg: 'bg-slate-100 ', text: 'text-slate-900 ', label: 'Envoyé' },
  'en_attente': { bg: 'bg-slate-100 ', text: 'text-slate-900 ', label: ' En attente' },
  'annulee': { bg: 'bg-red-100 ', text: 'text-red-800 ', label: ' Annulée' },
  'accepte': { bg: 'bg-slate-100 ', text: 'text-slate-900 ', label: ' Accepté' },
@@ -229,6 +246,9 @@ Motif de la suppression :`, '');
  <div className="text-sm font-medium text-slate-700 ">
  {facture.devise === 'FC' ? `${facture.total_ttc_fc ?? 0} FC` : `$${facture.total_ttc_usd ?? facture.montant_total_usd ?? facture.total_usd ?? 0}`}
  </div>
+ {facture.statut === 'partiellement_payee' && (
+ <div className="text-xs text-amber-700">Reste ${Math.max(0, (facture.total_ttc_usd || 0) - (facture.montant_paye_usd || 0)).toFixed(2)}</div>
+ )}
  </td>
  <td className="px-6 py-4 whitespace-nowrap">{getStatusBadge(facture.statut)}</td>
  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 ">
@@ -237,6 +257,9 @@ Motif de la suppression :`, '');
  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
  <button title="Voir" aria-label="Voir" onClick={() => { setSelectedFactureDetails(facture); setShowFactureDetailsModal(true); }} className="text-slate-900 hover:text-blue-900 "><Eye size={16} aria-hidden="true" /></button>
  <button title="Imprimer" aria-label="Imprimer" onClick={() => { setPrintFacture(facture); setShowPrintModal(true); }} className="text-slate-700 hover:text-green-900 "><Printer size={16} aria-hidden="true" /></button>
+ {peutEncaisser && !['payee', 'annulee'].includes(facture.statut) && (
+ <button title="Enregistrer un paiement" aria-label="Enregistrer un paiement" onClick={() => ouvrirPaiement(facture)} className="text-emerald-700 hover:text-emerald-900 "><CreditCard size={16} aria-hidden="true" /></button>
+ )}
  <button title="Supprimer" aria-label="Supprimer" onClick={() => handleDeleteFacture(facture)} className="text-red-600 hover:text-red-900 "><Trash2 size={16} aria-hidden="true" /></button>
  </td>
  </tr>
