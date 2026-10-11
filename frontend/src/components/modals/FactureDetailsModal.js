@@ -1,4 +1,5 @@
 import React from 'react';
+import { ClipboardList, NotebookPen, Package, Wallet } from 'lucide-react';
 
 const FactureDetailsModal = ({
  isOpen,
@@ -61,7 +62,7 @@ const FactureDetailsModal = ({
  {/* Informations de la facture */}
  <div className="bg-gray-50 rounded-lg p-4">
  <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
- <span className="mr-2"></span> Informations facture
+ <ClipboardList size={18} className="mr-2" aria-hidden="true" /> Informations facture
  </h3>
  <div className="space-y-3">
  <div className="flex justify-between">
@@ -90,7 +91,7 @@ const FactureDetailsModal = ({
  {/* Montants */}
  <div className="bg-gray-50 rounded-lg p-4">
  <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
- <span className="mr-2"></span> Montants
+ <Wallet size={18} className="mr-2" aria-hidden="true" /> Montants
  </h3>
  <div className="space-y-3">
  <div className="flex justify-between">
@@ -121,7 +122,7 @@ const FactureDetailsModal = ({
  {facture.articles && facture.articles.length > 0 && (
  <div className="mt-6 bg-gray-50 rounded-lg p-4">
  <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
- <span className="mr-2"></span> Articles/Services ({facture.articles.length})
+ <Package size={18} className="mr-2" aria-hidden="true" /> Articles/Services ({facture.articles.length})
  </h3>
  <div className="overflow-x-auto">
  <table className="min-w-full divide-y divide-gray-200 ">
@@ -154,7 +155,7 @@ const FactureDetailsModal = ({
  {facture.notes && (
  <div className="mt-6 bg-gray-50 rounded-lg p-4">
  <h3 className="text-lg font-semibold text-gray-900 mb-2 flex items-center">
- <span className="mr-2"></span> Notes
+ <NotebookPen size={18} className="mr-2" aria-hidden="true" /> Notes
  </h3>
  <p className="text-gray-700 whitespace-pre-wrap">{facture.notes}</p>
  </div>

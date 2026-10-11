@@ -1,5 +1,5 @@
 import React from 'react';
-import { Map } from 'lucide-react';
+import { Map, Car, FileText, NotebookPen } from 'lucide-react';
 
 const MissionDetailsModal = ({
  isOpen,
@@ -57,7 +57,7 @@ const MissionDetailsModal = ({
  {/* Informations générales */}
  <div className="bg-gray-50 rounded-lg p-4">
  <h3 className="text-lg font-semibold text-gray-900 mb-3 flex items-center">
- <span className="mr-2"></span>
+ <NotebookPen size={18} className="mr-2" aria-hidden="true" />
  Informations générales
  </h3>
  <div className="grid grid-cols-2 gap-4">
@@ -94,7 +94,7 @@ const MissionDetailsModal = ({
  {(mission.installation || mission.equipement || mission.vehicule || mission.moto || mission.outil_installation) && (
  <div className="bg-gray-50 rounded-lg p-4">
  <h3 className="text-lg font-semibold text-gray-900 mb-3 flex items-center">
- <span className="mr-2"></span>
+ <Car size={18} className="mr-2" aria-hidden="true" />
  Ressources & Équipements
  </h3>
  <div className="grid grid-cols-2 gap-4">
@@ -136,7 +136,7 @@ const MissionDetailsModal = ({
  {(mission.rapport_installation || mission.rapport_mission || mission.autres) && (
  <div className="bg-gray-50 rounded-lg p-4">
  <h3 className="text-lg font-semibold text-gray-900 mb-3 flex items-center">
- <span className="mr-2"></span>
+ <FileText size={18} className="mr-2" aria-hidden="true" />
  Rapports & Notes
  </h3>
  <div className="space-y-3">

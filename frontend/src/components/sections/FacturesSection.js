@@ -1,6 +1,6 @@
 import React from 'react';
 import { useApp } from '../../contexts/AppContext';
-import { Eye, Printer, Trash2 } from 'lucide-react';
+import { Eye, Printer, Trash2, Plus } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 
 const FacturesSection = () => {
@@ -137,19 +137,19 @@ const FacturesSection = () => {
  onClick={() => { closeAllModals(); setShowFactureModal(true); }}
  className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
  >
- <span></span> + Facture
+ <Plus size={16} aria-hidden="true" /> Facture
  </button>
  {peutGerer && (<button 
  onClick={() => { closeAllModals(); setShowDevisModal(true); }}
  className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
  >
- <span></span> + Devis
+ <Plus size={16} aria-hidden="true" /> Devis
  </button>)}
  {peutGerer && (<button 
  onClick={() => { closeAllModals(); setShowProformaModal(true); }}
  className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
  >
- <span></span> + Proforma
+ <Plus size={16} aria-hidden="true" /> Proforma
  </button>)}
  </div>
  </div>

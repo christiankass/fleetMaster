@@ -1,5 +1,6 @@
 import React from 'react';
 import ClientTemplate from './ClientTemplate';
+import { Printer } from 'lucide-react';
 
 const PrintableClient = ({ client, entreprise, onClose }) => {
  const handlePrint = () => {
@@ -27,7 +28,7 @@ const PrintableClient = ({ client, entreprise, onClose }) => {
  onClick={handlePrint}
  className="bg-slate-900 hover:bg-slate-800 text-white px-6 py-2 rounded-lg flex items-center gap-2 transition"
  >
- <span></span>
+ <Printer size={16} aria-hidden="true" />
  Imprimer
  </button>
  <button

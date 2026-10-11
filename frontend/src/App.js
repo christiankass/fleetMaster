@@ -53,6 +53,7 @@ import {
  RappelModal,
  TransactionModal
 } from './components/modals';
+import { X, Bell, BellOff } from 'lucide-react';
 
 const AppContent = () => {
  const { user } = useAuth();
@@ -180,7 +181,7 @@ const AppContent = () => {
   }`}>
  <div className="flex items-center justify-between">
  <span>{notification.message}</span>
- <button onClick={() => setNotification(null)} className="ml-4 text-white hover:text-gray-200"></button>
+ <button onClick={() => setNotification(null)} className="ml-4 text-white hover:text-gray-200" title="Fermer" aria-label="Fermer"><X size={16} aria-hidden="true" /></button>
  </div>
  </div>
  )}
@@ -191,10 +192,10 @@ const AppContent = () => {
   <div className="bg-white rounded-2xl shadow-2xl border border-slate-100 w-full max-w-4xl max-h-[80vh] overflow-hidden">
  <div className="p-6 border-b border-gray-200 flex justify-between items-center">
  <div>
- <h2 className="text-2xl font-bold text-gray-900 "> Toutes les notifications</h2>
+ <h2 className="text-2xl font-bold text-gray-900 flex items-center"><Bell size={22} className="mr-2" aria-hidden="true" />Toutes les notifications</h2>
  <p className="text-sm text-gray-500 mt-1">Gérez toutes vos notifications système</p>
  </div>
- <button onClick={() => setShowAllNotifications(false)} className="p-2 text-gray-500 hover:text-gray-700 rounded-lg hover:bg-gray-100 transition-colors"></button>
+ <button onClick={() => setShowAllNotifications(false)} className="p-2 text-gray-500 hover:text-gray-700 rounded-lg hover:bg-gray-100 transition-colors" title="Fermer" aria-label="Fermer"><X size={20} aria-hidden="true" /></button>
  </div>
  
  {notifications.length > 0 && (
@@ -213,7 +214,7 @@ const AppContent = () => {
  <div className="p-6 overflow-y-auto max-h-[60vh]">
  {notifications.length === 0 ? (
  <div className="text-center py-12">
- <div className="text-6xl mb-4"></div>
+ <BellOff size={56} className="mx-auto mb-4 text-slate-300" aria-hidden="true" />
  <h3 className="text-lg font-semibold text-gray-900 mb-2">Aucune notification</h3>
  <p className="text-gray-500 ">Vous n&apos;avez aucune notification pour le moment.</p>
  </div>

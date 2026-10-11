@@ -2,7 +2,7 @@ import React from 'react';
 import ModalWrapper from './ModalWrapper';
 import { useApp } from '../../contexts/AppContext';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { Trash2 } from 'lucide-react';
+import { Trash2, Users, Car } from 'lucide-react';
 
 const MARQUES_AUTOMOBILES = [
  "Acura", "Alfa Romeo", "Aston Martin", "Audi", "Bentley", "BMW", "Bugatti", "Buick",
@@ -61,7 +61,7 @@ const ClientModal = () => {
  onClose={handleClose}
  title={editingClient ? t('clients.form.title.edit') : t('clients.form.title.new')}
  subtitle={t('clients.form.subtitle')}
- icon=""
+ icon={<Users size={20} aria-hidden="true" />}
  iconBg=" bg-slate-500 "
  maxWidth="max-w-4xl"
  >
@@ -135,7 +135,7 @@ const ClientModal = () => {
  {/* Véhicules */}
  <div className="space-y-4">
  <div className="flex justify-between items-center">
- <h3 className="text-lg font-medium text-gray-900 "> {t('clients.form.vehicles')}</h3>
+ <h3 className="text-lg font-medium text-gray-900 flex items-center"><Car size={18} className="mr-2" aria-hidden="true" />{t('clients.form.vehicles')}</h3>
  <button
  type="button"
  onClick={addVehicule}

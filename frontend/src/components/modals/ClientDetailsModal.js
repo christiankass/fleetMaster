@@ -1,4 +1,5 @@
 import React from 'react';
+import { Car, CarFront, ClipboardList } from 'lucide-react';
 
 const ClientDetailsModal = ({
  isOpen,
@@ -56,7 +57,7 @@ const ClientDetailsModal = ({
  {/* Informations personnelles */}
  <div className="bg-gray-50 rounded-lg p-4">
  <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
- <span className="mr-2"></span> Informations personnelles
+ <ClipboardList size={18} className="mr-2" aria-hidden="true" /> Informations personnelles
  </h3>
  <div className="space-y-3">
  <div className="flex justify-between">
@@ -98,7 +99,7 @@ const ClientDetailsModal = ({
  {/* Parc automobile */}
  <div className="bg-gray-50 rounded-lg p-4">
  <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
- <span className="mr-2"></span> Parc automobile
+ <Car size={18} className="mr-2" aria-hidden="true" /> Parc automobile
  </h3>
  <div className="space-y-4">
  <div className="flex justify-between">
@@ -127,7 +128,7 @@ const ClientDetailsModal = ({
  {client.vehicules && client.vehicules.length > 0 && (
  <div className="mt-6 bg-gray-50 rounded-lg p-4">
  <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
- <span className="mr-2"></span> Détail des véhicules
+ <CarFront size={18} className="mr-2" aria-hidden="true" /> Détail des véhicules
  </h3>
  <div className="space-y-3">
  {Array.isArray(client.vehicules) && client.vehicules.map((vehicule, index) => (

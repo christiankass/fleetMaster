@@ -1,4 +1,5 @@
 import React from 'react';
+import { ClipboardList, Lightbulb, NotebookPen, Wallet } from 'lucide-react';
 
 const OpportuniteDetailsModal = ({
  isOpen,
@@ -105,7 +106,7 @@ const OpportuniteDetailsModal = ({
  {/* Valeur estimée */}
  <div className=" bg-slate-50 rounded-lg p-6">
  <h3 className="text-lg font-semibold text-gray-900 mb-2 flex items-center">
- <span className="mr-2"></span> Valeur estimée
+ <Wallet size={18} className="mr-2" aria-hidden="true" /> Valeur estimée
  </h3>
  <p className="text-4xl font-bold text-slate-700 ">
  ${opportunite.valeur_estimee_usd?.toLocaleString() || '0'}
@@ -115,7 +116,7 @@ const OpportuniteDetailsModal = ({
  {/* Informations */}
  <div className="bg-gray-50 rounded-lg p-4">
  <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
- <span className="mr-2"></span> Informations
+ <ClipboardList size={18} className="mr-2" aria-hidden="true" /> Informations
  </h3>
  <div className="space-y-3">
  <div className="flex justify-between">
@@ -137,7 +138,7 @@ const OpportuniteDetailsModal = ({
  {opportunite.description && (
  <div className="bg-gray-50 rounded-lg p-4">
  <h3 className="text-lg font-semibold text-gray-900 mb-2 flex items-center">
- <span className="mr-2"></span> Description
+ <NotebookPen size={18} className="mr-2" aria-hidden="true" /> Description
  </h3>
  <p className="text-gray-700 whitespace-pre-wrap">{opportunite.description}</p>
  </div>
@@ -147,7 +148,7 @@ const OpportuniteDetailsModal = ({
  {opportunite.notes && (
  <div className="bg-gray-50 rounded-lg p-4">
  <h3 className="text-lg font-semibold text-gray-900 mb-2 flex items-center">
- <span className="mr-2"></span> Notes
+ <Lightbulb size={18} className="mr-2" aria-hidden="true" /> Notes
  </h3>
  <p className="text-gray-700 whitespace-pre-wrap">{opportunite.notes}</p>
  </div>

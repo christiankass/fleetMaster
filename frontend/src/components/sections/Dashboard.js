@@ -2,7 +2,7 @@ import React from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { Users, Package, FileText, DollarSign, FilePlus, Wrench, BarChart3, Calendar, CheckCircle, Clock, Trash2 } from 'lucide-react';
+import { Users, Package, FileText, DollarSign, FilePlus, Wrench, BarChart3, Calendar, CheckCircle, Clock, Trash2, Zap, ArrowRight, Target, MapPin } from 'lucide-react';
 import CalendarWidget from '../widgets/CalendarWidget';
 
 
@@ -105,7 +105,7 @@ const Dashboard = () => {
   {/* Raccourcis Actions Rapides */}
  <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
  <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
- <span className="mr-2">⚡</span>
+ <Zap size={18} className="mr-2" aria-hidden="true" />
  Actions Rapides
  </h3>
  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -126,7 +126,7 @@ const Dashboard = () => {
   <p className="text-xs text-slate-400">Créer une facture</p>
   </div>
   </div>
-  <span className="text-2xl text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity">→</span>
+  <ArrowRight size={22} className="text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity" aria-hidden="true" />
  </button>
 
  <button
@@ -146,7 +146,7 @@ const Dashboard = () => {
   <p className="text-xs text-slate-400">Créer un devis</p>
   </div>
   </div>
-  <span className="text-2xl text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity">→</span>
+  <ArrowRight size={22} className="text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity" aria-hidden="true" />
  </button>
 
  <button
@@ -165,7 +165,7 @@ const Dashboard = () => {
   <p className="text-xs text-slate-400">Ajouter un outil</p>
   </div>
   </div>
-  <span className="text-2xl text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity">→</span>
+  <ArrowRight size={22} className="text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity" aria-hidden="true" />
  </button>
 
  <button
@@ -181,7 +181,7 @@ const Dashboard = () => {
   <p className="text-xs text-slate-400">Voir les statistiques</p>
   </div>
   </div>
-  <span className="text-2xl text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity">→</span>
+  <ArrowRight size={22} className="text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity" aria-hidden="true" />
  </button>
  </div>
  </div>
@@ -193,7 +193,7 @@ const Dashboard = () => {
  {user && user.role === 'technicien' && (
  <div className="bg-white border-2 border-gray-300 rounded-lg shadow p-6">
  <h3 className="text-xl font-bold text-gray-800 mb-4 flex items-center">
- <span className="mr-2">🎯</span>
+ <Target size={20} className="mr-2" aria-hidden="true" />
  Mes Missions
  </h3>
  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -216,7 +216,7 @@ const Dashboard = () => {
  </div>
 
  <div className="mt-6">
- <h4 className="text-lg font-semibold text-gray-800 mb-3"> Missions assignées</h4>
+ <h4 className="text-lg font-semibold text-gray-800 mb-3 flex items-center"><Target size={18} className="mr-2" aria-hidden="true" />Missions assignées</h4>
  <div className="space-y-3">
  {Array.isArray(missions) && missions.slice(0, 3).map((mission) => (
  <div key={mission.id} className="bg-white border border-gray-300 rounded-lg p-4 hover:border-gray-400 hover:shadow-md transition cursor-pointer"
@@ -227,7 +227,7 @@ const Dashboard = () => {
  <div className="flex justify-between items-start">
  <div>
  <h5 className="text-gray-800 font-semibold">{mission.titre}</h5>
- <p className="text-gray-700 text-sm mt-1"> {mission.pays}, {mission.province}</p>
+ <p className="text-gray-700 text-sm mt-1 flex items-center"><MapPin size={14} className="mr-1" aria-hidden="true" />{mission.pays}, {mission.province}</p>
  <p className="text-gray-600 text-xs mt-1">{mission.nombre_jours} jour(s)</p>
  </div>
  <span className={`px-3 py-1 rounded-full text-xs font-medium `}>
@@ -251,7 +251,7 @@ const Dashboard = () => {
  </div>
 
  <div className="mt-6">
- <h4 className="text-lg font-semibold text-gray-800 mb-3"> Mes outils assignés</h4>
+ <h4 className="text-lg font-semibold text-gray-800 mb-3 flex items-center"><Wrench size={18} className="mr-2" aria-hidden="true" />Mes outils assignés</h4>
  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
  {Array.isArray(mesOutils) && mesOutils.map((outil) => (
  <div key={outil.id} className="bg-white border border-gray-300 rounded-lg p-4">

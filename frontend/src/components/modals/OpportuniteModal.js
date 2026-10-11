@@ -2,6 +2,7 @@ import React from 'react';
 import ModalWrapper from './ModalWrapper';
 import { useApp } from '../../contexts/AppContext';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { CircleDollarSign } from 'lucide-react';
 
 const FORMULAIRE_VIDE = {
  titre: '', description: '', client_id: '', valeur_estimee_usd: '', devise: 'USD',
@@ -37,7 +38,7 @@ const OpportuniteModal = () => {
  onClose={handleClose}
  title={editingOpportunite ? 'Modifier l\'offre' : t('opportunities.add')}
  subtitle="Créez ou modifiez une offre commerciale"
- icon=""
+ icon={<CircleDollarSign size={20} aria-hidden="true" />}
  iconBg=" bg-slate-500 "
  maxWidth="max-w-2xl"
  >

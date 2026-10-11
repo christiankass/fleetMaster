@@ -1,5 +1,6 @@
 import React from 'react';
 import MissionTemplate from './MissionTemplate';
+import { Printer } from 'lucide-react';
 
 const PrintableMission = ({ mission, client, entreprise, onClose }) => {
  const handlePrint = () => {
@@ -22,7 +23,7 @@ const PrintableMission = ({ mission, client, entreprise, onClose }) => {
  <h2 className="text-xl font-bold text-gray-900">Fiche mission</h2>
  <div className="flex gap-3">
  <button onClick={handlePrint} className="bg-slate-900 hover:bg-slate-800 text-white px-6 py-2 rounded-lg flex items-center gap-2 transition">
- <span></span>Imprimer
+ <Printer size={16} aria-hidden="true" />Imprimer
  </button>
  <button onClick={onClose} className="bg-gray-200 hover:bg-gray-300 text-gray-800 px-6 py-2 rounded-lg transition">Fermer</button>
  </div>

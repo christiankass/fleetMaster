@@ -2,7 +2,7 @@ import React from 'react';
 import ModalWrapper from './ModalWrapper';
 import { useApp } from '../../contexts/AppContext';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { Trash2 } from 'lucide-react';
+import { Trash2, Files } from 'lucide-react';
 
 const ProformaModal = () => {
  const { t } = useLanguage();
@@ -59,7 +59,7 @@ const ProformaModal = () => {
  onClose={handleClose}
  title="Nouveau proforma"
  subtitle="Créez un proforma pour un client"
- icon=""
+ icon={<Files size={20} aria-hidden="true" />}
  iconBg=" bg-slate-500 "
  maxWidth="max-w-4xl"
  >
