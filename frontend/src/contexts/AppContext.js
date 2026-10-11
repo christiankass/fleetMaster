@@ -148,7 +148,8 @@ export const AppProvider = ({ children }) => {
  const [missionForm, setMissionForm] = useState({
  titre: '', province: '', pays: '', nombre_jours: 1, installation: '', equipement: '',
  vehicule: '', moto: '', rapport_installation: '', rapport_mission: '', outil_installation: '',
- autres: '', client_id: '', technicien_id: '', statut: 'planifiee', outils_assignes: []
+ autres: '', client_id: '', technicien_id: '', statut: 'planifiee', outils_assignes: [],
+ date_debut: '', date_fin: '', description: ''
  });
  const [paiementForm, setPaiementForm] = useState({
  facture_id: '', montant: '', devise: 'USD', methode_paiement: 'especes', reference_transaction: '', notes: ''
@@ -278,6 +279,11 @@ export const AppProvider = ({ children }) => {
  
  try {
  setLoading(true);
+ // Ne pas appeler les routes que le rôle n'a pas le droit de lire
+ const GESTION = ['admin', 'manager'];
+ const FINANCE = ['admin', 'manager', 'comptable'];
+ const siRole = (roles, url) => roles.includes(user?.role) ? apiCall('GET', url) : Promise.reject(new Error('non autorisé'));
+
  const [
  clientsRes, servicesRes, facturesRes, statsRes, tauxRes, categoriesRes,
  usersRes, paiementsRes, devisRes, proformasRes, missionsRes,
@@ -285,22 +291,23 @@ export const AppProvider = ({ children }) => {
  ] = await Promise.allSettled([
  apiCall('GET', '/api/clients'),
  apiCall('GET', '/api/services'),
- apiCall('GET', '/api/factures'),
+ siRole(FINANCE, '/api/factures'),
  apiCall('GET', '/api/stats'),
  apiCall('GET', '/api/taux-change'),
  apiCall('GET', '/api/categories'),
- apiCall('GET', '/api/users'),
- apiCall('GET', '/api/paiements'),
- apiCall('GET', '/api/devis'),
- apiCall('GET', '/api/proformas'),
+ // Admin/support voient tous les utilisateurs ; le manager a seulement besoin des techniciens
+ ['admin', 'support'].includes(user?.role) ? apiCall('GET', '/api/users') : siRole(GESTION, '/api/techniciens'),
+ siRole(FINANCE, '/api/paiements'),
+ siRole(GESTION, '/api/devis'),
+ siRole(GESTION, '/api/proformas'),
  apiCall('GET', '/api/missions'),
- apiCall('GET', '/api/opportunites'),
- apiCall('GET', '/api/outils'),
+ siRole(GESTION, '/api/opportunites'),
+ siRole(['admin', 'manager', 'technicien'], '/api/outils'),
  apiCall('GET', '/api/equipements'),
  apiCall('GET', '/api/settings'),
  apiCall('GET', '/api/rappels'),
-        apiCall('GET', '/api/simcards'),
-        apiCall('GET', '/api/chauffeurs')
+ apiCall('GET', '/api/simcards'),
+ apiCall('GET', '/api/chauffeurs')
  ]);
 
  if (clientsRes.status === 'fulfilled') setClients(clientsRes.value.data || []);
@@ -376,7 +383,8 @@ export const AppProvider = ({ children }) => {
  setMissionForm({
  titre: '', province: '', pays: '', nombre_jours: 1, installation: '', equipement: '',
  vehicule: '', moto: '', rapport_installation: '', rapport_mission: '', outil_installation: '',
- autres: '', client_id: '', technicien_id: '', statut: 'planifiee', outils_assignes: []
+ autres: '', client_id: '', technicien_id: '', statut: 'planifiee', outils_assignes: [],
+ date_debut: '', date_fin: '', description: ''
  });
  }, []);
 
@@ -491,6 +499,8 @@ export const AppProvider = ({ children }) => {
 
  if (response.ok) {
  savedClient = await response.json();
+ // Un proforma d'abonnement a pu être généré : recharger les listes
+ if (savedClient?.proforma_id) loadData();
  } else {
  throw new Error('Erreur lors de la création du client avec proforma');
  }
@@ -527,7 +537,7 @@ export const AppProvider = ({ children }) => {
  addNotification('error', 'Erreur', 'Erreur lors de la sauvegarde du client');
  return false;
  }
- }, [clientForm, editingClient, resetClientForm, apiCall, showNotification, addNotification, t]);
+ }, [clientForm, editingClient, resetClientForm, apiCall, showNotification, addNotification, t, loadData]);
 
  // ===== FONCTIONS CRUD SERVICES =====
  const saveService = useCallback(async (e) => {
@@ -567,6 +577,10 @@ export const AppProvider = ({ children }) => {
  ...factureForm,
  items: factureForm.items.filter(item => item.service_id && item.quantite > 0)
  };
+ if (factureData.items.length === 0) {
+ showNotification('Ajoutez au moins une ligne avec un service', 'error');
+ return false;
+ }
 
  if (editingFacture) {
  await apiCall('PUT', `/api/factures/${editingFacture.id}`, factureData);
@@ -599,6 +613,10 @@ export const AppProvider = ({ children }) => {
  items: devisForm.items.filter(item => item.service_id && item.quantite > 0),
  validite_jours: parseInt(devisForm.validite_jours) || 30
  };
+ if (devisData.items.length === 0) {
+ showNotification('Ajoutez au moins une ligne avec un service', 'error');
+ return false;
+ }
 
  await apiCall('POST', '/api/devis', devisData);
 
@@ -626,6 +644,10 @@ export const AppProvider = ({ children }) => {
  items: proformaForm.items.filter(item => item.service_id && item.quantite > 0),
  validite_jours: parseInt(proformaForm.validite_jours) || 30
  };
+ if (proformaData.items.length === 0) {
+ showNotification('Ajoutez au moins une ligne avec un service', 'error');
+ return false;
+ }
 
  await apiCall('POST', '/api/proformas', proformaData);
 
@@ -1148,20 +1170,25 @@ export const AppProvider = ({ children }) => {
  if (!storedToken) return;
 
  try {
- const baseURL = process.env.REACT_APP_BACKEND_URL;
+ const baseURL = process.env.REACT_APP_BACKEND_URL || '';
  const headers = { 'Authorization': `Bearer ${storedToken}` };
+ const lire = (roles, chemin) => !roles || roles.includes(user?.role)
+ ? axios.get(`${baseURL}${chemin}`, { headers })
+ : Promise.reject(new Error('non autorisé'));
+ const GESTION = ['admin', 'manager'];
+ const FINANCE = ['admin', 'manager', 'comptable'];
 
  const [clientsRes, servicesRes, facturesRes, statsRes, paiementsRes, devisRes, proformasRes, missionsRes, outilsRes, equipementsRes] = await Promise.allSettled([
- axios.get(`${baseURL}/api/clients`, { headers }),
- axios.get(`${baseURL}/api/services`, { headers }),
- axios.get(`${baseURL}/api/factures`, { headers }),
- axios.get(`${baseURL}/api/stats`, { headers }),
- axios.get(`${baseURL}/api/paiements`, { headers }),
- axios.get(`${baseURL}/api/devis`, { headers }),
- axios.get(`${baseURL}/api/proformas`, { headers }),
- axios.get(`${baseURL}/api/missions`, { headers }),
- axios.get(`${baseURL}/api/outils`, { headers }),
- axios.get(`${baseURL}/api/equipements`, { headers })
+ lire(null, '/api/clients'),
+ lire(null, '/api/services'),
+ lire(FINANCE, '/api/factures'),
+ lire(null, '/api/stats'),
+ lire(FINANCE, '/api/paiements'),
+ lire(GESTION, '/api/devis'),
+ lire(GESTION, '/api/proformas'),
+ lire(null, '/api/missions'),
+ lire(['admin', 'manager', 'technicien'], '/api/outils'),
+ lire(null, '/api/equipements')
  ]);
 
  if (clientsRes.status === 'fulfilled') setClients(clientsRes.value.data || []);

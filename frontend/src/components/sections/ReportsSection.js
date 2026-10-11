@@ -1,21 +1,46 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../../contexts/AppContext';
+
+const JOURS_PAR_PERIODE = { week: 7, month: 30, year: 365 };
+const CIRCONFERENCE = 2 * Math.PI * 80;
+
+const liste = (valeur) => (Array.isArray(valeur) ? valeur : []);
+const totalUsd = (docs) => docs.reduce((somme, d) => somme + (d.total_ttc_usd || 0), 0);
 
 const ReportsSection = () => {
  const {
- stats,
  factures,
+ devis,
+ proformas,
  paiements,
  clients
  } = useApp();
+ const [periode, setPeriode] = useState('month');
 
  // Calcul des statistiques
- const totalFactures = Array.isArray(factures) ? factures.length : 0;
- const facturesPayees = Array.isArray(factures) ? factures.filter(f => f.statut === 'payee').length : 0;
- const facturesEnAttente = Array.isArray(factures) ? factures.filter(f => f.statut === 'en_attente').length : 0;
- 
- const totalPaiements = Array.isArray(paiements) ? paiements.reduce((sum, p) => sum + (p.montant_usd || 0), 0) : 0;
- const totalClients = Array.isArray(clients) ? clients.length : 0;
+ const toutesFactures = liste(factures);
+ const totalFactures = toutesFactures.length;
+ const facturesPayees = toutesFactures.filter(f => f.statut === 'payee').length;
+ const facturesEnAttente = toutesFactures.filter(f => !['payee', 'annulee'].includes(f.statut)).length;
+
+ const totalPaiements = liste(paiements)
+ .filter(p => !['failed', 'cancelled'].includes(p.statut))
+ .reduce((sum, p) => sum + (p.montant_usd || 0), 0);
+ const totalClients = liste(clients).length;
+
+ // Répartition des montants sur la période choisie (date de création)
+ const depuis = Date.now() - JOURS_PAR_PERIODE[periode] * 86400000;
+ const dansPeriode = (docs) => liste(docs).filter(d => d.date_creation && new Date(d.date_creation).getTime() >= depuis);
+ const montantPaye = totalUsd(dansPeriode(factures).filter(f => f.statut === 'payee'));
+ const montantDevis = totalUsd(dansPeriode(devis).filter(d => !['accepte', 'refuse', 'expire', 'converti'].includes(d.statut)));
+ const montantProformas = totalUsd(dansPeriode(proformas).filter(p => p.statut !== 'convertie'));
+ const totalPeriode = montantPaye + montantDevis + montantProformas;
+ const part = (montant) => (totalPeriode > 0 ? (montant / totalPeriode) * 100 : 0);
+ const segments = [
+ { couleur: '#10B981', pourcentage: part(montantPaye) },
+ { couleur: '#F59E0B', pourcentage: part(montantDevis) },
+ { couleur: '#3B82F6', pourcentage: part(montantProformas) }
+ ];
 
  return (
  <div className="space-y-6">
@@ -125,7 +150,8 @@ const ReportsSection = () => {
   </h3>
   <select 
   className="px-3 py-2 border border-gray-300 rounded-lg text-sm "
-  defaultValue="month"
+  value={periode}
+  onChange={(e) => setPeriode(e.target.value)}
   >
   <option value="week">Cette semaine</option>
   <option value="month">Ce mois</option>
@@ -136,12 +162,18 @@ const ReportsSection = () => {
   <div className="flex flex-col xl:flex-row items-center justify-center gap-8">
   <div className="relative w-48 h-48 xl:w-64 xl:h-64">
   <svg viewBox="0 0 200 200" className="transform -rotate-90">
-  <circle cx="100" cy="100" r="80" fill="transparent" stroke="#10B981" strokeWidth="40" strokeDasharray={`${70 * 5.027} ${100 * 5.027}`} strokeDashoffset="0" className="transition-all duration-1000" />
-  <circle cx="100" cy="100" r="80" fill="transparent" stroke="#F59E0B" strokeWidth="40" strokeDasharray={`${20 * 5.027} ${100 * 5.027}`} strokeDashoffset={`-${70 * 5.027}`} className="transition-all duration-1000" />
-  <circle cx="100" cy="100" r="80" fill="transparent" stroke="#3B82F6" strokeWidth="40" strokeDasharray={`${10 * 5.027} ${100 * 5.027}`} strokeDashoffset={`-${90 * 5.027}`} className="transition-all duration-1000" />
+  {segments.reduce((acc, seg) => {
+  acc.cercles.push(
+  <circle key={seg.couleur} cx="100" cy="100" r="80" fill="transparent" stroke={seg.couleur} strokeWidth="40"
+  strokeDasharray={`${(seg.pourcentage / 100) * CIRCONFERENCE} ${CIRCONFERENCE}`}
+  strokeDashoffset={`-${(acc.decalage / 100) * CIRCONFERENCE}`} className="transition-all duration-1000" />
+  );
+  acc.decalage += seg.pourcentage;
+  return acc;
+  }, { cercles: [], decalage: 0 }).cercles}
   <circle cx="100" cy="100" r="60" fill="white" className="" />
   <text x="100" y="95" textAnchor="middle" className="text-xs fill-gray-500 transform rotate-90" style={{ transformOrigin: 'center' }}>Total</text>
-  <text x="100" y="110" textAnchor="middle" className="text-lg font-bold fill-gray-900 transform rotate-90" style={{ transformOrigin: 'center' }}>${(stats.totalRevenue || 0).toFixed(0)}</text>
+  <text x="100" y="110" textAnchor="middle" className="text-lg font-bold fill-gray-900 transform rotate-90" style={{ transformOrigin: 'center' }}>${totalPeriode.toFixed(0)}</text>
   </svg>
   </div>
 
@@ -151,10 +183,10 @@ const ReportsSection = () => {
   <div className="w-4 h-4 rounded-full bg-emerald-500"></div>
   <div>
   <p className="text-sm font-medium text-gray-900 ">Factures payées</p>
-  <p className="text-xs text-gray-500 ">70% du total</p>
+  <p className="text-xs text-gray-500 ">{Math.round(part(montantPaye))}% du total</p>
   </div>
   </div>
-  <span className="text-sm font-bold text-gray-900 ">${((stats.totalRevenue || 0) * 0.7).toFixed(2)}</span>
+  <span className="text-sm font-bold text-gray-900 ">${montantPaye.toFixed(2)}</span>
   </div>
 
   <div className="flex items-center justify-between gap-4">
@@ -162,10 +194,10 @@ const ReportsSection = () => {
   <div className="w-4 h-4 rounded-full bg-amber-500"></div>
   <div>
   <p className="text-sm font-medium text-gray-900 ">Devis en attente</p>
-  <p className="text-xs text-gray-500 ">20% du total</p>
+  <p className="text-xs text-gray-500 ">{Math.round(part(montantDevis))}% du total</p>
   </div>
   </div>
-  <span className="text-sm font-bold text-gray-900 ">${((stats.totalRevenue || 0) * 0.2).toFixed(2)}</span>
+  <span className="text-sm font-bold text-gray-900 ">${montantDevis.toFixed(2)}</span>
   </div>
 
   <div className="flex items-center justify-between gap-4">
@@ -173,16 +205,16 @@ const ReportsSection = () => {
   <div className="w-4 h-4 rounded-full bg-blue-500"></div>
   <div>
   <p className="text-sm font-medium text-gray-900 ">Proformas</p>
-  <p className="text-xs text-gray-500 ">10% du total</p>
+  <p className="text-xs text-gray-500 ">{Math.round(part(montantProformas))}% du total</p>
   </div>
   </div>
-  <span className="text-sm font-bold text-gray-900 ">${((stats.totalRevenue || 0) * 0.1).toFixed(2)}</span>
+  <span className="text-sm font-bold text-gray-900 ">${montantProformas.toFixed(2)}</span>
   </div>
 
   <div className="pt-4 border-t border-gray-200 ">
   <div className="flex justify-between items-center">
-  <span className="text-base font-bold text-gray-900 "> Total Revenus</span>
-  <span className="text-xl font-bold text-slate-700 ">${(stats.totalRevenue || 0).toFixed(2)}</span>
+  <span className="text-base font-bold text-gray-900 "> Total sur la période</span>
+  <span className="text-xl font-bold text-slate-700 ">${totalPeriode.toFixed(2)}</span>
   </div>
   </div>
   </div>

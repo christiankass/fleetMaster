@@ -1,6 +1,6 @@
 import React from 'react';
 import { useApp } from '../../contexts/AppContext';
-import { Printer, Trash2 } from 'lucide-react';
+import { Pencil, Printer, Trash2 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 
 const MissionsSection = () => {
@@ -16,8 +16,24 @@ const MissionsSection = () => {
  setShowPrintMissionModal,
  apiCall,
  setMissions,
- showNotification
+ showNotification,
+ setMissionForm,
+ setEditingMission,
+ resetMissionForm
  } = useApp();
+
+ const handleEditMission = (mission) => {
+ closeAllModals();
+ setEditingMission(mission);
+ setMissionForm({
+ ...mission,
+ date_debut: (mission.date_debut || '').slice(0, 10),
+ date_fin: (mission.date_fin || '').slice(0, 10),
+ description: mission.description || '',
+ outils_assignes: mission.outils_assignes || []
+ });
+ setShowMissionModal(true);
+ };
 
  const handleDeleteMission = async (mission) => {
  if (window.confirm('Êtes-vous sûr de vouloir supprimer cette mission ?')) {
@@ -40,6 +56,8 @@ const MissionsSection = () => {
  {peutGerer && (<button 
  onClick={() => {
  closeAllModals();
+ setEditingMission(null);
+ resetMissionForm();
  setShowMissionModal(true);
  }}
  className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
@@ -110,6 +128,10 @@ const MissionsSection = () => {
  }}
  className="text-slate-700 hover:text-green-900 "
  ><Printer size={16} aria-hidden="true" /></button>
+ {peutGerer && (<button title="Modifier" aria-label="Modifier"
+ onClick={() => handleEditMission(mission)}
+ className="text-slate-700 hover:text-indigo-900 "
+ ><Pencil size={16} aria-hidden="true" /></button>)}
  {peutGerer && (<button title="Supprimer" aria-label="Supprimer"
  onClick={() => handleDeleteMission(mission)}
  className="text-red-600 hover:text-red-900 "

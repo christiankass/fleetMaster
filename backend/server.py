@@ -946,7 +946,7 @@ class UserLogin(BaseModel):
     remember_me: bool = False
 
 class Session(BaseModel):
-    id: Optional[str] = Field(default_factory=lambda: str(ObjectId()), alias="_id")
+    id: Optional[str] = None
     user_id: str
     user_email: str
     token: str
@@ -1557,6 +1557,8 @@ async def hydrate_document(data: dict, model_class, line_class=None):
             total_tva_usd += ligne_tva_usd
             total_tva_fc += ligne_tva_fc
             
+        if not lignes:
+            raise HTTPException(status_code=400, detail="Ajoutez au moins une ligne avec un service")
         data['lignes'] = lignes
         data['total_ht_usd'] = total_ht_usd
         data['total_ht_fc'] = total_ht_fc
@@ -1651,7 +1653,7 @@ async def create_proforma_invoice_for_subscriptions(client_id: str, vehicle_subs
         total_ligne_ttc_usd = total_ligne_ht_usd * (1 + tva / 100)
         total_ligne_ttc_fc = total_ligne_ht_fc * (1 + tva / 100)
         
-        ligne = LigneFacture(
+        ligne = LigneProforma(
             service_id=plan["id"],
             nom_service=f"Abonnement {plan['name']} - Véhicule",
             quantite=quantite,
@@ -1678,13 +1680,14 @@ async def create_proforma_invoice_for_subscriptions(client_id: str, vehicle_subs
     total_ttc_usd = total_ht_usd + total_tva_usd
     total_ttc_fc = total_ht_fc + total_tva_fc
     
-    # Créer la facture proforma
-    proforma_facture = Facture(
+    # Créer le proforma (rangé avec les autres proformas)
+    nom_client = " ".join(filter(None, [client.get("nom"), client.get("postnom"), client.get("prenom")]))
+    proforma = Proforma(
         id=str(uuid.uuid4()),
         numero=generate_proforma_number(),
         client_id=client["id"],
-        client_nom=f"{client.get('nom', '')} {client.get('postnom', '')} {client.get('prenom', '')}".strip(),
-        client_email=client["email"],
+        client_nom=nom_client,
+        client_email=client.get("email"),
         client_adresse=client.get("adresse", ""),
         devise="USD",
         lignes=lignes_facture,
@@ -1694,17 +1697,15 @@ async def create_proforma_invoice_for_subscriptions(client_id: str, vehicle_subs
         total_tva_fc=total_tva_fc,
         total_ttc_usd=total_ttc_usd,
         total_ttc_fc=total_ttc_fc,
-        statut="proforma",  # Statut spécial pour les factures proforma
+        statut="brouillon",
+        validite_jours=30,
         date_creation=datetime.now(),
-        date_echeance=datetime.now() + timedelta(days=30),
-        notes="Facture proforma générée automatiquement pour abonnements véhicules"
+        date_expiration=calculer_date_expiration(30),
+        notes="Proforma généré automatiquement pour abonnements véhicules"
     )
-    
-    # Sauvegarder la facture proforma
-    facture_dict = proforma_facture.model_dump()
-    await db.factures.insert_one(facture_dict)
-    
-    return proforma_facture.id
+    await db.proformas.insert_one(proforma.model_dump())
+
+    return proforma.id
 
 async def init_subscription_plans():
     """Initialise les plans d'abonnement par défaut"""
@@ -1771,6 +1772,13 @@ async def init_subscription_plans():
     
     await db.subscription_plans.insert_many(default_plans)
     print(f"✅ {len(default_plans)} plans d'abonnement créés")
+
+
+@app.on_event("startup")
+async def initialiser_donnees_de_base():
+    """Crée les plans Basic/Standard/Premium s'ils n'existent pas encore"""
+    await init_subscription_plans()
+    await db.sessions.create_index("token")
 
 # Authentication helper functions
 def hash_password(password: str) -> str:
@@ -1863,7 +1871,19 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Compte utilisateur désactivé"
             )
-        
+
+        # Refuser les sessions révoquées (déconnexion ou révocation par un admin)
+        session = await db.sessions.find_one({"token": token}, {"is_revoked": 1, "last_active": 1})
+        if session and session.get("is_revoked"):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Session révoquée, veuillez vous reconnecter",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        if session and datetime.utcnow() - session.get("last_active", datetime.utcnow()) > timedelta(minutes=5):
+            await db.sessions.update_one({"_id": session["_id"]}, {"$set": {"last_active": datetime.utcnow()}})
+
+        user["current_token"] = token
         return user
         
     except JWTError:
@@ -2236,7 +2256,7 @@ async def login(user_data: UserLogin):
 @app.get("/api/auth/me")
 async def get_current_user_info(current_user: dict = Depends(get_current_user)):
     """Récupère les informations de l'utilisateur connecté"""
-    user_info = {k: v for k, v in current_user.items() if k != "hashed_password"}
+    user_info = {k: v for k, v in current_user.items() if k not in ("hashed_password", "current_token")}
     return user_info
 
 @app.post("/api/auth/logout")
@@ -2246,9 +2266,36 @@ async def logout(current_user: dict = Depends(get_current_user)):
     if token:
         await db.sessions.update_many(
             {"token": token},
-            {"": {"is_revoked": True}}
+            {"$set": {"is_revoked": True}}
         )
     return {"message": "Déconnexion réussie"}
+
+@app.get("/api/sessions")
+async def get_sessions(current_user: dict = Depends(check_permissions(["admin"]))):
+    """Sessions actives (Admin) - le jeton n'est jamais renvoyé en entier"""
+    sessions = []
+    query = {"is_revoked": False, "expires_at": {"$gt": datetime.utcnow()}}
+    async for s in db.sessions.find(query).sort("last_active", -1):
+        sessions.append({
+            "id": str(s["_id"]),
+            "user_email": s.get("user_email"),
+            # Dates stockées en UTC sans fuseau : le préciser pour l'affichage
+            "created_at": s["created_at"].isoformat() + "Z" if s.get("created_at") else None,
+            "last_active": s["last_active"].isoformat() + "Z" if s.get("last_active") else None,
+            "token": (s.get("token") or "")[:12] + "…",
+            "courante": s.get("token") == current_user.get("current_token"),
+        })
+    return sessions
+
+@app.delete("/api/sessions/{session_id}")
+async def revoke_session(session_id: str, current_user: dict = Depends(check_permissions(["admin"]))):
+    """Révoque une session (Admin)"""
+    if not ObjectId.is_valid(session_id):
+        raise HTTPException(status_code=404, detail="Session non trouvée")
+    result = await db.sessions.update_one({"_id": ObjectId(session_id)}, {"$set": {"is_revoked": True}})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Session non trouvée")
+    return {"message": "Session révoquée"}
 
 @app.put("/api/auth/profile")
 async def update_profile(profile_data: dict, current_user: dict = Depends(get_current_user)):
@@ -2394,6 +2441,11 @@ async def change_password(password_data: dict, current_user: dict = Depends(get_
             {"email": current_user["email"]},
             {"$set": {"hashed_password": new_hashed_password}}
         )
+        # Fermer les autres sessions ouvertes avec l'ancien mot de passe
+        await db.sessions.update_many(
+            {"user_email": current_user["email"], "token": {"$ne": current_user.get("current_token")}},
+            {"$set": {"is_revoked": True}}
+        )
         
         return {"message": "Mot de passe modifié avec succès"}
     except HTTPException:
@@ -2417,6 +2469,15 @@ async def get_users(current_user: dict = Depends(admin_support())):
         user_without_password = {k: v for k, v in user.items() if k != "hashed_password"}
         users.append(User(**user_without_password))
     return users
+
+@app.get("/api/techniciens", response_model=List[User])
+async def get_techniciens(current_user: dict = Depends(manager_and_admin())):
+    """Liste des techniciens, pour assigner les missions (Manager et Admin)"""
+    techniciens = []
+    async for user in db.users.find({"role": "technicien"}).sort("nom", 1):
+        user["id"] = str(user.pop("_id"))
+        techniciens.append(User(**{k: v for k, v in user.items() if k != "hashed_password"}))
+    return techniciens
 
 @app.post("/api/users", response_model=User)
 async def create_user(
@@ -8135,7 +8196,7 @@ async def get_rappels(current_user: dict = Depends(get_current_user)):
 # ==========================================
 
 @app.get("/api/transactions", response_model=List[Transaction])
-async def get_transactions(current_user: dict = Depends(get_current_user)):
+async def get_transactions(current_user: dict = Depends(comptable_manager_admin())):
     try:
         transactions = []
         cursor = db.transactions.find().sort("date", -1)
@@ -8147,10 +8208,10 @@ async def get_transactions(current_user: dict = Depends(get_current_user)):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/api/transactions", response_model=Transaction)
-async def create_transaction(transaction: Transaction, current_user: dict = Depends(get_current_user)):
+async def create_transaction(transaction: Transaction, current_user: dict = Depends(comptable_manager_admin())):
     try:
         transaction_dict = transaction.dict(exclude={"id"})
-        transaction_dict["createur_id"] = str(current_user.get("_id", ""))
+        transaction_dict["createur_id"] = current_user.get("id", "")
         transaction_dict["date_creation"] = datetime.now()
         
         result = await db.transactions.insert_one(transaction_dict)
@@ -8163,7 +8224,7 @@ async def create_transaction(transaction: Transaction, current_user: dict = Depe
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.put("/api/transactions/{transaction_id}", response_model=Transaction)
-async def update_transaction(transaction_id: str, transaction: Transaction, current_user: dict = Depends(get_current_user)):
+async def update_transaction(transaction_id: str, transaction: Transaction, current_user: dict = Depends(comptable_manager_admin())):
     try:
         transaction_dict = transaction.dict(exclude={"id", "createur_id", "date_creation"}, exclude_unset=True)
         result = await db.transactions.update_one(
@@ -8180,7 +8241,7 @@ async def update_transaction(transaction_id: str, transaction: Transaction, curr
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.delete("/api/transactions/{transaction_id}")
-async def delete_transaction(transaction_id: str, current_user: dict = Depends(get_current_user)):
+async def delete_transaction(transaction_id: str, current_user: dict = Depends(comptable_manager_admin())):
     try:
         result = await db.transactions.delete_one({"_id": ObjectId(transaction_id)})
         if result.deleted_count == 0:

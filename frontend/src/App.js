@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import './App.css';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
@@ -57,6 +57,13 @@ import {
 const AppContent = () => {
  const { user } = useAuth();
  const { t } = useLanguage();
+
+ // Pas de routeur : une fois connecté, ne pas laisser « /login » dans l'adresse
+ useEffect(() => {
+ if (user && window.location.pathname === '/login') {
+ window.history.replaceState(null, '', '/');
+ }
+ }, [user]);
  
  // Utiliser le Context - Version finale simplifiée
  const {

@@ -63,7 +63,7 @@ const SessionsSection = () => {
               <tr><td colSpan="5" className="px-6 py-4 text-center text-gray-500">Aucune session active.</td></tr>
             ) : sessions.map((s) => (
               <tr key={s.id} className="hover:bg-gray-50">
-                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{s.user_email}</td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{s.user_email}{s.courante && <span className="ml-2 text-xs text-emerald-600">(cette session)</span>}</td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{new Date(s.created_at).toLocaleString()}</td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{new Date(s.last_active).toLocaleString()}</td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 font-mono text-xs">{s.token}</td>
