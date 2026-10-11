@@ -1,7 +1,7 @@
 import React from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { FolderOpen, Plus } from 'lucide-react';
+import { FolderOpen, PackagePlus } from 'lucide-react';
 import { messageErreur } from '../../services/messageErreur';
 import { useConfirm } from '../../contexts/ConfirmContext';
 
@@ -105,7 +105,7 @@ const ServicesSection = () => {
  }}
  className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
  >
- <Plus size={16} aria-hidden="true" /> Service
+ <PackagePlus size={16} aria-hidden="true" /> Service
  </button>
  </div>
  </div>

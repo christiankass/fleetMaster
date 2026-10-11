@@ -2,7 +2,7 @@ import React from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { Users, Package, FileText, DollarSign, FilePlus, Wrench, BarChart3, Calendar, CheckCircle, Clock, Trash2, Zap, ArrowRight, Target, MapPin, Plus } from 'lucide-react';
+import { Users, Package, FileText, DollarSign, FilePlus, Wrench, BarChart3, Calendar, CheckCircle, Clock, Trash2, Zap, ArrowRight, Target, MapPin, CalendarPlus } from 'lucide-react';
 import CalendarWidget from '../widgets/CalendarWidget';
 import { useConfirm } from '../../contexts/ConfirmContext';
 
@@ -98,7 +98,7 @@ const Dashboard = () => {
     onClick={() => setShowRappelModal(true)}
     className="w-full p-4 border border-slate-200 rounded-xl bg-slate-50 flex items-center justify-center border-dashed mt-4 hover:bg-slate-100 hover:border-slate-300 transition-all text-slate-600 hover:text-slate-800 flex-shrink-0"
   >
-    <p className="text-sm font-medium inline-flex items-center gap-1"><Plus size={16} aria-hidden="true" /> Ajouter un rappel</p>
+    <p className="text-sm font-medium inline-flex items-center gap-1"><CalendarPlus size={16} aria-hidden="true" /> Ajouter un rappel</p>
   </button>
   </div>
   </div>

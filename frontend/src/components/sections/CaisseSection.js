@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { Plus, ArrowUpRight, ArrowDownRight, Wallet, Filter, Search } from 'lucide-react';
+import { ArrowUpRight, ArrowDownRight, Wallet, Filter, Search } from 'lucide-react';
 import { useConfirm } from '../../contexts/ConfirmContext';
 
 const MOYENS_PAIEMENT = {
