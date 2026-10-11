@@ -29,7 +29,8 @@ import {
  SessionsSection,
  ReportsSection,
  
- CaisseSection
+ CaisseSection,
+ PaiementsSection
 } from './components/sections';
 
 // Modals refactorisés (utilisent useApp() directement)
@@ -162,6 +163,7 @@ const AppContent = () => {
  case 'clients': return <ClientsSection />;
  case 'services': return <ServicesSection />;
  case 'factures': return <FacturesSection />;
+ case 'paiements': return <PaiementsSection />;
  case 'missions': return <MissionsSection />;
  case 'sales': return <SalesSection />;
  case 'tools': return <ToolsSection />;
