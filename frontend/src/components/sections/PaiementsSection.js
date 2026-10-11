@@ -3,7 +3,7 @@ import { useApp } from '../../contexts/AppContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { messageErreur } from '../../services/messageErreur';
 import { METHODES_PAIEMENT } from '../modals/PaiementModal';
-import { CreditCard, Eye, Trash2, Search, Wallet, Hourglass, Receipt } from 'lucide-react';
+import { CreditCard, Eye, Trash2, Search, Wallet, Hourglass, Receipt, DollarSign, Banknote } from 'lucide-react';
 
 const PERIODES = {
   semaine: { libelle: 'Cette semaine', jours: 7 },
@@ -50,6 +50,8 @@ const PaiementsSection = () => {
   }, [paiements, periode, methode, recherche]);
 
   const totalPeriode = filtres.reduce((s, p) => s + (p.montant_usd || 0), 0);
+  const encaisseUSD = filtres.filter(p => p.devise_paiement !== 'FC').reduce((s, p) => s + (p.montant_usd || 0), 0);
+  const encaisseFC = filtres.filter(p => p.devise_paiement === 'FC').reduce((s, p) => s + (p.montant_fc || 0), 0);
   const parMethode = filtres.reduce((acc, p) => {
     acc[p.methode_paiement] = (acc[p.methode_paiement] || 0) + (p.montant_usd || 0);
     return acc;
@@ -116,8 +118,10 @@ const PaiementsSection = () => {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {carte(Wallet, `Encaissé – ${PERIODES[periode].libelle.toLowerCase()}`, usd(totalPeriode), `${filtres.length} paiement(s)`)}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+        {carte(DollarSign, 'Encaissé en dollars', usd(encaisseUSD), `${filtres.filter(p => p.devise_paiement !== 'FC').length} paiement(s) en USD`)}
+        {carte(Banknote, 'Encaissé en francs', `${Math.round(encaisseFC).toLocaleString('fr-FR')} FC`, `${filtres.filter(p => p.devise_paiement === 'FC').length} paiement(s) en FC`)}
+        {carte(Wallet, `Total – ${PERIODES[periode].libelle.toLowerCase()}`, usd(totalPeriode), `Équivalent en USD de ${filtres.length} paiement(s)`)}
         {carte(Hourglass, 'Reste à encaisser', usd(aEncaisser), `${facturesOuvertes} facture(s) non soldée(s)`)}
         {carte(Receipt, 'Par moyen de paiement',
           Object.keys(parMethode).length ? '' : '—',

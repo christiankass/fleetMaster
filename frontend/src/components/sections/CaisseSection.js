@@ -22,27 +22,28 @@ const CaisseSection = () => {
   } = useApp();
   const { t } = useLanguage();
 
-  // Calculs statistiques
-  const { totalEntrees, totalSorties, solde } = useMemo(() => {
+  // Calculs statistiques : par devise réelle, plus l'équivalent USD global
+  const { totalEntrees, totalSorties, solde, parDevise } = useMemo(() => {
     let entrees = 0;
     let sorties = 0;
-    if (transactions) {
-      transactions.forEach(t => {
-        if (t.type === 'entree') entrees += t.montant;
-        else if (t.type === 'sortie') sorties += t.montant;
-      });
-    }
-    return {
-      totalEntrees: entrees,
-      totalSorties: sorties,
-      solde: entrees - sorties
-    };
+    const parDevise = { USD: { entrees: 0, sorties: 0 }, FC: { entrees: 0, sorties: 0 } };
+    (transactions || []).forEach(t => {
+      const devise = t.devise === 'FC' ? 'FC' : 'USD';
+      const montantDevise = t.montant_devise ?? t.montant ?? 0;
+      if (t.type === 'entree') { entrees += t.montant || 0; parDevise[devise].entrees += montantDevise; }
+      else if (t.type === 'sortie') { sorties += t.montant || 0; parDevise[devise].sorties += montantDevise; }
+    });
+    return { totalEntrees: entrees, totalSorties: sorties, solde: entrees - sorties, parDevise };
   }, [transactions]);
+
+  const usd = (v) => `$${(v || 0).toLocaleString('fr-FR', { maximumFractionDigits: 2 })}`;
+  const fc = (v) => `${Math.round(v || 0).toLocaleString('fr-FR')} FC`;
 
   const openModal = (type) => {
     setTransactionForm({ 
       type: type, 
       montant: '', 
+      devise: 'USD',
       date: new Date().toISOString().slice(0, 16), 
       categorie: type === 'sortie' ? 'Carburant' : 'Vente', 
       description: '', 
@@ -82,9 +83,13 @@ const CaisseSection = () => {
           <div className="flex justify-between items-start">
             <div>
               <p className="text-sm font-medium text-slate-500">Solde Actuel</p>
-              <h3 className={`text-3xl font-bold mt-2 ${solde < 0 ? 'text-red-600' : 'text-slate-900'}`}>
-                ${solde.toLocaleString('fr-FR')}
+              <h3 className={`text-2xl font-bold mt-2 ${parDevise.USD.entrees - parDevise.USD.sorties < 0 ? 'text-red-600' : 'text-slate-900'}`}>
+                {usd(parDevise.USD.entrees - parDevise.USD.sorties)}
               </h3>
+              <h3 className={`text-2xl font-bold ${parDevise.FC.entrees - parDevise.FC.sorties < 0 ? 'text-red-600' : 'text-slate-900'}`}>
+                {fc(parDevise.FC.entrees - parDevise.FC.sorties)}
+              </h3>
+              <p className="text-xs text-slate-500 mt-1">Équivalent total : {usd(solde)}</p>
             </div>
             <div className="p-3 bg-slate-100 rounded-xl">
               <Wallet className="w-6 h-6 text-slate-700" />
@@ -96,9 +101,9 @@ const CaisseSection = () => {
           <div className="flex justify-between items-start">
             <div>
               <p className="text-sm font-medium text-emerald-600">Total Entrées</p>
-              <h3 className="text-2xl font-bold mt-2 text-slate-900">
-                +${totalEntrees.toLocaleString('fr-FR')}
-              </h3>
+              <h3 className="text-2xl font-bold mt-2 text-slate-900">+{usd(parDevise.USD.entrees)}</h3>
+              <h3 className="text-2xl font-bold text-slate-900">+{fc(parDevise.FC.entrees)}</h3>
+              <p className="text-xs text-slate-500 mt-1">Équivalent total : {usd(totalEntrees)}</p>
             </div>
             <div className="p-3 bg-emerald-50 rounded-xl">
               <ArrowUpRight className="w-6 h-6 text-emerald-600" />
@@ -110,9 +115,9 @@ const CaisseSection = () => {
           <div className="flex justify-between items-start">
             <div>
               <p className="text-sm font-medium text-red-600">Total Dépenses</p>
-              <h3 className="text-2xl font-bold mt-2 text-slate-900">
-                -${totalSorties.toLocaleString('fr-FR')}
-              </h3>
+              <h3 className="text-2xl font-bold mt-2 text-slate-900">-{usd(parDevise.USD.sorties)}</h3>
+              <h3 className="text-2xl font-bold text-slate-900">-{fc(parDevise.FC.sorties)}</h3>
+              <p className="text-xs text-slate-500 mt-1">Équivalent total : {usd(totalSorties)}</p>
             </div>
             <div className="p-3 bg-red-50 rounded-xl">
               <ArrowDownRight className="w-6 h-6 text-red-600" />
@@ -182,7 +187,8 @@ const CaisseSection = () => {
                       {MOYENS_PAIEMENT[t.moyen_paiement] || t.moyen_paiement}
                     </td>
                     <td className={`px-6 py-4 whitespace-nowrap text-sm font-bold text-right ${t.type === 'entree' ? 'text-emerald-600' : 'text-red-600'}`}>
-                      {t.type === 'entree' ? '+$' : '-$'}{t.montant.toLocaleString('fr-FR')}
+                      {t.type === 'entree' ? '+' : '-'}{t.devise === 'FC' ? fc(t.montant_devise) : usd(t.montant_devise ?? t.montant)}
+                      {t.devise === 'FC' && <span className="block text-xs font-normal text-slate-500">≈ {usd(t.montant)}</span>}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-center">
                       {t.paiement_id ? (

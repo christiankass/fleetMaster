@@ -400,7 +400,10 @@ export const AppProvider = ({ children }) => {
  e?.preventDefault();
  try {
  const transactionData = { ...transactionForm };
- transactionData.montant = parseFloat(transactionData.montant) || 0;
+ // Le montant saisi est dans la devise choisie ; le serveur calcule l'équivalent USD
+ transactionData.devise = transactionData.devise || 'USD';
+ transactionData.montant_devise = parseFloat(transactionData.montant) || 0;
+ delete transactionData.montant;
  if (!transactionData.date) {
  transactionData.date = new Date().toISOString();
  }

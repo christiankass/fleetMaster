@@ -1095,7 +1095,9 @@ class Mission(BaseModel):
 class Transaction(BaseModel):
     id: Optional[str] = None
     type: str  # 'entree' ou 'sortie'
-    montant: float
+    montant: Optional[float] = None  # équivalent en USD (sert au solde global)
+    devise: str = "USD"  # devise réelle de l'opération : USD ou FC
+    montant_devise: Optional[float] = None  # montant dans cette devise
     date: datetime
     categorie: str
     description: Optional[str] = None
@@ -3402,6 +3404,8 @@ async def enregistrer_paiement(donnees: PaiementCreate, current_user: dict = Dep
     entree_caisse = await db.transactions.insert_one({
         "type": "entree",
         "montant": montant_usd,
+        "devise": devise,
+        "montant_devise": montant_fc if devise == "FC" else montant_usd,
         "date": paiement["date_paiement"],
         "categorie": "Paiement facture",
         "description": f"Facture {paiement['facture_numero']} – {paiement['client_nom']}".strip(" –"),
@@ -8291,6 +8295,24 @@ async def get_rappels(current_user: dict = Depends(get_current_user)):
 # GESTION DE LA CAISSE (TRANSACTIONS)
 # ==========================================
 
+def normaliser_montants_caisse(donnees: dict) -> dict:
+    """Complète devise / montant_devise / montant (équivalent USD) d'une opération de caisse"""
+    devise = (donnees.get("devise") or "USD").upper()
+    if devise not in ("USD", "FC"):
+        raise HTTPException(status_code=400, detail="Devise inconnue (USD ou FC)")
+    montant_devise = donnees.get("montant_devise")
+    if montant_devise is None:
+        if devise == "FC":
+            raise HTTPException(status_code=400, detail="Montant en FC manquant")
+        montant_devise = donnees.get("montant")
+    if montant_devise is None or float(montant_devise) <= 0:
+        raise HTTPException(status_code=400, detail="Le montant doit être supérieur à zéro")
+    montant_devise = round(float(montant_devise), 2)
+    donnees["devise"] = devise
+    donnees["montant_devise"] = montant_devise
+    donnees["montant"] = round(montant_devise * TAUX_CHANGE["FC_TO_USD"], 2) if devise == "FC" else montant_devise
+    return donnees
+
 @app.get("/api/transactions", response_model=List[Transaction])
 async def get_transactions(current_user: dict = Depends(comptable_manager_admin())):
     try:
@@ -8298,6 +8320,9 @@ async def get_transactions(current_user: dict = Depends(comptable_manager_admin(
         cursor = db.transactions.find().sort("date", -1)
         async for t in cursor:
             t["id"] = str(t["_id"])
+            t.setdefault("devise", "USD")
+            if t.get("montant_devise") is None:
+                t["montant_devise"] = t.get("montant")
             transactions.append(Transaction(**t))
         return transactions
     except Exception as e:
@@ -8306,13 +8331,15 @@ async def get_transactions(current_user: dict = Depends(comptable_manager_admin(
 @app.post("/api/transactions", response_model=Transaction)
 async def create_transaction(transaction: Transaction, current_user: dict = Depends(comptable_manager_admin())):
     try:
-        transaction_dict = transaction.dict(exclude={"id"})
+        transaction_dict = normaliser_montants_caisse(transaction.dict(exclude={"id", "paiement_id"}))
         transaction_dict["createur_id"] = current_user.get("id", "")
         transaction_dict["date_creation"] = datetime.now()
         
         result = await db.transactions.insert_one(transaction_dict)
         transaction_dict["id"] = str(result.inserted_id)
         return Transaction(**transaction_dict)
+    except HTTPException:
+        raise
     except Exception as e:
         print("ERROR IN TRANSACTION POST:", e, type(e))
         import traceback
@@ -8328,6 +8355,11 @@ async def update_transaction(transaction_id: str, transaction: Transaction, curr
         if existant.get("paiement_id"):
             raise HTTPException(status_code=400, detail="Cette entrée provient d'un paiement de facture : modifiez ou supprimez le paiement depuis la page Paiements")
         transaction_dict = transaction.dict(exclude={"id", "createur_id", "date_creation", "paiement_id"}, exclude_unset=True)
+        if {"montant", "montant_devise", "devise"} & set(transaction_dict):
+            base = {"devise": existant.get("devise", "USD"), **transaction_dict}
+            if "devise" in transaction_dict and "montant_devise" not in transaction_dict and transaction_dict["devise"] != existant.get("devise", "USD"):
+                base.pop("montant_devise", None)
+            transaction_dict.update(normaliser_montants_caisse(base))
         result = await db.transactions.update_one(
             {"_id": ObjectId(transaction_id)},
             {"$set": transaction_dict}
