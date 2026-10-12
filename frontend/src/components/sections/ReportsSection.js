@@ -27,6 +27,9 @@ const ReportsSection = () => {
  const totalPaiements = liste(paiements)
  .filter(p => !['failed', 'cancelled'].includes(p.statut))
  .reduce((sum, p) => sum + (p.montant_usd || 0), 0);
+ const paiementsValides = liste(paiements).filter(p => !['failed', 'cancelled'].includes(p.statut));
+ const paiementsUSD = paiementsValides.filter(p => p.devise_paiement !== 'FC').reduce((s, p) => s + (p.montant_usd || 0), 0);
+ const paiementsFC = paiementsValides.filter(p => p.devise_paiement === 'FC').reduce((s, p) => s + (p.montant_fc || 0), 0);
  const totalClients = liste(clients).length;
 
  // Répartition des montants sur la période choisie (date de création)
@@ -93,6 +96,7 @@ const ReportsSection = () => {
  <div className="ml-4">
  <p className="text-sm text-gray-500 ">Total Paiements</p>
  <p className="text-2xl font-bold text-slate-900 ">${totalPaiements.toFixed(2)}</p>
+ <p className="text-xs text-gray-500">dont ${paiementsUSD.toFixed(2)} en USD et {Math.round(paiementsFC).toLocaleString('fr-FR')} FC</p>
  </div>
  </div>
  </div>

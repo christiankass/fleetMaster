@@ -51,20 +51,33 @@ const TransactionModal = ({ isOpen, onClose }) => {
           </div>
         )}
 
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
-            Montant ($) *
-          </label>
-          <input
-            type="number"
-            required
-            min="0"
-            step="0.01"
-            value={transactionForm.montant}
-            onChange={(e) => setTransactionForm({ ...transactionForm, montant: e.target.value })}
-            className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 ${isEntree ? 'border-emerald-200 focus:ring-emerald-500 text-emerald-700' : 'border-red-200 focus:ring-red-500 text-red-700'} font-bold text-lg`}
-            placeholder="Ex: 50000"
-          />
+        <div className="grid grid-cols-3 gap-3">
+          <div className="col-span-2">
+            <label className="block text-sm font-medium text-slate-700 mb-1">
+              Montant ({(transactionForm.devise || 'USD') === 'FC' ? 'FC' : '$'}) *
+            </label>
+            <input
+              type="number"
+              required
+              min="0"
+              step="0.01"
+              value={transactionForm.montant}
+              onChange={(e) => setTransactionForm({ ...transactionForm, montant: e.target.value })}
+              className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 ${isEntree ? 'border-emerald-200 focus:ring-emerald-500 text-emerald-700' : 'border-red-200 focus:ring-red-500 text-red-700'} font-bold text-lg`}
+              placeholder={(transactionForm.devise || 'USD') === 'FC' ? 'Ex: 50000' : 'Ex: 25'}
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Devise</label>
+            <select
+              value={transactionForm.devise || 'USD'}
+              onChange={(e) => setTransactionForm({ ...transactionForm, devise: e.target.value })}
+              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-500 font-bold text-lg"
+            >
+              <option value="USD">USD</option>
+              <option value="FC">FC</option>
+            </select>
+          </div>
         </div>
 
         <div>
