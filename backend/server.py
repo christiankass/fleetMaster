@@ -584,6 +584,12 @@ def normalize_equipement(equipement_data: dict) -> dict:
     
     # Valeurs par défaut
     equipement_data.setdefault("etat", "neuf")
+    # Équipements créés avant la gestion du stock : une unité, disponible si personne ne l'a
+    if equipement_data.get("quantite_stock") is None:
+        equipement_data["quantite_stock"] = 1
+        equipement_data["quantite_disponible"] = 0 if equipement_data.get("technicien_id") else 1
+    if equipement_data.get("quantite_disponible") is None:
+        equipement_data["quantite_disponible"] = equipement_data["quantite_stock"]
     
     return equipement_data
 
@@ -1254,6 +1260,8 @@ class Equipement(BaseModel):
     prix_achat_usd: Optional[float] = None
     garantie_mois: Optional[int] = None
     notes: Optional[str] = None
+    quantite_stock: int = 0
+    quantite_disponible: int = 0
     technicien_id: Optional[str] = None
     technicien_nom: Optional[str] = None
     date_affectation: Optional[datetime] = None
@@ -1262,7 +1270,12 @@ class Equipement(BaseModel):
 
 class AffectationEquipementCreate(BaseModel):
     technicien_id: str
+    quantite: int = 1
     notes: Optional[str] = None
+
+class RetourEquipement(BaseModel):
+    etat_retour: str = "bon"  # bon, endommage, perdu
+    notes_retour: Optional[str] = None
 
 # Model pour les paramètres d'entreprise
 class EntrepriseSettings(BaseModel):
@@ -5108,11 +5121,8 @@ async def update_outil(outil_id: str, outil_data: OutilCreate, current_user: dic
         if not outil_existant:
             raise HTTPException(status_code=404, detail="Outil non trouvé")
         
-        # Mettre à jour la quantité disponible si le stock total change
-        if outil_update["quantite_stock"] != outil_existant.get("quantite_stock", 0):
-            difference = outil_update["quantite_stock"] - outil_existant.get("quantite_stock", 0)
-            nouvelle_dispo = outil_existant.get("quantite_disponible", 0) + difference
-            outil_update["quantite_disponible"] = max(0, nouvelle_dispo)
+        # Le stock change uniquement par approvisionnement, affectation ou retour (traçabilité)
+        outil_update.pop("quantite_stock", None)
         
         result = await db.outils.update_one(
             {"$or": [{"id": outil_id}, {"_id": outil_id}]},
@@ -5211,7 +5221,11 @@ async def get_equipements(current_user: dict = Depends(get_current_user)):
     try:
         equipements = []
         # Un technicien ne voit que les équipements qui lui sont affectés
-        filtre = {"technicien_id": current_user["id"]} if current_user.get("role") == "technicien" else {}
+        filtre = {}
+        if current_user.get("role") == "technicien":
+            ids = await db.affectations_equipements.distinct("equipement_id", {"technicien_id": current_user["id"], "statut": "affecte"})
+            object_ids = [ObjectId(i) for i in ids if ObjectId.is_valid(i)]
+            filtre = {"$or": [{"technicien_id": current_user["id"]}, {"id": {"$in": ids}}, {"_id": {"$in": object_ids}}]}
         cursor = db.equipements.find(filtre).sort("date_creation", -1)
         async for equip in cursor:
             # Normaliser les données pour compatibilité ancien/nouveau schéma
@@ -5249,19 +5263,26 @@ async def create_equipement(equipement: Equipement, current_user: dict = Depends
     """Créer un nouvel équipement"""
     equipement.id = str(uuid.uuid4())
     equipement.technicien_id = equipement.technicien_nom = equipement.date_affectation = None
+    equipement.quantite_stock = max(0, equipement.quantite_stock or 0)
+    equipement.quantite_disponible = equipement.quantite_stock
     equipement.date_creation = datetime.now()
     equipement.date_modification = datetime.now()
     
     equipement_dict = equipement.dict()
     result = await db.equipements.insert_one(equipement_dict)
+    if equipement.quantite_stock > 0:
+        await _mouvement_equipement(equipement.id, equipement.nom, "approvisionnement", equipement.quantite_stock,
+                                    0, equipement.quantite_stock, "Stock initial", current_user,
+                                    prix=equipement.prix_achat_usd, fournisseur=equipement.fournisseur)
     
     return equipement
 
 @app.put("/api/equipements/{equipement_id}", response_model=Equipement)
 async def update_equipement(equipement_id: str, equipement_data: Equipement, current_user: dict = Depends(manager_and_admin())):
     """Mettre à jour un équipement"""
-    # L'affectation se change uniquement via /affecter et /retirer
-    equipement_dict = equipement_data.dict(exclude={'id', 'date_creation', 'technicien_id', 'technicien_nom', 'date_affectation'})
+    # Le stock et l'affectation changent uniquement par approvisionnement, affectation ou retour
+    equipement_dict = equipement_data.dict(exclude={'id', 'date_creation', 'technicien_id', 'technicien_nom', 'date_affectation',
+                                                     'quantite_stock', 'quantite_disponible'})
     equipement_dict['date_modification'] = datetime.now()
     
     result = await db.equipements.update_one(
@@ -5297,42 +5318,135 @@ async def _cloturer_affectation_equipement(equipement_id: str, utilisateur: dict
         {"$set": {"statut": "retire", "date_retrait": maintenant, "retire_par": utilisateur["email"]}}
     )
 
+async def _mouvement_equipement(equipement_id, equipement_nom, type_mouvement, quantite, stock_avant, stock_apres, motif,
+                                utilisateur, prix=None, fournisseur=None):
+    await db.mouvements_equipements.insert_one({
+        "id": str(uuid.uuid4()),
+        "equipement_id": equipement_id,
+        "equipement_nom": equipement_nom,
+        "type_mouvement": type_mouvement,
+        "quantite": quantite,
+        "stock_avant": stock_avant,
+        "stock_apres": stock_apres,
+        "motif": motif,
+        "prix_unitaire_usd": prix,
+        "fournisseur": fournisseur,
+        "date_mouvement": datetime.now(),
+        "fait_par": utilisateur["email"]
+    })
+
+def _quantites_equipement(equipement: dict):
+    normalise = normalize_equipement(dict(equipement))
+    return normalise["quantite_stock"], normalise["quantite_disponible"]
+
+@app.post("/api/equipements/{equipement_id}/approvisionner", response_model=Equipement)
+async def approvisionner_equipement(equipement_id: str, approvisionnement: ApprovisionnementOutil, current_user: dict = Depends(manager_and_admin())):
+    """Ajouter des unités au stock d'un équipement"""
+    if approvisionnement.quantite_ajoutee <= 0:
+        raise HTTPException(status_code=400, detail="La quantité doit être supérieure à 0")
+    equipement = await _trouver_equipement_brut(equipement_id)
+    stock, dispo = _quantites_equipement(equipement)
+    maj = {
+        "quantite_stock": stock + approvisionnement.quantite_ajoutee,
+        "quantite_disponible": dispo + approvisionnement.quantite_ajoutee,
+        "date_modification": datetime.now()
+    }
+    if approvisionnement.prix_unitaire_usd:
+        maj["prix_achat_usd"] = approvisionnement.prix_unitaire_usd
+    if approvisionnement.fournisseur:
+        maj["fournisseur"] = approvisionnement.fournisseur
+    await db.equipements.update_one({"_id": equipement["_id"]}, {"$set": maj})
+    await _mouvement_equipement(equipement_id, equipement.get("nom"), "approvisionnement", approvisionnement.quantite_ajoutee,
+                                stock, maj["quantite_stock"], approvisionnement.notes or "Approvisionnement", current_user,
+                                prix=approvisionnement.prix_unitaire_usd or equipement.get("prix_achat_usd"),
+                                fournisseur=approvisionnement.fournisseur or equipement.get("fournisseur"))
+    return await get_equipement_by_id(equipement_id, current_user)
+
 @app.post("/api/equipements/{equipement_id}/affecter", response_model=Equipement)
 async def affecter_equipement(equipement_id: str, affectation: AffectationEquipementCreate, current_user: dict = Depends(manager_and_admin())):
-    """Affecter un équipement à un technicien (remplace l'affectation en cours)"""
+    """Affecter une quantité d'un équipement à un technicien"""
     equipement = await _trouver_equipement_brut(equipement_id)
     technicien = await _exiger_technicien(affectation.technicien_id)
+    stock, dispo = _quantites_equipement(equipement)
+    if affectation.quantite <= 0:
+        raise HTTPException(status_code=400, detail="La quantité doit être supérieure à 0")
+    if affectation.quantite > dispo:
+        raise HTTPException(status_code=400, detail=f"Quantité non disponible. Disponible : {dispo}")
     maintenant = datetime.now()
-    await _cloturer_affectation_equipement(equipement_id, current_user, maintenant)
     await db.affectations_equipements.insert_one({
         "id": str(uuid.uuid4()),
         "equipement_id": equipement_id,
         "equipement_nom": equipement.get("nom"),
+        "numero_serie": equipement.get("numero_serie"),
         "technicien_id": affectation.technicien_id,
         "technicien_nom": _nom_technicien(technicien),
+        "quantite": affectation.quantite,
         "date_affectation": maintenant,
         "statut": "affecte",
         "notes": affectation.notes,
         "affecte_par": current_user["email"]
     })
     await db.equipements.update_one({"_id": equipement["_id"]}, {"$set": {
-        "technicien_id": affectation.technicien_id,
-        "technicien_nom": _nom_technicien(technicien),
-        "date_affectation": maintenant,
-        "date_modification": maintenant
+        "quantite_stock": stock, "quantite_disponible": dispo - affectation.quantite, "date_modification": maintenant
     }})
+    await _mouvement_equipement(equipement_id, equipement.get("nom"), "affectation", affectation.quantite, dispo,
+                                dispo - affectation.quantite, f"Affectation à {_nom_technicien(technicien)}", current_user)
     return await get_equipement_by_id(equipement_id, current_user)
 
-@app.post("/api/equipements/{equipement_id}/retirer", response_model=Equipement)
-async def retirer_equipement(equipement_id: str, current_user: dict = Depends(manager_and_admin())):
-    """Retirer l'équipement au technicien qui l'a (retour en stock)"""
-    equipement = await _trouver_equipement_brut(equipement_id)
+@app.get("/api/affectations-equipements")
+async def get_affectations_equipements(current_user: dict = Depends(technicien_manager_admin())):
+    """Affectations d'équipements (un technicien ne voit que les siennes)"""
+    filtre = {"technicien_id": current_user["id"]} if current_user.get("role") == "technicien" else {}
+    return [a async for a in db.affectations_equipements.find(filtre, {"_id": 0}).sort("date_affectation", -1)]
+
+@app.put("/api/affectations-equipements/{affectation_id}/retourner")
+async def retourner_equipement(affectation_id: str, retour: RetourEquipement, current_user: dict = Depends(technicien_manager_admin())):
+    """Enregistrer le retour d'un équipement affecté"""
+    affectation = await db.affectations_equipements.find_one({"id": affectation_id, "statut": "affecte"})
+    if not affectation:
+        raise HTTPException(status_code=404, detail="Affectation non trouvée ou déjà retournée")
+    if current_user.get("role") == "technicien" and current_user["id"] != affectation["technicien_id"]:
+        raise HTTPException(status_code=403, detail="Vous ne pouvez retourner que vos propres équipements")
+    if retour.etat_retour not in ("bon", "endommage", "perdu"):
+        raise HTTPException(status_code=400, detail="État de retour invalide")
     maintenant = datetime.now()
-    await _cloturer_affectation_equipement(equipement_id, current_user, maintenant)
-    await db.equipements.update_one({"_id": equipement["_id"]}, {"$set": {
-        "technicien_id": None, "technicien_nom": None, "date_affectation": None, "date_modification": maintenant
+    quantite = affectation.get("quantite", 1)
+    await db.affectations_equipements.update_one({"_id": affectation["_id"]}, {"$set": {
+        "statut": "retourne" if retour.etat_retour == "bon" else retour.etat_retour,
+        "date_retour": maintenant,
+        "notes_retour": retour.notes_retour,
+        "retour_par": current_user["email"]
     }})
-    return await get_equipement_by_id(equipement_id, current_user)
+    equipement = await _trouver_equipement_brut(affectation["equipement_id"])
+    stock, dispo = _quantites_equipement(equipement)
+    if retour.etat_retour == "bon":
+        nouvelle_dispo, nouveau_stock = dispo + quantite, stock
+    else:
+        # Endommagé ou perdu : l'unité sort du stock
+        nouvelle_dispo, nouveau_stock = dispo, max(0, stock - quantite)
+    maj = {"quantite_stock": nouveau_stock, "quantite_disponible": nouvelle_dispo, "date_modification": maintenant}
+    if equipement.get("technicien_id") == affectation["technicien_id"]:
+        maj.update({"technicien_id": None, "technicien_nom": None, "date_affectation": None})
+    await db.equipements.update_one({"_id": equipement["_id"]}, {"$set": maj})
+    await _mouvement_equipement(affectation["equipement_id"], affectation.get("equipement_nom"), "retour", quantite, dispo, nouvelle_dispo,
+                                f"Retour {retour.etat_retour} de {affectation.get('technicien_nom')} - {retour.notes_retour or 'Aucune note'}", current_user)
+    return {"message": "Retour enregistré", "etat": retour.etat_retour}
+
+@app.get("/api/equipements/rapports/mouvements")
+async def rapport_mouvements_equipements(date_debut: Optional[str] = None, date_fin: Optional[str] = None,
+                                         current_user: dict = Depends(technicien_manager_admin())):
+    """Approvisionnements, affectations et retours d'équipements sur une période"""
+    filtre = {}
+    try:
+        if date_debut or date_fin:
+            filtre["date_mouvement"] = {}
+            if date_debut:
+                filtre["date_mouvement"]["$gte"] = datetime.strptime(date_debut, "%Y-%m-%d")
+            if date_fin:
+                filtre["date_mouvement"]["$lte"] = datetime.strptime(date_fin, "%Y-%m-%d").replace(hour=23, minute=59, second=59)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Format de date invalide. Utilisez YYYY-MM-DD")
+    return {"mouvements": [m async for m in db.mouvements_equipements.find(filtre, {"_id": 0}).sort("date_mouvement", -1)]}
 
 @app.get("/api/equipements/{equipement_id}/affectations")
 async def historique_affectations_equipement(equipement_id: str, current_user: dict = Depends(manager_and_admin())):
@@ -5353,6 +5467,9 @@ async def supprimer_equipement(equipement_id: str, current_user: dict = Depends(
     
     if not equipement:
         raise HTTPException(status_code=404, detail="Équipement non trouvé")
+    
+    if await db.affectations_equipements.count_documents({"equipement_id": equipement_id, "statut": "affecte"}):
+        raise HTTPException(status_code=400, detail="Cet équipement est encore chez un technicien : enregistrez d'abord son retour")
     
     if "_id" in equipement and not equipement.get("id"):
         result = await db.equipements.delete_one({"_id": equipement["_id"]})
@@ -5685,11 +5802,14 @@ async def retourner_outil(affectation_id: str, retour: RetourOutil, current_user
         )
         
         # Mettre à jour la disponibilité de l'outil seulement si en bon état
-        if retour.etat_retour == "bon":
-            outil = await _trouver_outil_brut(affectation["outil_id"])
-            if outil:
-                nouvelle_dispo = outil.get("quantite_disponible", 0) + retour.quantite_retournee
-                await db.outils.update_one({"_id": outil["_id"]}, {"$set": {"quantite_disponible": nouvelle_dispo}})
+        outil = await _trouver_outil_brut(affectation["outil_id"])
+        if outil and retour.etat_retour == "bon":
+            nouvelle_dispo = outil.get("quantite_disponible", 0) + retour.quantite_retournee
+            await db.outils.update_one({"_id": outil["_id"]}, {"$set": {"quantite_disponible": nouvelle_dispo}})
+        elif outil:
+            # Endommagé ou perdu : les unités sortent du stock
+            nouveau_stock = max(0, outil.get("quantite_stock", 0) - retour.quantite_retournee)
+            await db.outils.update_one({"_id": outil["_id"]}, {"$set": {"quantite_stock": nouveau_stock}})
         
         # Enregistrer le mouvement
         mouvement = {

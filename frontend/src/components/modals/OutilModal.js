@@ -59,13 +59,16 @@ const OutilModal = () => {
 
  <div className="grid grid-cols-2 gap-4">
  <div className="space-y-2">
- <label className="block text-sm font-medium text-gray-700 ">Quantité en stock</label>
+ <label className="block text-sm font-medium text-gray-700 ">{editingOutil ? 'Quantité en stock' : 'Stock initial'}</label>
  <input
  type="number"
+ min="0"
  value={outilForm.quantite_stock}
+ disabled={!!editingOutil}
  onChange={(e) => setOutilForm({...outilForm, quantite_stock: parseInt(e.target.value) || 0})}
- className="w-full px-3 py-2 border border-gray-300 rounded-lg "
+ className="w-full px-3 py-2 border border-gray-300 rounded-lg disabled:bg-gray-100 disabled:text-gray-500"
  />
+ {editingOutil && <p className="text-xs text-gray-500">Pour ajouter du stock, utilisez le bouton « Approvisionner ».</p>}
  </div>
  <div className="space-y-2">
  <label className="block text-sm font-medium text-gray-700 ">Prix unitaire (USD)</label>

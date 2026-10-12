@@ -145,7 +145,7 @@ const ReportsSection = () => {
  {onglet === 'installations' && <RapportInstallations dansPeriode={dansPeriode} libellePeriode={`Chiffres ${libellePeriode}`} />}
  {onglet === 'caisse' && <RapportCaisse dansPeriode={dansPeriode} libellePeriode={`Chiffres ${libellePeriode}`} />}
  {onglet === 'outils' && <RapportOutils debut={debut} fin={fin} libellePeriode={`Chiffres ${libellePeriode}`} />}
- {onglet === 'equipements' && <RapportEquipements dansPeriode={dansPeriode} libellePeriode={`Chiffres ${libellePeriode}`} />}
+ {onglet === 'equipements' && <RapportEquipements debut={debut} fin={fin} libellePeriode={`Chiffres ${libellePeriode}`} />}
 
  {onglet === 'general' && (<>
  {/* Stats Cards */}

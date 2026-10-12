@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../../../contexts/AppContext';
 import {
   Target, CalendarClock, Loader, CircleCheck, Wrench, ArrowDownCircle, ArrowUpCircle, Scale,
@@ -254,48 +254,81 @@ export const RapportOutils = ({ debut, fin, libellePeriode }) => {
 };
 
 // ---------- Équipements ----------
-export const RapportEquipements = ({ dansPeriode, libellePeriode }) => {
-  const { equipements } = useApp();
-  const [critere, setCritere] = useState('acquis');
-  const tous = liste(equipements);
-  const acquis = dansPeriode(tous, e => e.date_creation);
-  const installes = dansPeriode(tous, e => e.date_installation);
-  const lignes = critere === 'installes' ? installes : critere === 'tous' ? tous : acquis;
-  const valeur = (eqs) => eqs.reduce((s, e) => s + (Number(e.prix_achat_usd) || 0), 0);
-  const parEtat = useMemo(() => tous.reduce((acc, e) => {
-    acc[e.etat || 'neuf'] = (acc[e.etat || 'neuf'] || 0) + 1;
-    return acc;
-  }, {}), [tous]);
+export const RapportEquipements = ({ debut, fin, libellePeriode }) => {
+  const { apiCall, equipements } = useApp();
+  const [mouvements, setMouvements] = useState([]);
+  const [chargement, setChargement] = useState(true);
+  const [erreur, setErreur] = useState('');
+  const [type, setType] = useState('tous');
+
+  useEffect(() => {
+    let actif = true;
+    setChargement(true);
+    const params = new URLSearchParams();
+    if (debut) params.set('date_debut', debut);
+    if (fin) params.set('date_fin', fin);
+    apiCall('GET', `/api/equipements/rapports/mouvements?${params}`)
+      .then(res => { if (actif) { setMouvements(liste(res.data?.mouvements)); setErreur(''); } })
+      .catch(() => { if (actif) { setMouvements([]); setErreur("Impossible de charger les mouvements d'équipements."); } })
+      .finally(() => { if (actif) setChargement(false); });
+    return () => { actif = false; };
+  }, [apiCall, debut, fin]);
+
+  const lignes = mouvements.filter(m => type === 'tous' || m.type_mouvement === type);
+  const quantite = (ops) => ops.reduce((s, m) => s + (Number(m.quantite) || 0), 0);
+  const appros = mouvements.filter(m => m.type_mouvement === 'approvisionnement');
+  const affectations = mouvements.filter(m => m.type_mouvement === 'affectation');
+  const retours = mouvements.filter(m => m.type_mouvement === 'retour');
+  const coutAppro = appros.reduce((s, m) => s + (Number(m.quantite) || 0) * (Number(m.prix_unitaire_usd) || 0), 0);
 
   const resume = [
-    { titre: 'Acquis sur la période', valeur: `${acquis.length} (${usd(valeur(acquis))})` },
-    { titre: 'Installés sur la période', valeur: installes.length },
-    { titre: 'Parc total', valeur: `${tous.length} (${usd(valeur(tous))})` }
+    { titre: 'Approvisionnements', valeur: `${appros.length} (${quantite(appros)} unités, ${usd(coutAppro)})` },
+    { titre: 'Affectations', valeur: `${affectations.length} (${quantite(affectations)} unités)` },
+    { titre: 'Retours', valeur: `${retours.length} (${quantite(retours)} unités)` }
   ];
   const colonnes = [
-    { titre: 'Ajouté le', valeur: e => dateFr(e.date_creation) },
+    { titre: 'Date', valeur: m => dateFr(m.date_mouvement) },
+    { titre: 'Équipement', valeur: m => m.equipement_nom || 'Équipement supprimé' },
+    { titre: 'Mouvement', valeur: m => TYPES_MOUVEMENT[m.type_mouvement] || m.type_mouvement },
+    { titre: 'Quantité', valeur: m => m.quantite },
+    { titre: 'Stock avant → après', valeur: m => (typeof m.stock_avant === 'number' ? `${m.stock_avant} → ${m.stock_apres}` : '—') },
+    { titre: 'Prix unitaire', valeur: m => (m.prix_unitaire_usd ? usd(m.prix_unitaire_usd) : '—') },
+    { titre: 'Coût', valeur: m => (m.type_mouvement === 'approvisionnement' && m.prix_unitaire_usd ? usd(m.quantite * m.prix_unitaire_usd) : '—') },
+    { titre: 'Fournisseur', valeur: m => m.fournisseur || '—' },
+    { titre: 'Motif', valeur: m => m.motif || '—', classe: 'max-w-xs' },
+    { titre: 'Fait par', valeur: m => m.fait_par || '—' }
+  ];
+
+  const stock = liste(equipements);
+  const valeurStock = stock.reduce((s, e) => s + (e.quantite_stock || 0) * (e.prix_achat_usd || 0), 0);
+  const colonnesStock = [
     { titre: 'Équipement', valeur: e => e.nom },
     { titre: 'Marque / modèle', valeur: e => [e.marque, e.modele].filter(Boolean).join(' ') || '—' },
     { titre: 'N° de série', valeur: e => e.numero_serie || '—' },
-    { titre: 'Type', valeur: e => e.type_equipement || '—' },
-    { titre: 'État', valeur: e => ETATS[e.etat] || e.etat || '—' },
-    { titre: 'Localisation', valeur: e => e.localisation || '—' },
-    { titre: 'Installé le', valeur: e => dateFr(e.date_installation) },
-    { titre: 'Fournisseur', valeur: e => e.fournisseur || '—' },
-    { titre: 'Prix d\'achat', valeur: e => (e.prix_achat_usd ? usd(e.prix_achat_usd) : '—') }
+    { titre: 'Stock', valeur: e => e.quantite_stock ?? 0 },
+    { titre: 'Disponible', valeur: e => e.quantite_disponible ?? 0 },
+    { titre: 'Chez les techniciens', valeur: e => Math.max(0, (e.quantite_stock ?? 0) - (e.quantite_disponible ?? 0)) },
+    { titre: 'Prix unitaire', valeur: e => (e.prix_achat_usd ? usd(e.prix_achat_usd) : '—') },
+    { titre: 'Valeur du stock', valeur: e => usd((e.quantite_stock || 0) * (e.prix_achat_usd || 0)) },
+    { titre: 'État', valeur: e => ETATS[e.etat] || e.etat || '—' }
   ];
 
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Carte icone={PackagePlus} titre="Acquis sur la période" valeur={acquis.length} detail={`Valeur ${usd(valeur(acquis))}`} />
-        <Carte icone={Wrench} titre="Installés sur la période" valeur={installes.length} />
-        <Carte icone={Cpu} titre="Parc total" valeur={tous.length}
-          detail={Object.entries(parEtat).map(([k, v]) => `${ETATS[k] || k} : ${v}`).join(' · ') || '—'} />
+        <Carte icone={PackagePlus} titre="Approvisionnements" valeur={`${quantite(appros)} unité(s)`} detail={`${appros.length} opération(s) — coût ${usd(coutAppro)}`} />
+        <Carte icone={PackageMinus} titre="Affectations aux techniciens" valeur={`${quantite(affectations)} unité(s)`} detail={`${affectations.length} opération(s)`} />
+        <Carte icone={Cpu} titre="Stock actuel" valeur={`${stock.reduce((s, e) => s + (e.quantite_stock || 0), 0)} unité(s)`} detail={`${stock.length} équipement(s) — valeur ${usd(valeurStock)}`} />
       </div>
-      <TableauRapport titre="Équipements" nomFichier="rapport-equipements" periode={critere === 'tous' ? 'Tout le parc' : libellePeriode}
-        resume={resume} colonnes={colonnes} lignes={lignes}
-        filtres={<SelectFiltre libelle="Équipements à afficher" valeur={critere} onChange={setCritere} options={{ acquis: 'Acquis sur la période', installes: 'Installés sur la période', tous: 'Tout le parc' }} />} />
+      {erreur && <p className="text-sm text-red-600">{erreur}</p>}
+      {chargement ? <p className="text-sm text-gray-500">Chargement des mouvements…</p> : (
+        <TableauRapport titre="Approvisionnements et mouvements d'équipements" nomFichier="rapport-equipements" periode={libellePeriode}
+          resume={resume} colonnes={colonnes} lignes={lignes}
+          filtres={<SelectFiltre libelle="Type de mouvement" valeur={type} onChange={setType} options={{ tous: 'Tous les mouvements', approvisionnement: 'Approvisionnements', affectation: 'Affectations', retour: 'Retours' }} />} />
+      )}
+      <TableauRapport titre="État actuel du stock d'équipements" nomFichier="stock-equipements" periode="État au jour de l'impression"
+        resume={[{ titre: 'Équipements', valeur: stock.length }, { titre: 'Valeur totale', valeur: usd(valeurStock) }]}
+        colonnes={colonnesStock} lignes={stock} />
     </div>
   );
 };
