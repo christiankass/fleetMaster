@@ -1,11 +1,33 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { Pencil, Printer, Trash2, Package, Wrench, UserPlus, UserMinus, Undo2 } from 'lucide-react';
-import { AffectationTechnicienModal, RetourOutilModal } from '../modals/AffectationTechnicienModal';
+import { Pencil, Printer, Trash2, Package, Wrench, UserPlus, Undo2, PackagePlus } from 'lucide-react';
+import { AffectationTechnicienModal, RetourModal, ApprovisionnementModal } from '../modals/AffectationTechnicienModal';
 import { useAuth } from '../../contexts/AuthContext';
 import { messageErreur } from '../../services/messageErreur';
 import { useConfirm } from '../../contexts/ConfirmContext';
+
+const FORM_OUTIL = {
+ nom: '', description: '', reference: '', quantite_stock: 0, prix_unitaire_usd: '',
+ fournisseur: '', date_achat: '', etat: 'neuf', localisation: '', numero_serie: ''
+};
+const FORM_EQUIPEMENT = {
+ nom: '', description: '', type_equipement: '', marque: '', modele: '', numero_serie: '',
+ puissance: '', capacite: '', tension: '', annee_fabrication: '', date_installation: '',
+ localisation: '', etat: 'neuf', fournisseur: '', prix_achat_usd: '', garantie_mois: '', notes: '', quantite_stock: 1
+};
+// Remplit le formulaire avec toutes les valeurs de la fiche (sinon la modification les efface)
+const remplirFormulaire = (modele, fiche) => Object.fromEntries(Object.entries(modele).map(([cle, defaut]) => [cle, fiche[cle] ?? defaut]));
+
+const disponibleDe = (article) => article.quantite_disponible ?? article.quantite_stock ?? 0;
+
+const th = 'px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider';
+const td = 'px-6 py-4 whitespace-nowrap text-sm text-gray-900 ';
+const bouton = 'text-slate-700 hover:text-slate-900 ';
+
+const ChezTechniciens = ({ affectations, champQuantite }) => (affectations.length === 0
+ ? <span className="text-gray-400">—</span>
+ : affectations.map(a => <div key={a.id}>{a.technicien_nom} <span className="text-gray-500">({a[champQuantite] ?? 1})</span></div>));
 
 const ToolsSection = () => {
  const confirmer = useConfirm();
@@ -34,17 +56,16 @@ const ToolsSection = () => {
  showNotification
  } = useApp();
 
- const [affectations, setAffectations] = useState([]);
+ const [affectationsOutils, setAffectationsOutils] = useState([]);
+ const [affectationsEquipements, setAffectationsEquipements] = useState([]);
  const [cibleAffectation, setCibleAffectation] = useState(null);
- const [affectationRetour, setAffectationRetour] = useState(null);
+ const [cibleApprovisionnement, setCibleApprovisionnement] = useState(null);
+ const [retour, setRetour] = useState(null);
 
  const chargerAffectations = useCallback(async () => {
- try {
- const response = await apiCall('GET', '/api/affectations');
- setAffectations(Array.isArray(response.data) ? response.data : []);
- } catch (error) {
- setAffectations([]);
- }
+ const [o, e] = await Promise.allSettled([apiCall('GET', '/api/affectations'), apiCall('GET', '/api/affectations-equipements')]);
+ setAffectationsOutils(o.status === 'fulfilled' && Array.isArray(o.value.data) ? o.value.data : []);
+ setAffectationsEquipements(e.status === 'fulfilled' && Array.isArray(e.value.data) ? e.value.data : []);
  }, [apiCall]);
 
  useEffect(() => { chargerAffectations(); }, [chargerAffectations]);
@@ -56,25 +77,26 @@ const ToolsSection = () => {
  await chargerAffectations();
  };
 
- const affectationsEnCours = affectations.filter(a => a.statut === 'affecte');
- const affectationsOutil = (outil) => affectationsEnCours.filter(a => a.outil_id === outil.id);
- const equipementsAffectes = (Array.isArray(equipements) ? equipements : []).filter(e => e.technicien_id);
+ const outilsAffectes = affectationsOutils.filter(a => a.statut === 'affecte');
+ const equipementsAffectes = affectationsEquipements.filter(a => a.statut === 'affecte');
+ const chemin = (type) => (type === 'outil' ? 'outils' : 'equipements');
 
  const validerAffectation = async (form) => {
  const cible = cibleAffectation;
+ const quantite = parseInt(form.quantite, 10) || 1;
  try {
  if (cible.type === 'outil') {
  await apiCall('POST', `/api/outils/${cible.id}/affecter`, {
  technicien_id: form.technicien_id,
- quantite_affectee: parseInt(form.quantite, 10) || 1,
+ quantite_affectee: quantite,
  date_retour_prevue: form.date_retour_prevue || null,
  notes_affectation: form.notes || null
  });
  } else {
- await apiCall('POST', `/api/equipements/${cible.id}/affecter`, { technicien_id: form.technicien_id, notes: form.notes || null });
+ await apiCall('POST', `/api/equipements/${cible.id}/affecter`, { technicien_id: form.technicien_id, quantite, notes: form.notes || null });
  }
  await rechargerTout();
- showNotification(`${cible.nom} affecté au technicien`, 'success');
+ showNotification(`${quantite} × ${cible.nom} affecté(s) au technicien`, 'success');
  return true;
  } catch (error) {
  showNotification(messageErreur(error, "Erreur lors de l'affectation"), 'error');
@@ -82,14 +104,39 @@ const ToolsSection = () => {
  }
  };
 
- const validerRetour = async (form) => {
- const a = affectationRetour;
+ const validerApprovisionnement = async (form) => {
+ const cible = cibleApprovisionnement;
  try {
- await apiCall('PUT', `/api/affectations/${a.id}/retourner`, {
- quantite_retournee: a.quantite_affectee,
+ await apiCall('POST', `/api/${chemin(cible.type)}/${cible.id}/approvisionner`, {
+ quantite_ajoutee: parseInt(form.quantite, 10) || 0,
+ prix_unitaire_usd: form.prix_unitaire_usd === '' ? null : parseFloat(form.prix_unitaire_usd),
+ fournisseur: form.fournisseur || null,
+ notes: form.notes || null
+ });
+ await rechargerTout();
+ showNotification(`Stock de ${cible.nom} approvisionné`, 'success');
+ return true;
+ } catch (error) {
+ showNotification(messageErreur(error, "Erreur lors de l'approvisionnement"), 'error');
+ return false;
+ }
+ };
+
+ const validerRetour = async (form) => {
+ const { type, affectation } = retour;
+ try {
+ if (type === 'outil') {
+ await apiCall('PUT', `/api/affectations/${affectation.id}/retourner`, {
+ quantite_retournee: affectation.quantite_affectee,
  etat_retour: form.etat_retour,
  notes_retour: form.notes_retour || null
  });
+ } else {
+ await apiCall('PUT', `/api/affectations-equipements/${affectation.id}/retourner`, {
+ etat_retour: form.etat_retour,
+ notes_retour: form.notes_retour || null
+ });
+ }
  await rechargerTout();
  showNotification('Retour enregistré', 'success');
  return true;
@@ -99,72 +146,71 @@ const ToolsSection = () => {
  }
  };
 
- const retirerEquipement = async (equipement) => {
- if (!(await confirmer({ titre: "Retirer l'équipement ?", message: `${equipement.nom} sera retiré à ${equipement.technicien_nom} et remis en stock.` }))) return;
+ const supprimer = async (type, article) => {
+ const libelle = type === 'outil' ? 'cet outil' : 'cet équipement';
+ if (!(await confirmer({ titre: `Supprimer ${libelle} ?`, message: 'Cette action est définitive.' }))) return;
  try {
- await apiCall('POST', `/api/equipements/${equipement.id}/retirer`);
+ await apiCall('DELETE', `/api/${chemin(type)}/${article.id}`);
  await rechargerTout();
- showNotification('Équipement remis en stock', 'success');
+ showNotification(type === 'outil' ? 'Outil supprimé avec succès' : 'Équipement supprimé avec succès', 'success');
  } catch (error) {
- showNotification(messageErreur(error, 'Erreur lors du retrait'), 'error');
- }
- };
-
- const handleDeleteOutil = async (outil) => {
- if (await confirmer({ titre: 'Supprimer cet outil ?', message: 'Cette action est définitive.' })) {
- try {
- await apiCall('DELETE', `/api/outils/${outil.id}`);
- const response = await apiCall('GET', '/api/outils');
- setOutils(response.data || []);
- showNotification('Outil supprimé avec succès', 'success');
- } catch (error) {
- console.error('Erreur lors de la suppression:', error);
  showNotification(messageErreur(error, 'Erreur lors de la suppression'), 'error');
- }
- }
- };
-
- const handleDeleteEquipement = async (equipement) => {
- if (await confirmer({ titre: 'Supprimer cet équipement ?', message: 'Cette action est définitive.' })) {
- try {
- await apiCall('DELETE', `/api/equipements/${equipement.id}`);
- const response = await apiCall('GET', '/api/equipements');
- setEquipements(response.data || []);
- showNotification('Équipement supprimé avec succès', 'success');
- } catch (error) {
- console.error('Erreur lors de la suppression:', error);
- showNotification(messageErreur(error, 'Erreur lors de la suppression'), 'error');
- }
  }
  };
 
  const handleEditOutil = (outil) => {
  setEditingOutil(outil);
- setOutilForm({
- nom: outil.nom || '',
- reference: outil.reference || '',
- quantite_stock: outil.quantite_stock || 0,
- prix_unitaire_usd: outil.prix_unitaire_usd || 0,
- etat: outil.etat || 'bon',
- description: outil.description || ''
- });
+ setOutilForm(remplirFormulaire(FORM_OUTIL, outil));
  setShowOutilModal(true);
  };
 
  const handleEditEquipement = (equipement) => {
  setEditingEquipement(equipement);
- setEquipementForm({
- nom: equipement.nom || '',
- numero_serie: equipement.numero_serie || '',
- marque: equipement.marque || '',
- modele: equipement.modele || '',
- date_acquisition: equipement.date_acquisition || '',
- etat: equipement.etat || 'bon',
- localisation: equipement.localisation || '',
- description: equipement.description || ''
- });
+ setEquipementForm(remplirFormulaire(FORM_EQUIPEMENT, equipement));
  setShowEquipementModal(true);
  };
+
+ const actionsStock = (type, article) => peutGerer && (
+ <>
+ <button title="Approvisionner le stock" aria-label="Approvisionner le stock" onClick={() => setCibleApprovisionnement({ type, id: article.id, nom: article.nom, stock: article.quantite_stock ?? 0, prix: type === 'outil' ? article.prix_unitaire_usd : article.prix_achat_usd, fournisseur: article.fournisseur })} className={bouton}><PackagePlus size={16} aria-hidden="true" /></button>
+ <button title="Affecter à un technicien" aria-label="Affecter à un technicien" onClick={() => setCibleAffectation({ type, id: article.id, nom: article.nom, disponible: disponibleDe(article) })} className={bouton}><UserPlus size={16} aria-hidden="true" /></button>
+ </>
+ );
+
+ const onglet = (id, libelle) => (
+ <button
+ onClick={() => setSelectedOutilTab(id)}
+ className={`pb-4 px-2 font-medium text-sm transition-colors ${selectedOutilTab === id ? 'border-b-2 border-slate-900 text-slate-900 ' : 'text-gray-500 hover:text-gray-700 '}`}
+ >
+ {libelle}
+ </button>
+ );
+
+ const tableauAffectations = (titre, Icone, lignes, colonnes, type) => (
+ <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+ <h3 className="text-lg font-medium text-gray-900 mb-4 flex items-center"><Icone size={18} className="mr-2" aria-hidden="true" />{titre}</h3>
+ <div className="overflow-x-auto border rounded-lg">
+ <table className="min-w-full divide-y divide-gray-200 text-sm">
+ <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
+ <tr>{colonnes.map(([c]) => <th key={c} className="px-4 py-3">{c}</th>)}<th className="px-4 py-3">Actions</th></tr>
+ </thead>
+ <tbody className="divide-y divide-gray-200">
+ {lignes.length === 0 ? (
+ <tr><td colSpan={colonnes.length + 1} className="px-4 py-4 text-center text-gray-500">Aucune affectation en cours</td></tr>
+ ) : lignes.map(a => (
+ <tr key={a.id} className="hover:bg-gray-50">
+ {colonnes.map(([c, valeur]) => <td key={c} className="px-4 py-3">{valeur(a)}</td>)}
+ <td className="px-4 py-3">
+ <button title="Enregistrer le retour" aria-label="Enregistrer le retour" onClick={() => setRetour({ type, affectation: a })} className="inline-flex items-center text-slate-700 hover:text-slate-900"><Undo2 size={16} className="mr-1" aria-hidden="true" />Retour</button>
+ </td>
+ </tr>
+ ))}
+ </tbody>
+ </table>
+ </div>
+ </div>
+ );
+ const dateFr = (d) => (d ? new Date(d).toLocaleDateString('fr-FR') : '—');
 
  return (
  <div className="space-y-6">
@@ -175,20 +221,14 @@ const ToolsSection = () => {
  <p className="text-gray-500 text-sm">Gestion des outils et équipements</p>
  </div>
  <div className="flex space-x-3">
- {peutGerer && (<button 
- onClick={() => {
- closeAllModals();
- setShowOutilModal(true);
- }}
+ {peutGerer && (<button
+ onClick={() => { closeAllModals(); setShowOutilModal(true); }}
  className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
  >
  <Wrench size={16} aria-hidden="true" /> Nouvel Outil
  </button>)}
- {peutGerer && (<button 
- onClick={() => {
- closeAllModals();
- setShowEquipementModal(true);
- }}
+ {peutGerer && (<button
+ onClick={() => { closeAllModals(); setShowEquipementModal(true); }}
  className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
  >
  <Package size={16} aria-hidden="true" /> Nouvel Équipement
@@ -196,41 +236,14 @@ const ToolsSection = () => {
  </div>
  </div>
 
- {/* Onglets Outils / Équipements */}
- <div className="flex space-x-4 border-b border-gray-200 ">
- <button
- onClick={() => setSelectedOutilTab('outils')}
- className={`pb-4 px-2 font-medium text-sm transition-colors ${
- selectedOutilTab === 'outils'
- ? 'border-b-2 border-slate-900 text-slate-700 '
- : 'text-gray-500 hover:text-gray-700 '
- }`}
- >
- Outils
- </button>
- <button
- onClick={() => setSelectedOutilTab('equipements')}
- className={`pb-4 px-2 font-medium text-sm transition-colors ${
- selectedOutilTab === 'equipements'
- ? 'border-b-2 border-slate-900 text-slate-900 '
- : 'text-gray-500 hover:text-gray-700 '
- }`}
- >
- Équipements
- </button>
- <button
- onClick={() => setSelectedOutilTab('affectations')}
- className={`pb-4 px-2 font-medium text-sm transition-colors ${
- selectedOutilTab === 'affectations'
- ? 'border-b-2 border-slate-900 text-slate-900 '
- : 'text-gray-500 hover:text-gray-700 '
- }`}
- >
- Affectations aux techniciens ({affectationsEnCours.length + equipementsAffectes.length})
- </button>
+ {/* Onglets */}
+ <div className="flex flex-wrap gap-x-4 border-b border-gray-200 ">
+ {onglet('outils', 'Outils')}
+ {onglet('equipements', 'Équipements')}
+ {onglet('affectations', `Affectations aux techniciens (${outilsAffectes.length + equipementsAffectes.length})`)}
  </div>
 
- {/* Contenu Outils */}
+ {/* Outils */}
  {selectedOutilTab === 'outils' && (
  <div className="bg-white rounded-2xl shadow-sm border border-slate-100">
  <div className="p-6">
@@ -238,12 +251,8 @@ const ToolsSection = () => {
  <table className="min-w-full divide-y divide-gray-200 ">
  <thead className="bg-gray-50 ">
  <tr>
- <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Outil</th>
- <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Stock</th>
- <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Disponible</th>
- <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Chez les techniciens</th>
- <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Prix USD</th>
- <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+ <th className={th}>Outil</th><th className={th}>Stock</th><th className={th}>Disponible</th>
+ <th className={th}>Chez les techniciens</th><th className={th}>Prix USD</th><th className={th}>Actions</th>
  </tr>
  </thead>
  <tbody className="bg-white divide-y divide-gray-200 ">
@@ -251,21 +260,17 @@ const ToolsSection = () => {
  <tr key={outil.id} className="hover:bg-gray-50 ">
  <td className="px-6 py-4 whitespace-nowrap">
  <div className="text-sm font-medium text-gray-900 ">{outil.nom}</div>
- <div className="text-sm text-gray-500 ">Réf: {outil.reference}</div>
+ <div className="text-sm text-gray-500 ">Réf: {outil.reference || '—'}</div>
  </td>
- <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 ">{outil.quantite_stock}</td>
- <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 ">{outil.quantite_disponible ?? outil.quantite_stock}</td>
- <td className="px-6 py-4 text-sm text-gray-900 ">
- {affectationsOutil(outil).length === 0 ? <span className="text-gray-400">—</span> : affectationsOutil(outil).map(a => (
- <div key={a.id}>{a.technicien_nom} <span className="text-gray-500">({a.quantite_affectee})</span></div>
- ))}
- </td>
- <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 ">${outil.prix_unitaire_usd}</td>
+ <td className={td}>{outil.quantite_stock ?? 0}</td>
+ <td className={td}>{disponibleDe(outil)}</td>
+ <td className="px-6 py-4 text-sm text-gray-900 "><ChezTechniciens affectations={outilsAffectes.filter(a => a.outil_id === outil.id)} champQuantite="quantite_affectee" /></td>
+ <td className={td}>{outil.prix_unitaire_usd ? `$${outil.prix_unitaire_usd}` : '—'}</td>
  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
- {peutGerer && (<button title="Affecter à un technicien" aria-label="Affecter à un technicien" onClick={() => setCibleAffectation({ type: 'outil', id: outil.id, nom: outil.nom, disponible: outil.quantite_disponible ?? outil.quantite_stock })} className="text-slate-700 hover:text-slate-900 "><UserPlus size={16} aria-hidden="true" /></button>)}
- {peutGerer && (<button title="Modifier" aria-label="Modifier" onClick={() => handleEditOutil(outil)} className="text-slate-700 hover:text-indigo-900 "><Pencil size={16} aria-hidden="true" /></button>)}
- <button title="Imprimer" aria-label="Imprimer" onClick={() => { setPrintOutil(outil); setShowPrintOutilModal(true); }} className="text-slate-700 hover:text-green-900 "><Printer size={16} aria-hidden="true" /></button>
- {peutGerer && (<button title="Supprimer" aria-label="Supprimer" onClick={() => handleDeleteOutil(outil)} className="text-red-600 hover:text-red-900 "><Trash2 size={16} aria-hidden="true" /></button>)}
+ {actionsStock('outil', outil)}
+ {peutGerer && (<button title="Modifier" aria-label="Modifier" onClick={() => handleEditOutil(outil)} className={bouton}><Pencil size={16} aria-hidden="true" /></button>)}
+ <button title="Imprimer" aria-label="Imprimer" onClick={() => { setPrintOutil(outil); setShowPrintOutilModal(true); }} className={bouton}><Printer size={16} aria-hidden="true" /></button>
+ {peutGerer && (<button title="Supprimer" aria-label="Supprimer" onClick={() => supprimer('outil', outil)} className="text-red-600 hover:text-red-900 "><Trash2 size={16} aria-hidden="true" /></button>)}
  </td>
  </tr>
  ))}
@@ -279,7 +284,7 @@ const ToolsSection = () => {
  </div>
  )}
 
- {/* Contenu Équipements */}
+ {/* Équipements */}
  {selectedOutilTab === 'equipements' && (
  <div className="bg-white rounded-2xl shadow-sm border border-slate-100">
  <div className="p-6">
@@ -287,11 +292,8 @@ const ToolsSection = () => {
  <table className="min-w-full divide-y divide-gray-200 ">
  <thead className="bg-gray-50 ">
  <tr>
- <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Équipement</th>
- <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Marque/Modèle</th>
- <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">État</th>
- <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Technicien</th>
- <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+ <th className={th}>Équipement</th><th className={th}>Marque/Modèle</th><th className={th}>Stock</th><th className={th}>Disponible</th>
+ <th className={th}>Chez les techniciens</th><th className={th}>Prix USD</th><th className={th}>Actions</th>
  </tr>
  </thead>
  <tbody className="bg-white divide-y divide-gray-200 ">
@@ -299,37 +301,23 @@ const ToolsSection = () => {
  <tr key={equipement.id} className="hover:bg-gray-50 ">
  <td className="px-6 py-4 whitespace-nowrap">
  <div className="text-sm font-medium text-gray-900 ">{equipement.nom}</div>
- <div className="text-sm text-gray-500 ">N°: {equipement.numero_serie}</div>
+ <div className="text-sm text-gray-500 ">N°: {equipement.numero_serie || '—'}</div>
  </td>
- <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 ">{equipement.marque} {equipement.modele}</td>
- <td className="px-6 py-4 whitespace-nowrap">
- <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
- equipement.etat === 'neuf' ? 'bg-slate-100 text-slate-900 ' :
- equipement.etat === 'bon' ? 'bg-slate-100 text-slate-900 ' :
- 'bg-slate-100 text-slate-900 '
- }`}>
- {equipement.etat}
- </span>
- </td>
- <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 ">
- {equipement.technicien_nom ? (
- <>
- <div>{equipement.technicien_nom}</div>
- <div className="text-xs text-gray-500">depuis le {new Date(equipement.date_affectation).toLocaleDateString('fr-FR')}</div>
- </>
- ) : <span className="text-gray-400">En stock</span>}
- </td>
+ <td className={td}>{[equipement.marque, equipement.modele].filter(Boolean).join(' ') || '—'}</td>
+ <td className={td}>{equipement.quantite_stock ?? 0}</td>
+ <td className={td}>{disponibleDe(equipement)}</td>
+ <td className="px-6 py-4 text-sm text-gray-900 "><ChezTechniciens affectations={equipementsAffectes.filter(a => a.equipement_id === equipement.id)} champQuantite="quantite" /></td>
+ <td className={td}>{equipement.prix_achat_usd ? `$${equipement.prix_achat_usd}` : '—'}</td>
  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
- {peutGerer && (<button title="Affecter à un technicien" aria-label="Affecter à un technicien" onClick={() => setCibleAffectation({ type: 'equipement', id: equipement.id, nom: equipement.nom, technicien_id: equipement.technicien_id, technicien_nom: equipement.technicien_nom })} className="text-slate-700 hover:text-slate-900 "><UserPlus size={16} aria-hidden="true" /></button>)}
- {peutGerer && equipement.technicien_id && (<button title="Retirer au technicien" aria-label="Retirer au technicien" onClick={() => retirerEquipement(equipement)} className="text-slate-700 hover:text-slate-900 "><UserMinus size={16} aria-hidden="true" /></button>)}
- {peutGerer && (<button title="Modifier" aria-label="Modifier" onClick={() => handleEditEquipement(equipement)} className="text-slate-700 hover:text-indigo-900 "><Pencil size={16} aria-hidden="true" /></button>)}
- <button title="Imprimer" aria-label="Imprimer" onClick={() => { setPrintEquipement(equipement); setShowPrintEquipementModal(true); }} className="text-slate-700 hover:text-green-900 "><Printer size={16} aria-hidden="true" /></button>
- {peutGerer && (<button title="Supprimer" aria-label="Supprimer" onClick={() => handleDeleteEquipement(equipement)} className="text-red-600 hover:text-red-900 "><Trash2 size={16} aria-hidden="true" /></button>)}
+ {actionsStock('equipement', equipement)}
+ {peutGerer && (<button title="Modifier" aria-label="Modifier" onClick={() => handleEditEquipement(equipement)} className={bouton}><Pencil size={16} aria-hidden="true" /></button>)}
+ <button title="Imprimer" aria-label="Imprimer" onClick={() => { setPrintEquipement(equipement); setShowPrintEquipementModal(true); }} className={bouton}><Printer size={16} aria-hidden="true" /></button>
+ {peutGerer && (<button title="Supprimer" aria-label="Supprimer" onClick={() => supprimer('equipement', equipement)} className="text-red-600 hover:text-red-900 "><Trash2 size={16} aria-hidden="true" /></button>)}
  </td>
  </tr>
  ))}
  {(!Array.isArray(equipements) || equipements.length === 0) && (
- <tr><td colSpan="5" className="px-6 py-4 text-center text-gray-500 ">Aucun équipement enregistré</td></tr>
+ <tr><td colSpan="7" className="px-6 py-4 text-center text-gray-500 ">Aucun équipement enregistré</td></tr>
  )}
  </tbody>
  </table>
@@ -341,71 +329,27 @@ const ToolsSection = () => {
  {/* Affectations en cours */}
  {selectedOutilTab === 'affectations' && (
  <div className="space-y-6">
- <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
- <h3 className="text-lg font-medium text-gray-900 mb-4 flex items-center"><Wrench size={18} className="mr-2" aria-hidden="true" />Outils chez les techniciens</h3>
- <div className="overflow-x-auto border rounded-lg">
- <table className="min-w-full divide-y divide-gray-200 text-sm">
- <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
- <tr>
- <th className="px-4 py-3">Outil</th><th className="px-4 py-3">Technicien</th><th className="px-4 py-3">Quantité</th>
- <th className="px-4 py-3">Affecté le</th><th className="px-4 py-3">Retour prévu</th><th className="px-4 py-3">Notes</th><th className="px-4 py-3">Actions</th>
- </tr>
- </thead>
- <tbody className="divide-y divide-gray-200">
- {affectationsEnCours.length === 0 ? (
- <tr><td colSpan="7" className="px-4 py-4 text-center text-gray-500">Aucun outil affecté</td></tr>
- ) : affectationsEnCours.map(a => (
- <tr key={a.id} className="hover:bg-gray-50">
- <td className="px-4 py-3 font-medium text-gray-900">{a.outil_nom}</td>
- <td className="px-4 py-3">{a.technicien_nom}</td>
- <td className="px-4 py-3">{a.quantite_affectee}</td>
- <td className="px-4 py-3">{new Date(a.date_affectation).toLocaleDateString('fr-FR')}</td>
- <td className="px-4 py-3">{a.date_retour_prevue ? new Date(a.date_retour_prevue).toLocaleDateString('fr-FR') : '—'}</td>
- <td className="px-4 py-3 text-gray-600">{a.notes_affectation || '—'}</td>
- <td className="px-4 py-3">
- <button title="Enregistrer le retour" aria-label="Enregistrer le retour" onClick={() => setAffectationRetour(a)} className="inline-flex items-center text-slate-700 hover:text-slate-900"><Undo2 size={16} className="mr-1" aria-hidden="true" />Retour</button>
- </td>
- </tr>
- ))}
- </tbody>
- </table>
- </div>
- </div>
-
- <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
- <h3 className="text-lg font-medium text-gray-900 mb-4 flex items-center"><Package size={18} className="mr-2" aria-hidden="true" />Équipements chez les techniciens</h3>
- <div className="overflow-x-auto border rounded-lg">
- <table className="min-w-full divide-y divide-gray-200 text-sm">
- <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
- <tr>
- <th className="px-4 py-3">Équipement</th><th className="px-4 py-3">N° de série</th><th className="px-4 py-3">Technicien</th><th className="px-4 py-3">Affecté le</th><th className="px-4 py-3">Actions</th>
- </tr>
- </thead>
- <tbody className="divide-y divide-gray-200">
- {equipementsAffectes.length === 0 ? (
- <tr><td colSpan="5" className="px-4 py-4 text-center text-gray-500">Aucun équipement affecté</td></tr>
- ) : equipementsAffectes.map(e => (
- <tr key={e.id} className="hover:bg-gray-50">
- <td className="px-4 py-3 font-medium text-gray-900">{e.nom}</td>
- <td className="px-4 py-3">{e.numero_serie || '—'}</td>
- <td className="px-4 py-3">{e.technicien_nom}</td>
- <td className="px-4 py-3">{new Date(e.date_affectation).toLocaleDateString('fr-FR')}</td>
- <td className="px-4 py-3">
- {peutGerer ? (
- <button title="Retirer au technicien" aria-label="Retirer au technicien" onClick={() => retirerEquipement(e)} className="inline-flex items-center text-slate-700 hover:text-slate-900"><UserMinus size={16} className="mr-1" aria-hidden="true" />Retirer</button>
- ) : '—'}
- </td>
- </tr>
- ))}
- </tbody>
- </table>
- </div>
- </div>
+ {tableauAffectations('Outils chez les techniciens', Wrench, outilsAffectes, [
+ ['Outil', a => <span className="font-medium text-gray-900">{a.outil_nom}</span>],
+ ['Technicien', a => a.technicien_nom],
+ ['Quantité', a => a.quantite_affectee],
+ ['Affecté le', a => dateFr(a.date_affectation)],
+ ['Retour prévu', a => dateFr(a.date_retour_prevue)],
+ ['Notes', a => a.notes_affectation || '—']
+ ], 'outil')}
+ {tableauAffectations('Équipements chez les techniciens', Package, equipementsAffectes, [
+ ['Équipement', a => <span className="font-medium text-gray-900">{a.equipement_nom}</span>],
+ ['Technicien', a => a.technicien_nom],
+ ['Quantité', a => a.quantite ?? 1],
+ ['Affecté le', a => dateFr(a.date_affectation)],
+ ['Notes', a => a.notes || '—']
+ ], 'equipement')}
  </div>
  )}
 
  <AffectationTechnicienModal cible={cibleAffectation} onClose={() => setCibleAffectation(null)} onValider={validerAffectation} />
- <RetourOutilModal affectation={affectationRetour} onClose={() => setAffectationRetour(null)} onValider={validerRetour} />
+ <ApprovisionnementModal cible={cibleApprovisionnement} onClose={() => setCibleApprovisionnement(null)} onValider={validerApprovisionnement} />
+ <RetourModal retour={retour} onClose={() => setRetour(null)} onValider={validerRetour} />
  </div>
  );
 };

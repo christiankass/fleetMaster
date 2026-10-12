@@ -167,7 +167,7 @@ export const AppProvider = ({ children }) => {
  const [equipementForm, setEquipementForm] = useState({
  nom: '', description: '', type_equipement: '', marque: '', modele: '', numero_serie: '',
  puissance: '', capacite: '', tension: '', annee_fabrication: '', date_installation: '',
- localisation: '', etat: 'neuf', fournisseur: '', prix_achat_usd: '', garantie_mois: '', notes: ''
+ localisation: '', etat: 'neuf', fournisseur: '', prix_achat_usd: '', garantie_mois: '', notes: '', quantite_stock: 1
  });
  const [categoryForm, setCategoryForm] = useState({ nom: '', description: '' });
   const [simcardForm, setSimcardForm] = useState({ numero: '', operateur: 'Vodacom', numero_puce_ccid: '', statut: 'Actif', forfait: '', date_activation: '', vehicule_affecte: '', notes: '' });
@@ -799,7 +799,8 @@ export const AppProvider = ({ children }) => {
  const equipementData = {
  ...equipementForm,
  prix_achat_usd: parseFloat(equipementForm.prix_achat_usd) || 0,
- garantie_mois: parseInt(equipementForm.garantie_mois) || 0
+ garantie_mois: parseInt(equipementForm.garantie_mois) || 0,
+ quantite_stock: parseInt(equipementForm.quantite_stock) || 0
  };
 
  if (editingEquipement) {
@@ -813,7 +814,7 @@ export const AppProvider = ({ children }) => {
  setEquipementForm({
  nom: '', description: '', type_equipement: '', marque: '', modele: '', numero_serie: '',
  puissance: '', capacite: '', tension: '', annee_fabrication: '', date_installation: '',
- localisation: '', etat: 'neuf', fournisseur: '', prix_achat_usd: '', garantie_mois: '', notes: ''
+ localisation: '', etat: 'neuf', fournisseur: '', prix_achat_usd: '', garantie_mois: '', notes: '', quantite_stock: 1
  });
  setEditingEquipement(null);
  showNotification(editingEquipement ? 'Équipement modifié avec succès' : 'Équipement créé avec succès');

@@ -20,7 +20,7 @@ const EquipementModal = () => {
  setEquipementForm({
  nom: '', description: '', type_equipement: '', marque: '', modele: '', numero_serie: '',
  puissance: '', capacite: '', tension: '', annee_fabrication: '', date_installation: '',
- localisation: '', etat: 'neuf', fournisseur: '', prix_achat_usd: '', garantie_mois: '', notes: ''
+ localisation: '', etat: 'neuf', fournisseur: '', prix_achat_usd: '', garantie_mois: '', notes: '', quantite_stock: 1
  });
  };
 
@@ -81,7 +81,21 @@ const EquipementModal = () => {
 
  <div className="grid grid-cols-2 gap-4">
  <div className="space-y-2">
- <label className="block text-sm font-medium text-gray-700 ">Prix achat (USD)</label>
+ <label className="block text-sm font-medium text-gray-700 ">{editingEquipement ? 'Quantité en stock' : 'Stock initial *'}</label>
+ <input type="number" min="0" required value={equipementForm.quantite_stock ?? 0} disabled={!!editingEquipement}
+ onChange={(e) => setEquipementForm({...equipementForm, quantite_stock: e.target.value})}
+ className="w-full px-3 py-2 border border-gray-300 rounded-lg disabled:bg-gray-100 disabled:text-gray-500" />
+ {editingEquipement && <p className="text-xs text-gray-500">Pour ajouter du stock, utilisez le bouton « Approvisionner ».</p>}
+ </div>
+ <div className="space-y-2">
+ <label className="block text-sm font-medium text-gray-700 ">Fournisseur</label>
+ <input type="text" value={equipementForm.fournisseur || ''} onChange={(e) => setEquipementForm({...equipementForm, fournisseur: e.target.value})} className="w-full px-3 py-2 border border-gray-300 rounded-lg " />
+ </div>
+ </div>
+
+ <div className="grid grid-cols-2 gap-4">
+ <div className="space-y-2">
+ <label className="block text-sm font-medium text-gray-700 ">Prix achat unitaire (USD)</label>
  <input type="number" step="0.01" value={equipementForm.prix_achat_usd} onChange={(e) => setEquipementForm({...equipementForm, prix_achat_usd: e.target.value})} className="w-full px-3 py-2 border border-gray-300 rounded-lg " />
  </div>
  <div className="space-y-2">
