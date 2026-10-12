@@ -76,17 +76,17 @@ export const Carte = ({ icone: Icone, titre, valeur, detail }) => (
 );
 
 // Tableau de rapport avec boutons Imprimer et Exporter
-export const TableauRapport = ({ titre, nomFichier, periode, resume = [], colonnes, lignes, filtres }) => (
+export const TableauRapport = ({ titre, nomFichier, periode, resume = [], colonnes, colonnesExport, lignes, filtres }) => (
   <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
     <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
       <h4 className="text-lg font-medium text-gray-900">{titre} <span className="text-sm text-gray-500 font-normal">({lignes.length})</span></h4>
       <div className="flex flex-wrap items-center gap-2">
         {filtres}
-        <button type="button" onClick={() => imprimerRapport(titre, periode, resume, colonnes, lignes)}
+        <button type="button" onClick={() => imprimerRapport(titre, periode, resume, colonnesExport || colonnes, lignes)}
           className="inline-flex items-center px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50">
           <Printer size={16} className="mr-2" aria-hidden="true" />Imprimer
         </button>
-        <button type="button" onClick={() => exporterCsv(nomFichier, colonnes, lignes)}
+        <button type="button" onClick={() => exporterCsv(nomFichier, colonnesExport || colonnes, lignes)}
           className="inline-flex items-center px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50">
           <FileDown size={16} className="mr-2" aria-hidden="true" />Exporter (Excel)
         </button>
