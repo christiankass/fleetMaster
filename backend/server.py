@@ -5041,6 +5041,8 @@ async def create_outil(outil: OutilCreate, current_user: dict = Depends(manager_
                 "stock_avant": 0,
                 "stock_apres": nouveau_outil["quantite_stock"],
                 "motif": "Stock initial",
+                "prix_unitaire_usd": nouveau_outil.get("prix_unitaire_usd"),
+                "fournisseur": nouveau_outil.get("fournisseur"),
                 "date_mouvement": datetime.now(),
                 "fait_par": current_user["email"]
             }
@@ -5412,6 +5414,8 @@ async def approvisionner_outil(outil_id: str, approvisionnement: Approvisionneme
             "stock_avant": ancien_stock,
             "stock_apres": nouveau_stock,
             "motif": approvisionnement.notes or "Approvisionnement",
+            "prix_unitaire_usd": approvisionnement.prix_unitaire_usd or outil.get("prix_unitaire_usd"),
+            "fournisseur": approvisionnement.fournisseur or outil.get("fournisseur"),
             "date_mouvement": datetime.now(),
             "fait_par": current_user["email"]
         }
@@ -5782,6 +5786,112 @@ async def delete_affectation(affectation_id: str, motif: str = Query("Non préci
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Erreur lors de la suppression: {str(e)}")
+@app.get("/api/outils/rapports/mouvements")
+async def get_rapport_mouvements_outils(
+    date_debut: Optional[str] = None,
+    date_fin: Optional[str] = None,
+    entrepot_id: Optional[str] = None,
+    type_mouvement: Optional[str] = None,
+    current_user: dict = Depends(technicien_manager_admin())
+):
+    """Rapport complet des mouvements d'outils avec filtres"""
+    try:
+        # Construire les filtres
+        filters = {}
+        
+        # Filtre par dates
+        if date_debut or date_fin:
+            try:
+                filters["date_mouvement"] = {}
+                if date_debut:
+                    filters["date_mouvement"]["$gte"] = datetime.strptime(date_debut, "%Y-%m-%d")
+                if date_fin:
+                    filters["date_mouvement"]["$lte"] = datetime.strptime(date_fin, "%Y-%m-%d").replace(hour=23, minute=59, second=59)
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Format de date invalide. Utilisez YYYY-MM-DD")
+        
+        # Filtre par entrepôt (via jointure avec les outils)
+        entrepot_filter = {}
+        if entrepot_id:
+            entrepot_filter = {"entrepot_id": entrepot_id}
+        
+        # Filtre par type de mouvement
+        if type_mouvement:
+            filters["type_mouvement"] = type_mouvement
+        
+        # Pipeline d'agrégation pour joindre avec les outils et entrepôts
+        pipeline = [
+            {"$match": filters},
+            {
+                "$lookup": {
+                    "from": "outils",
+                    "localField": "outil_id",
+                    "foreignField": "id",
+                    "as": "outil_info"
+                }
+            },
+            {"$unwind": {"path": "$outil_info", "preserveNullAndEmptyArrays": True}},
+            {
+                "$lookup": {
+                    "from": "entrepots", 
+                    "localField": "outil_info.entrepot_id",
+                    "foreignField": "id",
+                    "as": "entrepot_info"
+                }
+            },
+            {"$unwind": {"path": "$entrepot_info", "preserveNullAndEmptyArrays": True}},
+            {"$sort": {"date_mouvement": -1}}
+        ]
+        
+        # Appliquer le filtre d'entrepôt si spécifié
+        if entrepot_id:
+            pipeline.insert(2, {"$match": {"outil_info.entrepot_id": entrepot_id}})
+        
+        mouvements = []
+        cursor = db.mouvements_outils.aggregate(pipeline)
+        
+        async for mouvement in cursor:
+            mouvement_data = {
+                "id": str(mouvement["_id"]) if "_id" in mouvement else mouvement.get("id"),
+                "outil_id": mouvement.get("outil_id"),
+                "outil_nom": mouvement.get("outil_info", {}).get("nom") or mouvement.get("outil_nom") or "Outil supprimé",
+                "outil_reference": mouvement.get("outil_info", {}).get("reference"),
+                "entrepot_nom": mouvement.get("entrepot_info", {}).get("nom"),
+                "type_mouvement": mouvement.get("type_mouvement"),
+                "quantite": mouvement.get("quantite"),
+                "stock_avant": mouvement.get("stock_avant"),
+                "stock_apres": mouvement.get("stock_apres"),
+                "motif": mouvement.get("motif"),
+                "prix_unitaire_usd": mouvement.get("prix_unitaire_usd"),
+                "fournisseur": mouvement.get("fournisseur"),
+                "date_mouvement": mouvement.get("date_mouvement"),
+                "fait_par": mouvement.get("fait_par")
+            }
+            mouvements.append(mouvement_data)
+        
+        # Statistiques du rapport
+        stats = {
+            "total_mouvements": len(mouvements),
+            "approvisionnements": len([m for m in mouvements if m["type_mouvement"] == "approvisionnement"]),
+            "affectations": len([m for m in mouvements if m["type_mouvement"] == "affectation"]),
+            "retours": len([m for m in mouvements if m["type_mouvement"] == "retour"]),
+            "periode": {
+                "debut": date_debut or "Début",
+                "fin": date_fin or "Aujourd'hui"
+            }
+        }
+        
+        return {
+            "mouvements": mouvements,
+            "statistiques": stats
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la génération du rapport: {str(e)}")
+
+
 @app.get("/api/outils/{outil_id}/mouvements")
 async def get_mouvements_outil(outil_id: str, current_user: dict = Depends(technicien_manager_admin())):
     """Récupérer l'historique des mouvements d'un outil"""
@@ -5935,110 +6045,6 @@ async def delete_entrepot(entrepot_id: str, current_user: dict = Depends(manager
         raise HTTPException(status_code=500, detail=f"Erreur lors de la suppression de l'entrepôt: {str(e)}")
 
 # ===== ROUTES RAPPORTS OUTILS =====
-
-@app.get("/api/outils/rapports/mouvements")
-async def get_rapport_mouvements_outils(
-    date_debut: Optional[str] = None,
-    date_fin: Optional[str] = None,
-    entrepot_id: Optional[str] = None,
-    type_mouvement: Optional[str] = None,
-    current_user: dict = Depends(technicien_manager_admin())
-):
-    """Rapport complet des mouvements d'outils avec filtres"""
-    try:
-        # Construire les filtres
-        filters = {}
-        
-        # Filtre par dates
-        if date_debut and date_fin:
-            try:
-                debut = datetime.strptime(date_debut, "%Y-%m-%d")
-                fin = datetime.strptime(date_fin, "%Y-%m-%d")
-                filters["date_mouvement"] = {
-                    "$gte": debut,
-                    "$lte": fin.replace(hour=23, minute=59, second=59)
-                }
-            except ValueError:
-                raise HTTPException(status_code=400, detail="Format de date invalide. Utilisez YYYY-MM-DD")
-        
-        # Filtre par entrepôt (via jointure avec les outils)
-        entrepot_filter = {}
-        if entrepot_id:
-            entrepot_filter = {"entrepot_id": entrepot_id}
-        
-        # Filtre par type de mouvement
-        if type_mouvement:
-            filters["type_mouvement"] = type_mouvement
-        
-        # Pipeline d'agrégation pour joindre avec les outils et entrepôts
-        pipeline = [
-            {"$match": filters},
-            {
-                "$lookup": {
-                    "from": "outils",
-                    "localField": "outil_id",
-                    "foreignField": "id",
-                    "as": "outil_info"
-                }
-            },
-            {"$unwind": {"path": "$outil_info", "preserveNullAndEmptyArrays": True}},
-            {
-                "$lookup": {
-                    "from": "entrepots", 
-                    "localField": "outil_info.entrepot_id",
-                    "foreignField": "id",
-                    "as": "entrepot_info"
-                }
-            },
-            {"$unwind": {"path": "$entrepot_info", "preserveNullAndEmptyArrays": True}},
-            {"$sort": {"date_mouvement": -1}}
-        ]
-        
-        # Appliquer le filtre d'entrepôt si spécifié
-        if entrepot_id:
-            pipeline.insert(2, {"$match": {"outil_info.entrepot_id": entrepot_id}})
-        
-        mouvements = []
-        cursor = db.mouvements_outils.aggregate(pipeline)
-        
-        async for mouvement in cursor:
-            mouvement_data = {
-                "id": str(mouvement["_id"]) if "_id" in mouvement else mouvement.get("id"),
-                "outil_id": mouvement.get("outil_id"),
-                "outil_nom": mouvement.get("outil_info", {}).get("nom", "N/A"),
-                "outil_reference": mouvement.get("outil_info", {}).get("reference", "N/A"),
-                "entrepot_nom": mouvement.get("entrepot_info", {}).get("nom", "N/A"),
-                "type_mouvement": mouvement.get("type_mouvement"),
-                "quantite": mouvement.get("quantite"),
-                "stock_avant": mouvement.get("stock_avant"),
-                "stock_apres": mouvement.get("stock_apres"),
-                "motif": mouvement.get("motif"),
-                "date_mouvement": mouvement.get("date_mouvement"),
-                "fait_par": mouvement.get("fait_par")
-            }
-            mouvements.append(mouvement_data)
-        
-        # Statistiques du rapport
-        stats = {
-            "total_mouvements": len(mouvements),
-            "approvisionnements": len([m for m in mouvements if m["type_mouvement"] == "approvisionnement"]),
-            "affectations": len([m for m in mouvements if m["type_mouvement"] == "affectation"]),
-            "retours": len([m for m in mouvements if m["type_mouvement"] == "retour"]),
-            "periode": {
-                "debut": date_debut or "Début",
-                "fin": date_fin or "Aujourd'hui"
-            }
-        }
-        
-        return {
-            "mouvements": mouvements,
-            "statistiques": stats
-        }
-        
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erreur lors de la génération du rapport: {str(e)}")
 
 @app.get("/api/outils/stats", response_model=StatsOutils)
 async def get_stats_outils(current_user: dict = Depends(technicien_manager_admin())):

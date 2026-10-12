@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../contexts/AppContext';
-import { CircleCheck, FileText, Hourglass, Wallet, ChartPie, Users, CalendarRange } from 'lucide-react';
+import { CircleCheck, FileText, Hourglass, Wallet, ChartPie, Users, CalendarRange, LayoutDashboard, Target, Wrench, Package, Cpu } from 'lucide-react';
+import { RapportMissions, RapportInstallations, RapportCaisse, RapportOutils, RapportEquipements } from './rapports/RapportsMetier';
 
 const CIRCONFERENCE = 2 * Math.PI * 80;
 const PERIODES = {
@@ -11,6 +12,15 @@ const PERIODES = {
  tout: 'Tout',
  perso: 'Personnalisée'
 };
+
+const ONGLETS = [
+ { id: 'general', libelle: "Vue d'ensemble", icone: LayoutDashboard },
+ { id: 'missions', libelle: 'Missions', icone: Target },
+ { id: 'installations', libelle: 'Installations', icone: Wrench },
+ { id: 'caisse', libelle: 'Caisse', icone: Wallet },
+ { id: 'outils', libelle: 'Outils', icone: Package },
+ { id: 'equipements', libelle: 'Équipements', icone: Cpu }
+];
 
 const liste = (valeur) => (Array.isArray(valeur) ? valeur : []);
 const totalUsd = (docs) => docs.reduce((somme, d) => somme + (d.total_ttc_usd || 0), 0);
@@ -38,6 +48,7 @@ const ReportsSection = () => {
  paiements,
  clients
  } = useApp();
+ const [onglet, setOnglet] = useState('general');
  const [periode, setPeriode] = useState('mois');
  const [debut, setDebut] = useState(() => bornesPeriode('mois')[0]);
  const [fin, setFin] = useState(() => bornesPeriode('mois')[1]);
@@ -120,6 +131,23 @@ const ReportsSection = () => {
  <p className="text-sm text-gray-500 self-center">Chiffres {libellePeriode}</p>
  </div>
  
+ {/* Onglets des rapports */}
+ <div className="flex flex-wrap gap-2 border-b border-gray-200">
+ {ONGLETS.map(({ id, libelle, icone: Icone }) => (
+ <button key={id} type="button" onClick={() => setOnglet(id)}
+ className={`inline-flex items-center px-4 py-2 -mb-px border-b-2 text-sm font-medium ${onglet === id ? 'border-slate-900 text-slate-900' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
+ <Icone size={16} className="mr-2" aria-hidden="true" />{libelle}
+ </button>
+ ))}
+ </div>
+
+ {onglet === 'missions' && <RapportMissions dansPeriode={dansPeriode} libellePeriode={`Chiffres ${libellePeriode}`} />}
+ {onglet === 'installations' && <RapportInstallations dansPeriode={dansPeriode} libellePeriode={`Chiffres ${libellePeriode}`} />}
+ {onglet === 'caisse' && <RapportCaisse dansPeriode={dansPeriode} libellePeriode={`Chiffres ${libellePeriode}`} />}
+ {onglet === 'outils' && <RapportOutils debut={debut} fin={fin} libellePeriode={`Chiffres ${libellePeriode}`} />}
+ {onglet === 'equipements' && <RapportEquipements dansPeriode={dansPeriode} libellePeriode={`Chiffres ${libellePeriode}`} />}
+
+ {onglet === 'general' && (<>
  {/* Stats Cards */}
  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
  <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
@@ -292,6 +320,7 @@ const ReportsSection = () => {
   </div>
   </div>
 </div>
+ </>)}
  </div>
  );
 };
