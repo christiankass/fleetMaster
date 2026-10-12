@@ -93,16 +93,19 @@ const MissionModal = () => {
  value={missionForm.technicien_id}
  onChange={(e) => {
  const tech = techniciens.find(t => t.id === e.target.value);
- setMissionForm({...missionForm, technicien_id: e.target.value, technicien_nom: tech?.nom || '', technicien_email: tech?.email || ''});
+ setMissionForm({...missionForm, technicien_id: e.target.value, technicien_nom: `${tech?.prenom || ''} ${tech?.nom || ''}`.trim(), technicien_email: tech?.email || ''});
  }}
  className="w-full px-3 py-2 border border-gray-300 rounded-lg "
  required
  >
  <option value="">Sélectionner un technicien</option>
  {techniciens.map(tech => (
- <option key={tech.id} value={tech.id}>{tech.nom} ({tech.email})</option>
+ <option key={tech.id} value={tech.id}>{`${tech.prenom || ''} ${tech.nom || ''}`.trim()} ({tech.email})</option>
  ))}
  </select>
+ {techniciens.length === 0 && (
+ <p className="text-xs text-red-600">Aucun technicien enregistré : créez un utilisateur avec le rôle « Technicien » (Paramètres, onglet « Utilisateurs &amp; Sessions ») pour pouvoir lui soumettre la mission.</p>
+ )}
  </div>
  </div>
 
