@@ -1,5 +1,11 @@
 import React from 'react';
 import { Printer, FileDown } from 'lucide-react';
+import { useApp } from '../../../contexts/AppContext';
+import { LOGO_PAR_DEFAUT } from '../../LogoEntreprise';
+
+const API_URL = process.env.REACT_APP_BACKEND_URL || '';
+// Adresse absolue : la fenêtre d'impression est une page vierge
+const adresseAbsolue = (chemin) => new URL(chemin, window.location.href).href;
 
 export const liste = (valeur) => (Array.isArray(valeur) ? valeur : []);
 
@@ -30,9 +36,13 @@ export const exporterCsv = (nomFichier, colonnes, lignes) => {
   URL.revokeObjectURL(lien.href);
 };
 
-export const imprimerRapport = (titre, periode, resume, colonnes, lignes) => {
+export const imprimerRapport = (titre, periode, resume, colonnes, lignes, entreprise) => {
   const fenetre = window.open('', '_blank');
   if (!fenetre) return;
+  const logo = adresseAbsolue(entreprise?.logo_url ? `${API_URL}${entreprise.logo_url}` : LOGO_PAR_DEFAUT);
+  const logoSecours = adresseAbsolue(LOGO_PAR_DEFAUT);
+  const coordonnees = [entreprise?.adresse, [entreprise?.telephone1, entreprise?.email].filter(Boolean).join(' — ')]
+    .filter(Boolean).map(l => `<div>${echapperHtml(l)}</div>`).join('');
   const lignesResume = resume.map(r => `<div class="carte"><span>${echapperHtml(r.titre)}</span><strong>${echapperHtml(r.valeur)}</strong></div>`).join('');
   const entete = colonnes.map(c => `<th>${echapperHtml(c.titre)}</th>`).join('');
   const corps = lignes.length
@@ -45,17 +55,32 @@ h1{font-size:20px;margin:0 0 4px} p{margin:0 0 16px;color:#475569;font-size:13px
 .resume{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
 .carte{border:1px solid #cbd5e1;border-radius:6px;padding:6px 10px;font-size:12px;display:flex;flex-direction:column}
 .carte strong{font-size:14px}
+.entete{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:2px solid #0f172a;padding-bottom:12px;margin-bottom:16px}
+.entete img{max-width:180px;max-height:80px;object-fit:contain}
+.societe{text-align:right;font-size:11px;color:#475569}
+.societe strong{display:block;font-size:14px;color:#0f172a}
 table{width:100%;border-collapse:collapse;font-size:11px}
 th,td{border:1px solid #cbd5e1;padding:4px 6px;text-align:left;vertical-align:top;white-space:pre-wrap}
 th{background:#f1f5f9}
 </style></head><body>
+<div class="entete"><img src="${logo}" alt="Logo" onerror="if(this.src!=='${logoSecours}')this.src='${logoSecours}'">
+<div class="societe"><strong>${echapperHtml(entreprise?.nom_entreprise || 'EXD Solution & Services')}</strong>${coordonnees}</div></div>
 <h1>${echapperHtml(titre)}</h1><p>${echapperHtml(periode)} — imprimé le ${new Date().toLocaleString('fr-FR')}</p>
 <div class="resume">${lignesResume}</div>
 <table><thead><tr>${entete}</tr></thead><tbody>${corps}</tbody></table>
 </body></html>`);
   fenetre.document.close();
   fenetre.focus();
-  fenetre.print();
+  // Attendre le logo avant d'ouvrir la boîte d'impression
+  const image = fenetre.document.querySelector('.entete img');
+  let imprime = false;
+  const imprimer = () => { if (!imprime) { imprime = true; fenetre.print(); } };
+  if (!image || image.complete) imprimer();
+  else {
+    image.addEventListener('load', imprimer);
+    image.addEventListener('error', () => setTimeout(imprimer, 500));
+    setTimeout(imprimer, 3000);
+  }
 };
 
 export const Carte = ({ icone: Icone, titre, valeur, detail }) => (
@@ -76,13 +101,15 @@ export const Carte = ({ icone: Icone, titre, valeur, detail }) => (
 );
 
 // Tableau de rapport avec boutons Imprimer et Exporter
-export const TableauRapport = ({ titre, nomFichier, periode, resume = [], colonnes, colonnesExport, lignes, filtres }) => (
+export const TableauRapport = ({ titre, nomFichier, periode, resume = [], colonnes, colonnesExport, lignes, filtres }) => {
+  const { entrepriseSettings } = useApp();
+  return (
   <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
     <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
       <h4 className="text-lg font-medium text-gray-900">{titre} <span className="text-sm text-gray-500 font-normal">({lignes.length})</span></h4>
       <div className="flex flex-wrap items-center gap-2">
         {filtres}
-        <button type="button" onClick={() => imprimerRapport(titre, periode, resume, colonnesExport || colonnes, lignes)}
+        <button type="button" onClick={() => imprimerRapport(titre, periode, resume, colonnesExport || colonnes, lignes, entrepriseSettings)}
           className="inline-flex items-center px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50">
           <Printer size={16} className="mr-2" aria-hidden="true" />Imprimer
         </button>
@@ -111,7 +138,8 @@ export const TableauRapport = ({ titre, nomFichier, periode, resume = [], colonn
       </table>
     </div>
   </div>
-);
+  );
+};
 
 export const SelectFiltre = ({ valeur, onChange, options, libelle }) => (
   <select aria-label={libelle} value={valeur} onChange={(e) => onChange(e.target.value)}
