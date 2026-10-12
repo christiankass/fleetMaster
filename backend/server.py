@@ -1254,8 +1254,15 @@ class Equipement(BaseModel):
     prix_achat_usd: Optional[float] = None
     garantie_mois: Optional[int] = None
     notes: Optional[str] = None
+    technicien_id: Optional[str] = None
+    technicien_nom: Optional[str] = None
+    date_affectation: Optional[datetime] = None
     date_creation: Optional[datetime] = None
     date_modification: Optional[datetime] = None
+
+class AffectationEquipementCreate(BaseModel):
+    technicien_id: str
+    notes: Optional[str] = None
 
 # Model pour les paramètres d'entreprise
 class EntrepriseSettings(BaseModel):
@@ -2465,6 +2472,33 @@ async def get_users(current_user: dict = Depends(admin_support())):
         user_without_password = {k: v for k, v in user.items() if k != "hashed_password"}
         users.append(User(**user_without_password))
     return users
+
+async def _trouver_outil_brut(outil_id: str):
+    outil = await db.outils.find_one({"$or": [{"id": outil_id}, {"_id": outil_id}]})
+    if not outil and ObjectId.is_valid(outil_id):
+        outil = await db.outils.find_one({"_id": ObjectId(outil_id)})
+    return outil
+
+async def _trouver_technicien(technicien_id: Optional[str]):
+    """Retourne le technicien (rôle « technicien ») correspondant à cet identifiant, ou None."""
+    if not technicien_id:
+        return None
+    technicien = await db.users.find_one({"$or": [{"id": technicien_id}, {"_id": technicien_id}], "role": "technicien"})
+    if not technicien:
+        try:
+            technicien = await db.users.find_one({"_id": ObjectId(technicien_id), "role": "technicien"})
+        except Exception:
+            technicien = None
+    return technicien
+
+def _nom_technicien(technicien: dict) -> str:
+    return f"{technicien.get('prenom') or ''} {technicien.get('nom') or ''}".strip() or technicien.get("email", "")
+
+async def _exiger_technicien(technicien_id: Optional[str]) -> dict:
+    technicien = await _trouver_technicien(technicien_id)
+    if not technicien:
+        raise HTTPException(status_code=400, detail="Choisissez un technicien valide")
+    return technicien
 
 @app.get("/api/techniciens", response_model=List[User])
 async def get_techniciens(current_user: dict = Depends(manager_and_admin())):
@@ -5155,7 +5189,9 @@ async def get_mes_outils_technicien(current_user: dict = Depends(get_current_use
             raise HTTPException(status_code=403, detail="Accès réservé aux techniciens")
         
         outils = []
-        cursor = db.outils.find({"technicien_id": current_user.get('id')})
+        ids = await db.affectations_outils.distinct("outil_id", {"technicien_id": current_user.get('id'), "statut": "affecte"})
+        object_ids = [ObjectId(i) for i in ids if ObjectId.is_valid(i)]
+        cursor = db.outils.find({"$or": [{"technicien_id": current_user.get('id')}, {"id": {"$in": ids}}, {"_id": {"$in": object_ids}}]})
         async for outil in cursor:
             outil["id"] = str(outil["_id"]) if "_id" in outil else outil.get("id")
             if "_id" in outil:
@@ -5174,7 +5210,9 @@ async def get_equipements(current_user: dict = Depends(get_current_user)):
     """Récupérer tous les équipements"""
     try:
         equipements = []
-        cursor = db.equipements.find().sort("date_creation", -1)
+        # Un technicien ne voit que les équipements qui lui sont affectés
+        filtre = {"technicien_id": current_user["id"]} if current_user.get("role") == "technicien" else {}
+        cursor = db.equipements.find(filtre).sort("date_creation", -1)
         async for equip in cursor:
             # Normaliser les données pour compatibilité ancien/nouveau schéma
             equip = normalize_equipement(dict(equip))
@@ -5210,6 +5248,7 @@ async def get_equipement_by_id(equipement_id: str, current_user: dict = Depends(
 async def create_equipement(equipement: Equipement, current_user: dict = Depends(manager_and_admin())):
     """Créer un nouvel équipement"""
     equipement.id = str(uuid.uuid4())
+    equipement.technicien_id = equipement.technicien_nom = equipement.date_affectation = None
     equipement.date_creation = datetime.now()
     equipement.date_modification = datetime.now()
     
@@ -5221,7 +5260,8 @@ async def create_equipement(equipement: Equipement, current_user: dict = Depends
 @app.put("/api/equipements/{equipement_id}", response_model=Equipement)
 async def update_equipement(equipement_id: str, equipement_data: Equipement, current_user: dict = Depends(manager_and_admin())):
     """Mettre à jour un équipement"""
-    equipement_dict = equipement_data.dict(exclude={'id', 'date_creation'})
+    # L'affectation se change uniquement via /affecter et /retirer
+    equipement_dict = equipement_data.dict(exclude={'id', 'date_creation', 'technicien_id', 'technicien_nom', 'date_affectation'})
     equipement_dict['date_modification'] = datetime.now()
     
     result = await db.equipements.update_one(
@@ -5239,6 +5279,65 @@ async def update_equipement(equipement_id: str, equipement_data: Equipement, cur
             pass
     
     return await get_equipement_by_id(equipement_id, current_user)
+
+async def _trouver_equipement_brut(equipement_id: str):
+    equipement = await db.equipements.find_one({"$or": [{"id": equipement_id}, {"_id": equipement_id}]})
+    if not equipement:
+        try:
+            equipement = await db.equipements.find_one({"_id": ObjectId(equipement_id)})
+        except Exception:
+            equipement = None
+    if not equipement:
+        raise HTTPException(status_code=404, detail="Équipement non trouvé")
+    return equipement
+
+async def _cloturer_affectation_equipement(equipement_id: str, utilisateur: dict, maintenant: datetime):
+    await db.affectations_equipements.update_many(
+        {"equipement_id": equipement_id, "statut": "affecte"},
+        {"$set": {"statut": "retire", "date_retrait": maintenant, "retire_par": utilisateur["email"]}}
+    )
+
+@app.post("/api/equipements/{equipement_id}/affecter", response_model=Equipement)
+async def affecter_equipement(equipement_id: str, affectation: AffectationEquipementCreate, current_user: dict = Depends(manager_and_admin())):
+    """Affecter un équipement à un technicien (remplace l'affectation en cours)"""
+    equipement = await _trouver_equipement_brut(equipement_id)
+    technicien = await _exiger_technicien(affectation.technicien_id)
+    maintenant = datetime.now()
+    await _cloturer_affectation_equipement(equipement_id, current_user, maintenant)
+    await db.affectations_equipements.insert_one({
+        "id": str(uuid.uuid4()),
+        "equipement_id": equipement_id,
+        "equipement_nom": equipement.get("nom"),
+        "technicien_id": affectation.technicien_id,
+        "technicien_nom": _nom_technicien(technicien),
+        "date_affectation": maintenant,
+        "statut": "affecte",
+        "notes": affectation.notes,
+        "affecte_par": current_user["email"]
+    })
+    await db.equipements.update_one({"_id": equipement["_id"]}, {"$set": {
+        "technicien_id": affectation.technicien_id,
+        "technicien_nom": _nom_technicien(technicien),
+        "date_affectation": maintenant,
+        "date_modification": maintenant
+    }})
+    return await get_equipement_by_id(equipement_id, current_user)
+
+@app.post("/api/equipements/{equipement_id}/retirer", response_model=Equipement)
+async def retirer_equipement(equipement_id: str, current_user: dict = Depends(manager_and_admin())):
+    """Retirer l'équipement au technicien qui l'a (retour en stock)"""
+    equipement = await _trouver_equipement_brut(equipement_id)
+    maintenant = datetime.now()
+    await _cloturer_affectation_equipement(equipement_id, current_user, maintenant)
+    await db.equipements.update_one({"_id": equipement["_id"]}, {"$set": {
+        "technicien_id": None, "technicien_nom": None, "date_affectation": None, "date_modification": maintenant
+    }})
+    return await get_equipement_by_id(equipement_id, current_user)
+
+@app.get("/api/equipements/{equipement_id}/affectations")
+async def historique_affectations_equipement(equipement_id: str, current_user: dict = Depends(manager_and_admin())):
+    """Historique des affectations d'un équipement"""
+    return [a async for a in db.affectations_equipements.find({"equipement_id": equipement_id}, {"_id": 0}).sort("date_affectation", -1)]
 
 @app.delete("/api/equipements/{equipement_id}")
 async def supprimer_equipement(equipement_id: str, current_user: dict = Depends(manager_and_admin())):
@@ -5501,7 +5600,7 @@ async def affecter_outil(outil_id: str, affectation: AffectationOutilCreate, cur
             "outil_id": outil_id,
             "outil_nom": outil["nom"],
             "technicien_id": affectation.technicien_id,
-            "technicien_nom": f"{technicien['prenom']} {technicien['nom']}",
+            "technicien_nom": _nom_technicien(technicien),
             "quantite_affectee": affectation.quantite_affectee,
             "date_affectation": datetime.now(),
             "date_retour_prevue": affectation.date_retour_prevue,
@@ -5514,10 +5613,7 @@ async def affecter_outil(outil_id: str, affectation: AffectationOutilCreate, cur
         
         # Mettre à jour la disponibilité de l'outil
         nouvelle_dispo = outil.get("quantite_disponible", 0) - affectation.quantite_affectee
-        await db.outils.update_one(
-            {"$or": [{"id": outil_id}, {"_id": outil_id}]},
-            {"$set": {"quantite_disponible": nouvelle_dispo}}
-        )
+        await db.outils.update_one({"_id": outil["_id"]}, {"$set": {"quantite_disponible": nouvelle_dispo}})
         
         # Enregistrer le mouvement
         mouvement = {
@@ -5527,7 +5623,7 @@ async def affecter_outil(outil_id: str, affectation: AffectationOutilCreate, cur
             "quantite": affectation.quantite_affectee,
             "stock_avant": outil.get("quantite_disponible", 0),
             "stock_apres": nouvelle_dispo,
-            "motif": f"Affectation à {technicien['prenom']} {technicien['nom']}",
+            "motif": f"Affectation à {_nom_technicien(technicien)}",
             "date_mouvement": datetime.now(),
             "fait_par": current_user["email"]
         }
@@ -5580,7 +5676,7 @@ async def retourner_outil(affectation_id: str, retour: RetourOutil, current_user
         nouveau_statut = "retourne" if retour.etat_retour == "bon" else retour.etat_retour
         
         await db.affectations_outils.update_one(
-            {"$or": [{"id": affectation_id}, {"_id": affectation_id}]},
+            {"_id": affectation["_id"]},
             {"$set": {
                 "statut": nouveau_statut,
                 "date_retour_effective": datetime.now(),
@@ -5590,13 +5686,10 @@ async def retourner_outil(affectation_id: str, retour: RetourOutil, current_user
         
         # Mettre à jour la disponibilité de l'outil seulement si en bon état
         if retour.etat_retour == "bon":
-            outil = await db.outils.find_one({"$or": [{"id": affectation["outil_id"]}, {"_id": affectation["outil_id"]}]})
+            outil = await _trouver_outil_brut(affectation["outil_id"])
             if outil:
                 nouvelle_dispo = outil.get("quantite_disponible", 0) + retour.quantite_retournee
-                await db.outils.update_one(
-                    {"$or": [{"id": affectation["outil_id"]}, {"_id": affectation["outil_id"]}]},
-                    {"$set": {"quantite_disponible": nouvelle_dispo}}
-                )
+                await db.outils.update_one({"_id": outil["_id"]}, {"$set": {"quantite_disponible": nouvelle_dispo}})
         
         # Enregistrer le mouvement
         mouvement = {
@@ -7509,6 +7602,9 @@ async def get_mission_by_id(mission_id: str, current_user: dict = Depends(manage
 @app.post("/api/missions", response_model=Mission)
 async def create_mission(mission: Mission, current_user: dict = Depends(manager_and_admin())):
     """Créer une nouvelle mission - Manager et Admin"""
+    technicien = await _exiger_technicien(mission.technicien_id)
+    mission.technicien_nom = _nom_technicien(technicien)
+    mission.technicien_email = technicien.get("email")
     mission.id = str(uuid.uuid4())
     mission.date_creation = datetime.now()
     
@@ -7520,7 +7616,10 @@ async def create_mission(mission: Mission, current_user: dict = Depends(manager_
 @app.put("/api/missions/{mission_id}", response_model=Mission)
 async def update_mission(mission_id: str, mission_data: Mission, current_user: dict = Depends(manager_and_admin())):
     """Mettre à jour une mission - Manager et Admin"""
-    mission_dict = mission_data.dict(exclude={'id'})
+    technicien = await _exiger_technicien(mission_data.technicien_id)
+    mission_data.technicien_nom = _nom_technicien(technicien)
+    mission_data.technicien_email = technicien.get("email")
+    mission_dict = mission_data.dict(exclude={'id', 'date_creation'})
     
     result = await db.missions.update_one(
         {"$or": [{"id": mission_id}, {"_id": mission_id}]},
