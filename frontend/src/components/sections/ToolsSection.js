@@ -6,6 +6,7 @@ import { AffectationTechnicienModal, RetourModal, ApprovisionnementModal } from 
 import { useAuth } from '../../contexts/AuthContext';
 import { messageErreur } from '../../services/messageErreur';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import StockOnglet from './StockOnglet';
 
 const FORM_OUTIL = {
  nom: '', description: '', reference: '', quantite_stock: 0, prix_unitaire_usd: '',
@@ -170,10 +171,13 @@ const ToolsSection = () => {
  setShowEquipementModal(true);
  };
 
+ const ouvrirApprovisionnement = (type, article) => setCibleApprovisionnement({ type, id: article.id, nom: article.nom, stock: article.quantite_stock ?? 0, prix: type === 'outil' ? article.prix_unitaire_usd : article.prix_achat_usd, fournisseur: article.fournisseur });
+ const ouvrirAffectation = (type, article) => setCibleAffectation({ type, id: article.id, nom: article.nom, disponible: disponibleDe(article) });
+
  const actionsStock = (type, article) => peutGerer && (
  <>
- <button title="Approvisionner le stock" aria-label="Approvisionner le stock" onClick={() => setCibleApprovisionnement({ type, id: article.id, nom: article.nom, stock: article.quantite_stock ?? 0, prix: type === 'outil' ? article.prix_unitaire_usd : article.prix_achat_usd, fournisseur: article.fournisseur })} className={bouton}><PackagePlus size={16} aria-hidden="true" /></button>
- <button title="Affecter à un technicien" aria-label="Affecter à un technicien" onClick={() => setCibleAffectation({ type, id: article.id, nom: article.nom, disponible: disponibleDe(article) })} className={bouton}><UserPlus size={16} aria-hidden="true" /></button>
+ <button title="Approvisionner le stock" aria-label="Approvisionner le stock" onClick={() => ouvrirApprovisionnement(type, article)} className={bouton}><PackagePlus size={16} aria-hidden="true" /></button>
+ <button title="Affecter à un technicien" aria-label="Affecter à un technicien" onClick={() => ouvrirAffectation(type, article)} className={bouton}><UserPlus size={16} aria-hidden="true" /></button>
  </>
  );
 
@@ -241,6 +245,7 @@ const ToolsSection = () => {
  {onglet('outils', 'Outils')}
  {onglet('equipements', 'Équipements')}
  {onglet('affectations', `Affectations aux techniciens (${outilsAffectes.length + equipementsAffectes.length})`)}
+ {onglet('stock', 'Stock')}
  </div>
 
  {/* Outils */}
@@ -345,6 +350,11 @@ const ToolsSection = () => {
  ['Notes', a => a.notes || '—']
  ], 'equipement')}
  </div>
+ )}
+
+ {selectedOutilTab === 'stock' && (
+ <StockOnglet affectationsOutils={affectationsOutils} affectationsEquipements={affectationsEquipements} peutGerer={peutGerer}
+ onApprovisionner={ouvrirApprovisionnement} onAffecter={ouvrirAffectation} />
  )}
 
  <AffectationTechnicienModal cible={cibleAffectation} onClose={() => setCibleAffectation(null)} onValider={validerAffectation} />

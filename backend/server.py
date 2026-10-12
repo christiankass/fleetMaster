@@ -6063,7 +6063,13 @@ async def get_rapport_mouvements_outils(
         mouvements = []
         cursor = db.mouvements_outils.aggregate(pipeline)
         
+        noms_outils = {}
         async for mouvement in cursor:
+            if not mouvement.get("outil_info"):
+                # Mouvement enregistré avec l'identifiant Mongo de l'outil
+                if mouvement.get("outil_id") not in noms_outils:
+                    noms_outils[mouvement.get("outil_id")] = await _trouver_outil_brut(mouvement.get("outil_id")) if mouvement.get("outil_id") else None
+                mouvement["outil_info"] = noms_outils[mouvement.get("outil_id")] or {}
             mouvement_data = {
                 "id": str(mouvement["_id"]) if "_id" in mouvement else mouvement.get("id"),
                 "outil_id": mouvement.get("outil_id"),
