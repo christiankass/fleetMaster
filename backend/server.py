@@ -59,25 +59,8 @@ MODELES_POPULAIRES = [
 
 FORMULES_SERVICE = ["Basic", "Standard", "Premium"]
 
-# Catégories de services pour garage automobile
-CATEGORIES_SERVICE = [
-    {"id": "1", "nom": "Mécanique générale", "description": "Réparations mécaniques générales"},
-    {"id": "2", "nom": "Électricité auto", "description": "Systèmes électriques et électroniques"},
-    {"id": "3", "nom": "Carrosserie", "description": "Réparation et entretien de carrosserie"},
-    {"id": "4", "nom": "Peinture", "description": "Services de peinture automobile"},
-    {"id": "5", "nom": "Diagnostic", "description": "Diagnostic électronique et mécanique"},
-    {"id": "6", "nom": "Pneumatiques", "description": "Montage et réparation de pneus"},
-    {"id": "7", "nom": "Révision", "description": "Révisions périodiques complètes"},
-    {"id": "8", "nom": "Vidange", "description": "Vidange moteur et filtres"},
-    {"id": "9", "nom": "Freinage", "description": "Système de freinage complet"},
-    {"id": "10", "nom": "Suspension", "description": "Amortisseurs et système de suspension"},
-    {"id": "11", "nom": "Climatisation", "description": "Entretien et réparation climatisation"},
-    {"id": "12", "nom": "Échappement", "description": "Système d'échappement complet"},
-    {"id": "13", "nom": "Injection", "description": "Système d'injection carburant"},
-    {"id": "14", "nom": "Embrayage", "description": "Réparation et remplacement embrayage"},
-    {"id": "15", "nom": "Direction", "description": "Système de direction assistée"},
-    {"id": "16", "nom": "Refroidissement", "description": "Circuit de refroidissement moteur"}
-]
+# Aucune catégorie par défaut : chaque entreprise crée les siennes
+CATEGORIES_SERVICE = []
 
 # Environment variables
 MONGO_URL = os.environ.get('MONGO_URL', 'mongodb://localhost:27017')
@@ -4748,7 +4731,7 @@ async def _categories_initialisees():
     Ensuite, les suppressions sont définitives, même si la liste devient vide."""
     if await db.app_config.find_one({"key": "categories_initialisees"}):
         return
-    if await db.categories.count_documents({}) == 0:
+    if CATEGORIES_SERVICE and await db.categories.count_documents({}) == 0:
         await db.categories.insert_many([dict(c) for c in CATEGORIES_SERVICE])
     await db.app_config.insert_one({"key": "categories_initialisees", "value": True, "date_creation": datetime.now()})
 

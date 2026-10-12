@@ -1,12 +1,34 @@
 import React, { useState } from 'react';
 import { useApp } from '../../contexts/AppContext';
-import { CircleCheck, FileText, Hourglass, Wallet, ChartPie, Users } from 'lucide-react';
+import { CircleCheck, FileText, Hourglass, Wallet, ChartPie, Users, CalendarRange } from 'lucide-react';
 
-const JOURS_PAR_PERIODE = { week: 7, month: 30, year: 365 };
 const CIRCONFERENCE = 2 * Math.PI * 80;
+const PERIODES = {
+ jour: "Aujourd'hui",
+ semaine: 'Cette semaine',
+ mois: 'Ce mois',
+ annee: 'Cette année',
+ tout: 'Tout',
+ perso: 'Personnalisée'
+};
 
 const liste = (valeur) => (Array.isArray(valeur) ? valeur : []);
 const totalUsd = (docs) => docs.reduce((somme, d) => somme + (d.total_ttc_usd || 0), 0);
+const versChamp = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+// Bornes [début, fin] (dates locales AAAA-MM-JJ, incluses) d'une période prédéfinie
+const bornesPeriode = (periode) => {
+ const auj = new Date();
+ if (periode === 'jour') return [versChamp(auj), versChamp(auj)];
+ if (periode === 'semaine') {
+ const lundi = new Date(auj);
+ lundi.setDate(auj.getDate() - ((auj.getDay() + 6) % 7));
+ return [versChamp(lundi), versChamp(auj)];
+ }
+ if (periode === 'mois') return [versChamp(new Date(auj.getFullYear(), auj.getMonth(), 1)), versChamp(auj)];
+ if (periode === 'annee') return [versChamp(new Date(auj.getFullYear(), 0, 1)), versChamp(auj)];
+ return ['', ''];
+};
 
 const ReportsSection = () => {
  const {
@@ -16,26 +38,51 @@ const ReportsSection = () => {
  paiements,
  clients
  } = useApp();
- const [periode, setPeriode] = useState('month');
+ const [periode, setPeriode] = useState('mois');
+ const [debut, setDebut] = useState(() => bornesPeriode('mois')[0]);
+ const [fin, setFin] = useState(() => bornesPeriode('mois')[1]);
 
- // Calcul des statistiques
- const toutesFactures = liste(factures);
- const totalFactures = toutesFactures.length;
- const facturesPayees = toutesFactures.filter(f => f.statut === 'payee').length;
- const facturesEnAttente = toutesFactures.filter(f => !['payee', 'annulee'].includes(f.statut)).length;
+ const choisirPeriode = (valeur) => {
+ setPeriode(valeur);
+ if (valeur !== 'perso') {
+ const [d, f] = bornesPeriode(valeur);
+ setDebut(d);
+ setFin(f);
+ }
+ };
+ const changerDate = (setter) => (e) => {
+ setter(e.target.value);
+ setPeriode('perso');
+ };
 
- const totalPaiements = liste(paiements)
- .filter(p => !['failed', 'cancelled'].includes(p.statut))
- .reduce((sum, p) => sum + (p.montant_usd || 0), 0);
- const paiementsValides = liste(paiements).filter(p => !['failed', 'cancelled'].includes(p.statut));
+ // Filtre par date : de 00:00 du jour de début à 23:59 du jour de fin
+ const depuis = debut ? new Date(`${debut}T00:00:00`).getTime() : -Infinity;
+ const jusqua = fin ? new Date(`${fin}T23:59:59.999`).getTime() : Infinity;
+ const dansPeriode = (docs, champ = (d) => d.date_creation) => liste(docs).filter(d => {
+ const valeur = champ(d);
+ if (!valeur) return false;
+ const t = new Date(valeur).getTime();
+ return t >= depuis && t <= jusqua;
+ });
+ const libellePeriode = periode === 'tout' ? 'depuis le début'
+ : `du ${debut ? new Date(`${debut}T00:00:00`).toLocaleDateString('fr-FR') : '…'} au ${fin ? new Date(`${fin}T00:00:00`).toLocaleDateString('fr-FR') : '…'}`;
+
+ // Calcul des statistiques sur la période
+ const facturesPeriode = dansPeriode(factures);
+ const totalFactures = facturesPeriode.length;
+ const facturesPayees = facturesPeriode.filter(f => f.statut === 'payee').length;
+ const facturesEnAttente = facturesPeriode.filter(f => !['payee', 'annulee'].includes(f.statut)).length;
+
+ const paiementsValides = dansPeriode(paiements, p => p.date_paiement || p.date_creation)
+ .filter(p => !['failed', 'cancelled'].includes(p.statut));
+ const totalPaiements = paiementsValides.reduce((sum, p) => sum + (p.montant_usd || 0), 0);
  const paiementsUSD = paiementsValides.filter(p => p.devise_paiement !== 'FC').reduce((s, p) => s + (p.montant_usd || 0), 0);
  const paiementsFC = paiementsValides.filter(p => p.devise_paiement === 'FC').reduce((s, p) => s + (p.montant_fc || 0), 0);
  const totalClients = liste(clients).length;
+ const nouveauxClients = dansPeriode(clients).length;
 
- // Répartition des montants sur la période choisie (date de création)
- const depuis = Date.now() - JOURS_PAR_PERIODE[periode] * 86400000;
- const dansPeriode = (docs) => liste(docs).filter(d => d.date_creation && new Date(d.date_creation).getTime() >= depuis);
- const montantPaye = totalUsd(dansPeriode(factures).filter(f => f.statut === 'payee'));
+ // Répartition des montants sur la période
+ const montantPaye = totalUsd(facturesPeriode.filter(f => f.statut === 'payee'));
  const montantDevis = totalUsd(dansPeriode(devis).filter(d => !['accepte', 'refuse', 'expire', 'converti'].includes(d.statut)));
  const montantProformas = totalUsd(dansPeriode(proformas).filter(p => p.statut !== 'convertie'));
  const totalPeriode = montantPaye + montantDevis + montantProformas;
@@ -49,6 +96,29 @@ const ReportsSection = () => {
  return (
  <div className="space-y-6">
  <h3 className="text-lg font-medium text-gray-900 ">Rapports et Statistiques</h3>
+
+ {/* Filtres de période */}
+ <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-4 flex flex-wrap items-end gap-4">
+ <div className="flex items-center text-slate-700 font-medium self-center">
+ <CalendarRange size={20} className="mr-2" aria-hidden="true" />
+ Filtrer par date
+ </div>
+ <label className="flex flex-col text-xs text-gray-500">
+ Période
+ <select value={periode} onChange={(e) => choisirPeriode(e.target.value)} className="mt-1 px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900">
+ {Object.entries(PERIODES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+ </select>
+ </label>
+ <label className="flex flex-col text-xs text-gray-500">
+ Du
+ <input type="date" value={debut} max={fin || undefined} onChange={changerDate(setDebut)} className="mt-1 px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900" />
+ </label>
+ <label className="flex flex-col text-xs text-gray-500">
+ Au
+ <input type="date" value={fin} min={debut || undefined} onChange={changerDate(setFin)} className="mt-1 px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900" />
+ </label>
+ <p className="text-sm text-gray-500 self-center">Chiffres {libellePeriode}</p>
+ </div>
  
  {/* Stats Cards */}
  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -136,7 +206,11 @@ const ReportsSection = () => {
  <span className="text-xl font-bold text-gray-900 ">{totalClients}</span>
  </div>
  <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
- <span className="text-gray-600 ">Revenu Moyen/Client</span>
+ <span className="text-gray-600 ">Nouveaux clients sur la période</span>
+ <span className="text-xl font-bold text-gray-900 ">{nouveauxClients}</span>
+ </div>
+ <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+ <span className="text-gray-600 ">Revenu moyen par client (période)</span>
  <span className="text-xl font-bold text-slate-700 ">
  ${totalClients > 0 ? (totalPaiements / totalClients).toFixed(2) : '0.00'}
  </span>
@@ -153,15 +227,6 @@ const ReportsSection = () => {
   <ChartPie size={20} className="mr-2" aria-hidden="true" />
   Répartition des Revenus
   </h3>
-  <select 
-  className="px-3 py-2 border border-gray-300 rounded-lg text-sm "
-  value={periode}
-  onChange={(e) => setPeriode(e.target.value)}
-  >
-  <option value="week">Cette semaine</option>
-  <option value="month">Ce mois</option>
-  <option value="year">Cette année</option>
-  </select>
   </div>
 
   <div className="flex flex-col xl:flex-row items-center justify-center gap-8">
