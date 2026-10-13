@@ -8,6 +8,7 @@ import Login from './components/Login';
 import UsersSection from './components/sections/UsersSection';
 import Settings from './components/Settings';
 import PrintModals from './components/PrintModals';
+import InstallationApp from './components/InstallationApp';
 
 // Constantes
 import { getNavigationItems } from './constants';
@@ -379,6 +380,7 @@ function App() {
  <AppProvider>
  <ConfirmProvider>
  <AppContent />
+ <InstallationApp />
  </ConfirmProvider>
  </AppProvider>
  </AuthProvider>
