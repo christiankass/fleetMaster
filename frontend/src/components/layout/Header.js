@@ -1,5 +1,7 @@
 import React from 'react';
-import { Eye, Trash2, Bell, Check } from 'lucide-react';
+import { Eye, Trash2, Bell, Check, Download } from 'lucide-react';
+import { useInstallation } from '../../services/installation';
+import { EVENEMENT_INSTALLER } from '../InstallationApp';
 import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -27,6 +29,7 @@ const Header = () => {
  } = useApp();
 
  const navigationItems = getNavigationItems(t);
+ const { peutInstaller, ios } = useInstallation();
 
  return (
  <header className="bg-white/80 backdrop-blur-md shadow-sm border-b border-slate-200/50 px-4 lg:px-6 py-4 mobile-header-compact flex-shrink-0 sticky top-0 z-30">
@@ -111,6 +114,18 @@ const Header = () => {
  >
  {language === 'fr' ? '🇫🇷' : '🇬🇧'}
  </button>
+
+ {/* Bouton installer l'application (écran d'accueil) */}
+ {(peutInstaller || ios) && (
+ <button
+ onClick={() => window.dispatchEvent(new Event(EVENEMENT_INSTALLER))}
+ className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
+ title="Installer l'application"
+ aria-label="Installer l'application"
+ >
+ <Download size={20} aria-hidden="true" />
+ </button>
+ )}
 
  {/* Bouton paramètres */}
  <button
