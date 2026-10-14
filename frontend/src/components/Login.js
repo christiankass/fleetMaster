@@ -4,7 +4,6 @@ import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useApp } from '../contexts/AppContext';
 
-const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
 /**
  * Composant Login refactorisé pour utiliser useApp() directement
@@ -20,15 +19,10 @@ const Login = () => {
   const { t } = useLanguage();
   const { appConfig } = useApp();
 
-  const { logoUrl, appName } = appConfig || { logoUrl: '/logo_exd.png', appName: 'FleetMaster' };
+  const { appName } = appConfig || { appName: 'FleetMaster' };
 
-  // Construire l'URL du logo
-  const getLogoSrc = () => {
-    if (logoUrl && logoUrl.startsWith('/api/')) {
-      return `${API_URL}${logoUrl}`;
-    }
-    return logoUrl || '/logo_exd.png';
-  };
+  // Logo propre à la page de connexion (les autres écrans gardent le logo des paramètres)
+  const loginLogoSrc = '/logo_connexion.png';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -52,7 +46,7 @@ const Login = () => {
         <div className="text-center relative">
           <div className="mx-auto flex items-center justify-center">
             <img 
-              src={getLogoSrc()} 
+              src={loginLogoSrc} 
               alt={`${appName} Logo`} 
               className="w-72 sm:w-80 md:w-96 h-auto object-contain drop-shadow-lg"
               onError={(e) => {
