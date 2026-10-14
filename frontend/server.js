@@ -144,7 +144,8 @@ app.use((req, res) => {
   }
 });
 
-app.listen(port, '0.0.0.0', () => {
+// HOST=127.0.0.1 derrière un proxy (IIS) ; 0.0.0.0 par défaut pour Docker
+app.listen(port, process.env.HOST || '0.0.0.0', () => {
   console.log(`FacturApp frontend server running on port ${port}`);
   console.log(`Health check available at http://localhost:${port}/health`);
 });
