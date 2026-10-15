@@ -39,10 +39,11 @@ Aucun PC n'est nécessaire. Seul le dossier `C:\fleetmaster` est concerné.
 1. Sur GitHub : Settings → Developer settings → Personal access tokens → **Fine-grained tokens** →
    Generate new token. Repository access : *Only select repositories* → `fleetMaster`.
    Permissions : **Contents : Read-only**. Copier le jeton.
-2. Sur le VPS, dans PowerShell administrateur (le jeton est demandé, puis collé) :
+2. Sur le VPS, dans PowerShell administrateur (le jeton est demandé, puis collé ; il reste masqué).
+   Ne jamais le coller dans un chat ni le montrer sur une capture :
 
 ```powershell
-$t = Read-Host 'Jeton GitHub'
+$t = [Net.NetworkCredential]::new('', (Read-Host 'Jeton GitHub' -AsSecureString)).Password   # saisie masquée
 Invoke-WebRequest -UseBasicParsing -OutFile C:\fleetmaster\installer-maj.ps1 -Headers @{ Authorization = "Bearer $t"; Accept = 'application/vnd.github.raw' } https://api.github.com/repos/christiankass/fleetMaster/contents/deploy/windows/installer-mise-a-jour-auto.ps1
 & C:\fleetmaster\installer-maj.ps1 -Jeton $t; Remove-Item C:\fleetmaster\installer-maj.ps1; Remove-Variable t
 ```
