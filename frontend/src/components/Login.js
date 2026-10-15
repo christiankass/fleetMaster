@@ -22,7 +22,8 @@ const Login = () => {
   const { appName } = appConfig || { appName: 'FleetMaster' };
 
   // Logo propre à la page de connexion (les autres écrans gardent le logo des paramètres)
-  const loginLogoSrc = '/logo_connexion.png';
+  // WebP léger (~190 Ko) ; le PNG reste en secours si le navigateur ne lit pas le WebP
+  const loginLogoSrc = '/logo_connexion.webp';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -50,7 +51,7 @@ const Login = () => {
               alt={`${appName} Logo`} 
               className="w-72 sm:w-80 md:w-96 h-auto object-contain drop-shadow-lg"
               onError={(e) => {
-                e.target.src = '/logo_exd.png';
+                e.target.src = e.target.src.endsWith('.webp') ? '/logo_connexion.png' : '/logo_exd.png';
               }}
             />
           </div>
