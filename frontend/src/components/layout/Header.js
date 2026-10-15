@@ -33,11 +33,11 @@ const Header = () => {
 
  return (
  <header className="bg-white/80 backdrop-blur-md shadow-sm border-b border-slate-200/50 px-4 lg:px-6 py-4 mobile-header-compact flex-shrink-0 sticky top-0 z-30">
- <div className="flex items-center justify-between">
+ <div className="flex items-center justify-between gap-2">
  {/* Menu hamburger mobile */}
- <div className="flex items-center">
+ <div className="flex items-center min-w-0">
  <button
- className="lg:hidden p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-all duration-200 mr-3"
+ className="lg:hidden p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-all duration-200 mr-2 sm:mr-3 flex-shrink-0"
  onClick={() => setMobileMenuOpen(true)}
  >
  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -45,13 +45,13 @@ const Header = () => {
  </svg>
  </button>
  
- <div className="flex items-center">
+<div className="flex items-center min-w-0">
  {/* AFFICHAGE MOBILE : Icône + titre court */}
- <div className="sm:hidden flex items-center space-x-2">
- <span className="text-2xl">
+ <div className="sm:hidden flex items-center space-x-2 min-w-0">
+ <span className="hidden min-[420px]:inline text-2xl">
  {navigationItems.find(item => item.id === activeSection)?.icon || '📊'}
  </span>
- <h2 className="text-lg font-bold text-slate-800">
+ <h2 className="text-lg font-bold text-slate-800 truncate">
  {activeSection === 'dashboard' ? 'Dashboard' : 
  activeSection === 'clients' ? 'Clients' :
  activeSection === 'services' ? 'Services' :
@@ -77,9 +77,9 @@ const Header = () => {
  </div>
  </div>
  
- <div className="flex items-center space-x-4">
- {/* User info et contrôles */}
- <div className="flex items-center space-x-3">
+ <div className="flex items-center space-x-1 sm:space-x-4 flex-shrink-0">
+ {/* User info et contrôles (avatar masqué sur mobile pour laisser la place aux boutons) */}
+ <div className="hidden sm:flex items-center space-x-3">
  <div className="h-9 w-9 bg-slate-800 rounded-xl flex items-center justify-center overflow-hidden ring-2 ring-slate-200">
  {user?.avatar_url ? (
  <img src={`${user.avatar_url}`} alt="Avatar" className="w-full h-full object-cover" />

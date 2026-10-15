@@ -196,7 +196,7 @@ const AppContent = () => {
  <Sidebar />
 
  {/* Contenu principal */}
- <div className={`flex-1 flex flex-col h-screen transition-all duration-300 ${sidebarCollapsed ? 'lg:ml-20' : 'lg:ml-64'}`}>
+ <div className={`flex-1 min-w-0 flex flex-col h-screen transition-all duration-300 ${sidebarCollapsed ? 'lg:ml-20' : 'lg:ml-64'}`}>
  {/* Header - utilise useApp() directement */}
  <Header />
 
