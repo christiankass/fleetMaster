@@ -19,7 +19,38 @@ Seuls les ports 80 et 443 (IIS) sont exposés. Les ports 3105, 8105 et 27017 n'�
 La clé `SECRET_KEY` de l'API est propre au serveur : elle est stockée dans la configuration NSSM du service
 (`C:\nssm\nssm.exe get FleetMaster-API AppEnvironmentExtra`) et n'est versionnée nulle part.
 
-## Mettre à jour l'application
+## Mise à jour automatique
+
+Une tâche planifiée du VPS (`FleetMaster-MiseAJour`, compte SYSTEM) vérifie GitHub toutes les 5 minutes.
+Quand la branche `main` a changé (une PR fusionnée), elle télécharge le code, construit l'application
+à côté du site en ligne (`C:\fleetmaster\deploy\source`), puis remplace la version en ligne.
+Aucun PC n'est nécessaire. Seul le dossier `C:\fleetmaster` est concerné.
+
+- Si la construction échoue, le site en ligne n'est pas touché.
+- Si l'application ne répond plus après la mise à jour, l'ancienne version est remise en place.
+- Une version en échec n'est pas retentée ; la suivante le sera.
+- Journal : `Get-Content C:\fleetmaster\logs\mise-a-jour.log -Tail 50`.
+- Version en ligne : `C:\fleetmaster\deploy\version-en-ligne.txt`.
+- Arrêter : supprimer le jeton sur GitHub (effet immédiat), ou
+  `Unregister-ScheduledTask FleetMaster-MiseAJour -Confirm:$false` sur le VPS.
+
+### Installation (une seule fois)
+
+1. Sur GitHub : Settings → Developer settings → Personal access tokens → **Fine-grained tokens** →
+   Generate new token. Repository access : *Only select repositories* → `fleetMaster`.
+   Permissions : **Contents : Read-only**. Copier le jeton.
+2. Sur le VPS, dans PowerShell administrateur (le jeton est demandé, puis collé) :
+
+```powershell
+$t = Read-Host 'Jeton GitHub'
+Invoke-WebRequest -UseBasicParsing -OutFile C:\fleetmaster\installer-maj.ps1 -Headers @{ Authorization = "Bearer $t"; Accept = 'application/vnd.github.raw' } https://api.github.com/repos/christiankass/fleetMaster/contents/deploy/windows/installer-mise-a-jour-auto.ps1
+& C:\fleetmaster\installer-maj.ps1 -Jeton $t; Remove-Item C:\fleetmaster\installer-maj.ps1; Remove-Variable t
+```
+
+Le jeton est chiffré pour la machine (`C:\fleetmaster\deploy\jeton-github.bin`, lisible par SYSTEM et
+les administrateurs seulement). Quand il expire, relancer l'installation avec un nouveau jeton.
+
+## Mettre à jour l'application à la main
 
 Depuis le PC de développement (dépôt à jour sur `main`) :
 
