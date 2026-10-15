@@ -344,7 +344,8 @@ const AppContent = () => {
  )}
 
  {/* Navigation mobile bottom */}
- <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t-2 border-slate-200 z-50 shadow-lg mobile-nav-phone-only">
+ {/* z-40 : sous les fenêtres (z-50), sinon elle cache leurs boutons Enregistrer sur téléphone */}
+ <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t-2 border-slate-200 z-40 shadow-lg mobile-nav-phone-only">
  <div className="grid grid-cols-5 h-14 sm:h-16">
  {navigationItems.slice(0, 5).map((item) => {
  if (!canAccessSection(item)) return null;
