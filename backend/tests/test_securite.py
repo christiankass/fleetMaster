@@ -55,3 +55,17 @@ def test_technicien_est_un_utilisateur_authentifie():
     checker = server.all_authenticated()
     user = {"email": "t@x.y", "role": "technicien"}
     assert checker(current_user=user) == user
+
+
+@pytest.mark.parametrize("mot,email,attendu", [
+    ("123456", "a@b.org", True),
+    (" Azerty ", "a@b.org", True),
+    ("davidkanda", "davidkanda@exadgroup.org", True),
+    ("Kinshasa-2026", "davidkanda@exadgroup.org", False),
+])
+def test_mot_de_passe_trop_simple(mot, email, attendu):
+    assert server.mot_de_passe_trop_simple(mot, email) is attendu
+
+
+def test_utilisateur_existant_sans_obligation_par_defaut():
+    assert server.User(email="a@b.org", nom="A", prenom="B").doit_changer_mot_de_passe is False

@@ -5,6 +5,7 @@ import { ThemeProvider } from './contexts/ThemeContext';
 import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
 import { AppProvider, useApp } from './contexts/AppContext';
 import Login from './components/Login';
+import ChangementMotDePasseObligatoire from './components/ChangementMotDePasseObligatoire';
 import UsersSection from './components/sections/UsersSection';
 import Settings from './components/Settings';
 import PrintModals from './components/PrintModals';
@@ -180,6 +181,11 @@ const AppContent = () => {
  // Si pas connecté, afficher Login (qui utilise useApp() directement)
  if (!user) {
  return <Login />;
+ }
+
+ // Première connexion (ou mot de passe trop simple) : choisir un nouveau mot de passe avant tout
+ if (user.doit_changer_mot_de_passe) {
+ return <ChangementMotDePasseObligatoire />;
  }
 
  return (

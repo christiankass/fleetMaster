@@ -156,11 +156,20 @@ export const AuthProvider = ({ children }) => {
  checkAuth();
  }, []);
 
+ // Après le changement obligatoire du mot de passe : l'utilisateur peut entrer dans l'application
+ const marquerMotDePasseChange = () => {
+ const misAJour = { ...user, doit_changer_mot_de_passe: false };
+ setUser(misAJour);
+ const stockage = localStorage.getItem('user') ? localStorage : sessionStorage;
+ stockage.setItem('user', JSON.stringify(misAJour));
+ };
+
  const value = {
  user,
  accessToken,
  login,
  logout,
+ marquerMotDePasseChange,
  loading,
  checkPermission,
  // Helper functions pour les permissions
