@@ -6,6 +6,7 @@ import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
 import { AppProvider, useApp } from './contexts/AppContext';
 import Login from './components/Login';
 import ChangementMotDePasseObligatoire from './components/ChangementMotDePasseObligatoire';
+import NouvelleVersion from './components/NouvelleVersion';
 import UsersSection from './components/sections/UsersSection';
 import Settings from './components/Settings';
 import PrintModals from './components/PrintModals';
@@ -388,6 +389,7 @@ function App() {
  <ConfirmProvider>
  <AppContent />
  <InstallationApp />
+ <NouvelleVersion />
  </ConfirmProvider>
  </AppProvider>
  </AuthProvider>

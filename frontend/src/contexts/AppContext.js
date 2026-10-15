@@ -1229,9 +1229,22 @@ export const AppProvider = ({ children }) => {
  const initialTimeout = setTimeout(() => refreshDataSilently(), 3000);
  const refreshInterval = setInterval(() => refreshDataSilently(), 60000);
 
+ // Retour sur l'application (autre onglet, fenêtre réduite, téléphone en veille) :
+ // actualiser tout de suite plutôt qu'attendre la minute suivante
+ let derniereActualisation = 0;
+ const auRetour = () => {
+ if (document.visibilityState !== 'visible' || Date.now() - derniereActualisation < 10000) return;
+ derniereActualisation = Date.now();
+ refreshDataSilently();
+ };
+ document.addEventListener('visibilitychange', auRetour);
+ window.addEventListener('focus', auRetour);
+
  return () => {
  clearTimeout(initialTimeout);
  clearInterval(refreshInterval);
+ document.removeEventListener('visibilitychange', auRetour);
+ window.removeEventListener('focus', auRetour);
  };
  }, [user]);
 
