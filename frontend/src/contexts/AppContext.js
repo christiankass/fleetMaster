@@ -347,6 +347,8 @@ export const AppProvider = ({ children }) => {
  }
  if (equipementsRes.status === 'fulfilled') setEquipements(equipementsRes.value.data || []);
  if (rappelsRes.status === 'fulfilled') setRappels(rappelsRes.value.data || []);
+ if (simcardsRes.status === 'fulfilled') setSimcards(simcardsRes.value.data || []);
+ if (chauffeursRes.status === 'fulfilled') setChauffeurs(chauffeursRes.value.data || []);
  if (settingsRes.status === 'fulfilled') {
  const settings = settingsRes.value.data || settingsRes.value || null;
  setEntrepriseSettings(settings);
@@ -1188,7 +1190,8 @@ export const AppProvider = ({ children }) => {
  const GESTION = ['admin', 'manager'];
  const FINANCE = ['admin', 'manager', 'comptable'];
 
- const [clientsRes, servicesRes, facturesRes, statsRes, paiementsRes, devisRes, proformasRes, missionsRes, outilsRes, equipementsRes, transactionsRes] = await Promise.allSettled([
+ const [clientsRes, servicesRes, facturesRes, statsRes, paiementsRes, devisRes, proformasRes, missionsRes, outilsRes, equipementsRes, transactionsRes,
+ rappelsRes, simcardsRes, chauffeursRes, opportunitesRes] = await Promise.allSettled([
  lire(null, '/api/clients'),
  lire(null, '/api/services'),
  lire(FINANCE, '/api/factures'),
@@ -1199,9 +1202,17 @@ export const AppProvider = ({ children }) => {
  lire(null, '/api/missions'),
  lire(['admin', 'manager', 'technicien'], '/api/outils'),
  lire(null, '/api/equipements'),
- lire(FINANCE, '/api/transactions')
+ lire(FINANCE, '/api/transactions'),
+ lire(null, '/api/rappels'),
+ lire(null, '/api/simcards'),
+ lire(null, '/api/chauffeurs'),
+ lire(GESTION, '/api/opportunites')
  ]);
  if (transactionsRes.status === 'fulfilled') setTransactions(transactionsRes.value.data || []);
+ if (rappelsRes.status === 'fulfilled') setRappels(rappelsRes.value.data || []);
+ if (simcardsRes.status === 'fulfilled') setSimcards(simcardsRes.value.data || []);
+ if (chauffeursRes.status === 'fulfilled') setChauffeurs(chauffeursRes.value.data || []);
+ if (opportunitesRes.status === 'fulfilled') setOpportunites(opportunitesRes.value.data || []);
 
  if (clientsRes.status === 'fulfilled') setClients(clientsRes.value.data || []);
  if (servicesRes.status === 'fulfilled') setServices(servicesRes.value.data || []);
@@ -1227,12 +1238,26 @@ export const AppProvider = ({ children }) => {
  }
  };
 
- const initialTimeout = setTimeout(() => refreshDataSilently(), 3000);
- const refreshInterval = setInterval(() => refreshDataSilently(), 60000);
+ // Toutes les 30 s quand la fenêtre est visible, et tout de suite quand on y revient
+ // (les navigateurs ralentissent les minuteries des fenêtres en arrière-plan, surtout l'application installée)
+ let dernier = 0;
+ const actualiser = () => {
+ if (document.visibilityState !== 'visible' || Date.now() - dernier < 5000) return;
+ dernier = Date.now();
+ refreshDataSilently();
+ };
+ const initialTimeout = setTimeout(actualiser, 3000);
+ const refreshInterval = setInterval(actualiser, 30000);
+ document.addEventListener('visibilitychange', actualiser);
+ window.addEventListener('focus', actualiser);
+ window.addEventListener('online', actualiser);
 
  return () => {
  clearTimeout(initialTimeout);
  clearInterval(refreshInterval);
+ document.removeEventListener('visibilitychange', actualiser);
+ window.removeEventListener('focus', actualiser);
+ window.removeEventListener('online', actualiser);
  };
  }, [user]);
 

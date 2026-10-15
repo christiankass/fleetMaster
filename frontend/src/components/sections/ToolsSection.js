@@ -69,7 +69,8 @@ const ToolsSection = () => {
  setAffectationsEquipements(e.status === 'fulfilled' && Array.isArray(e.value.data) ? e.value.data : []);
  }, [apiCall]);
 
- useEffect(() => { chargerAffectations(); }, [chargerAffectations]);
+ // Rechargées à chaque actualisation des outils/équipements (toutes les 30 s)
+ useEffect(() => { chargerAffectations(); }, [chargerAffectations, outils, equipements]);
 
  const rechargerTout = async () => {
  const [o, e] = await Promise.all([apiCall('GET', '/api/outils'), apiCall('GET', '/api/equipements')]);
