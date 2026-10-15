@@ -1848,7 +1848,7 @@ async def get_user_by_email(email: str):
             del user["_id"]
     return user
 
-async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+async def _utilisateur_du_jeton(credentials: HTTPAuthorizationCredentials):
     """Récupère l'utilisateur actuel à partir du token avec validation renforcée"""
     try:
         if not credentials or not credentials.credentials:
@@ -1925,6 +1925,20 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
             detail="Erreur d'authentification",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+# Seules routes ouvertes tant que le mot de passe doit être changé
+ROUTES_CHANGEMENT_MOT_DE_PASSE = {"/api/auth/me", "/api/auth/change-password", "/api/auth/logout"}
+
+async def get_current_user(request: Request, credentials: HTTPAuthorizationCredentials = Depends(security)):
+    """Utilisateur connecté. Tant qu'il doit changer son mot de passe, seul ce changement lui est permis
+    (la page de l'application ne suffit pas : l'API elle-même refuse le reste)."""
+    user = await _utilisateur_du_jeton(credentials)
+    if user.get("doit_changer_mot_de_passe") and request.url.path not in ROUTES_CHANGEMENT_MOT_DE_PASSE:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Changez votre mot de passe avant de continuer"
+        )
+    return user
 
 def check_permissions(required_roles: List[str]):
     """Décorateur pour vérifier les permissions"""

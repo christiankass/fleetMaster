@@ -1157,7 +1157,8 @@ export const AppProvider = ({ children }) => {
  // ===== EFFETS =====
  // Charger les données au démarrage
  useEffect(() => {
- if (user) {
+ // Rien à charger tant que le mot de passe doit être changé (le serveur refuserait)
+ if (user && !user.doit_changer_mot_de_passe) {
  loadData();
  fetchBackendSubscriptionPlans();
  }
@@ -1172,7 +1173,7 @@ export const AppProvider = ({ children }) => {
 
  // Auto-refresh des données
  useEffect(() => {
- if (!user) return;
+ if (!user || user.doit_changer_mot_de_passe) return;
 
  const refreshDataSilently = async () => {
  const storedToken = getAccessToken();

@@ -69,3 +69,28 @@ def test_mot_de_passe_trop_simple(mot, email, attendu):
 
 def test_utilisateur_existant_sans_obligation_par_defaut():
     assert server.User(email="a@b.org", nom="A", prenom="B").doit_changer_mot_de_passe is False
+
+
+@pytest.mark.parametrize("chemin,autorise", [
+    ("/api/auth/me", True),
+    ("/api/auth/change-password", True),
+    ("/api/auth/logout", True),
+    ("/api/clients", False),
+    ("/api/missions", False),
+])
+def test_api_bloquee_tant_que_le_mot_de_passe_doit_changer(monkeypatch, chemin, autorise):
+    import asyncio
+    from types import SimpleNamespace
+    from fastapi import HTTPException
+
+    async def faux_utilisateur(_credentials):
+        return {"email": "t@x.y", "role": "technicien", "doit_changer_mot_de_passe": True}
+
+    monkeypatch.setattr(server, "_utilisateur_du_jeton", faux_utilisateur)
+    requete = SimpleNamespace(url=SimpleNamespace(path=chemin))
+    if autorise:
+        assert asyncio.run(server.get_current_user(requete, None))["email"] == "t@x.y"
+    else:
+        with pytest.raises(HTTPException) as erreur:
+            asyncio.run(server.get_current_user(requete, None))
+        assert erreur.value.status_code == 403
