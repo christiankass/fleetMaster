@@ -31,6 +31,7 @@ const FacturesSection = () => {
  setSelectedDevisDetails,
  setShowDevisDetailsModal,
  apiCall,
+ setActiveSection,
  setFactures,
  setDevis,
  setProformas,
@@ -80,6 +81,18 @@ const FacturesSection = () => {
  });
 
  const handleDeleteFacture = async (facture) => {
+ // Une facture payée ne se supprime pas (paiement et caisse en dépendent) : on explique la marche à suivre
+ if (facture.statut === 'payee') {
+ const ouvrir = await confirmer({
+ titre: 'Facture payée',
+ message: `La facture ${facture.numero || ''} est payée : elle ne peut pas être supprimée directement, car son paiement et l'entrée de caisse correspondante en dépendent. Supprimez d'abord son paiement dans la page Paiements (l'entrée de caisse est retirée avec lui) ; la facture pourra ensuite être supprimée.`,
+ libelleConfirmer: 'Ouvrir la page Paiements',
+ libelleAnnuler: 'Fermer',
+ danger: false
+ });
+ if (ouvrir) setActiveSection('paiements');
+ return;
+ }
  const motif = await demanderMotif('cette facture');
  if (motif !== null) {
  try {
