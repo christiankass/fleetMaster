@@ -109,7 +109,7 @@ Miroir (Join-Path $App 'backend')  (Join-Path $Precedent 'backend')  @('/XD', 'u
 Miroir (Join-Path $App 'frontend') (Join-Path $Precedent 'frontend') @('/XD', 'node_modules')
 
 try {
-    Stop-Service FleetMaster-Web, FleetMaster-API
+    Stop-Service FleetMaster-Web, FleetMaster-API -Force  # -Force : le service Web depend de l'API
     Miroir (Join-Path $Source 'backend')  (Join-Path $App 'backend')  @('/XD', 'uploads', '__pycache__', '/XF', '.env')
     Miroir (Join-Path $Source 'frontend') (Join-Path $App 'frontend') @('/XF', '.env')
     if ($dependancesChangees) {
@@ -119,7 +119,7 @@ try {
     if (-not (Attendre-Application)) { throw "l'application ne repond pas apres la mise a jour" }
 } catch {
     Ecrire "ECHEC pendant la mise en ligne : $($_.Exception.Message). Retour a la version precedente."
-    Stop-Service FleetMaster-Web, FleetMaster-API -ErrorAction SilentlyContinue
+    Stop-Service FleetMaster-Web, FleetMaster-API -Force -ErrorAction SilentlyContinue
     Miroir (Join-Path $Precedent 'backend')  (Join-Path $App 'backend')  @('/XD', 'uploads', '__pycache__', '/XF', '.env')
     Miroir (Join-Path $Precedent 'frontend') (Join-Path $App 'frontend') @('/XD', 'node_modules', '/XF', '.env')
     Start-Service FleetMaster-API, FleetMaster-Web
