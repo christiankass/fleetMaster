@@ -62,7 +62,7 @@ scp fleetmaster.zip Administrator@<IP du VPS>:C:/fleetmaster/fleetmaster.zip
 Puis sur le VPS (PowerShell administrateur) :
 
 ```powershell
-Stop-Service FleetMaster-Web, FleetMaster-API
+Stop-Service FleetMaster-Web, FleetMaster-API -Force   # -Force : le service Web dépend de l'API
 Expand-Archive C:\fleetmaster\fleetmaster.zip -DestinationPath C:\fleetmaster\app -Force   # garde node_modules, build, uploads
 Remove-Item C:\fleetmaster\fleetmaster.zip
 C:\fleetmaster\venv\Scripts\python.exe -m pip install -r C:\fleetmaster\app\backend\requirements.txt
