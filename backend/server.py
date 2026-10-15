@@ -913,6 +913,7 @@ class User(BaseModel):
     date_creation: Optional[datetime] = None
     derniere_connexion: Optional[datetime] = None
     avatar_url: Optional[str] = None
+    doit_changer_mot_de_passe: bool = False  # vrai tant que l'utilisateur garde le mot de passe donné par l'admin
 
 class UserCreate(BaseModel):
     email: EmailStr
@@ -1801,6 +1802,16 @@ def hash_password(password: str) -> str:
     """Hash un mot de passe"""
     return pwd_context.hash(password)
 
+# Mots de passe trop simples : qui se connecte avec l'un d'eux doit en choisir un autre
+MOTS_DE_PASSE_FAIBLES = {
+    "123456", "1234567", "12345678", "123456789", "1234567890", "000000", "111111",
+    "password", "motdepasse", "azerty", "qwerty", "fleetmaster",
+}
+
+def mot_de_passe_trop_simple(mot_de_passe: str, email: str = "") -> bool:
+    mot = (mot_de_passe or "").strip().lower()
+    return mot in MOTS_DE_PASSE_FAIBLES or (bool(email) and mot == email.split("@")[0].lower())
+
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """Vérifie un mot de passe"""
     return pwd_context.verify(plain_password, hashed_password)
@@ -2223,11 +2234,15 @@ async def login(user_data: UserLogin):
                 detail="Compte utilisateur désactivé"
             )
         
+        # Première connexion ou mot de passe trop simple : changement obligatoire
+        doit_changer = bool(user.get("doit_changer_mot_de_passe")) or mot_de_passe_trop_simple(user_data.password, user["email"])
+        user["doit_changer_mot_de_passe"] = doit_changer
+
         # Mettre à jour la dernière connexion
         try:
             await db.users.update_one(
-                {"email": user_data.email},
-                {"$set": {"derniere_connexion": datetime.now()}}
+                {"email": user["email"]},
+                {"$set": {"derniere_connexion": datetime.now(), "doit_changer_mot_de_passe": doit_changer}}
             )
         except Exception as update_error:
             print(f"Warning: Could not update last login: {update_error}")
@@ -2450,12 +2465,22 @@ async def change_password(password_data: dict, current_user: dict = Depends(get_
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Le nouveau mot de passe doit contenir au moins 6 caractères"
             )
+        if new_password == current_password:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Le nouveau mot de passe doit être différent de l'actuel"
+            )
+        if mot_de_passe_trop_simple(new_password, current_user["email"]):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Ce mot de passe est trop simple, choisissez-en un autre"
+            )
         
         # Hasher et sauvegarder le nouveau mot de passe
         new_hashed_password = pwd_context.hash(new_password)
         await db.users.update_one(
             {"email": current_user["email"]},
-            {"$set": {"hashed_password": new_hashed_password}}
+            {"$set": {"hashed_password": new_hashed_password, "doit_changer_mot_de_passe": False}}
         )
         # Fermer les autres sessions ouvertes avec l'ancien mot de passe
         await db.sessions.update_many(
@@ -2543,6 +2568,7 @@ async def create_user(
     user_dict["date_creation"] = datetime.now()
     user_dict["is_active"] = True
     user_dict["derniere_connexion"] = None
+    user_dict["doit_changer_mot_de_passe"] = True  # le mot de passe vient de l'admin
     
     await db.users.insert_one(user_dict)
     
@@ -2685,7 +2711,8 @@ async def reset_password_confirm(reset_data: PasswordResetConfirm):
     hashed_password = hash_password(reset_data.new_password)
     await db.users.update_one(
         {"email": email},
-        {"$set": {"hashed_password": hashed_password}}
+        {"$set": {"hashed_password": hashed_password,
+                  "doit_changer_mot_de_passe": mot_de_passe_trop_simple(reset_data.new_password, email)}}
     )
     
     return {"message": "Mot de passe réinitialisé avec succès"}
