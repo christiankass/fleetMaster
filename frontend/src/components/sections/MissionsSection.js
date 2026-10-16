@@ -51,8 +51,17 @@ const MissionsSection = () => {
  }
  };
 
+ const chargerDonneesRapport = async (mission) => {
+ try {
+ return (await apiCall('GET', `/api/missions/${mission.id}/donnees-rapport`)).data;
+ } catch (error) {
+ showNotification(messageErreur(error, 'Impossible de charger les véhicules, équipements et cartes SIM'), 'error');
+ return { vehicules: [], equipements: [], simcards: [] };
+ }
+ };
+
  const supprimerRapportInstallation = async (rapport) => {
- if (!(await confirmer({ titre: 'Supprimer ce rapport ?', message: `Rapport d'installation du ${new Date(rapport.date).toLocaleDateString('fr-FR')}.` }))) return;
+ if (!(await confirmer({ titre: 'Supprimer ce rapport ?', message: `Rapport d'installation du ${new Date(rapport.date).toLocaleDateString('fr-FR')}. L'installation est annulée : l'équipement revient chez le technicien et la carte SIM redevient disponible.` }))) return;
  try {
  const reponse = await apiCall('DELETE', `/api/missions/${missionInstallation.id}/rapports-installation/${rapport.id}`);
  remplacerMission(reponse.data);
@@ -215,7 +224,8 @@ const MissionsSection = () => {
  </div>
  </div>
  <RapportInstallationModal mission={missionInstallation} utilisateur={utilisateurConnecte} peutGerer={peutGerer}
- onClose={() => setMissionInstallation(null)} onAjouter={ajouterRapportInstallation} onSupprimer={supprimerRapportInstallation} />
+ onClose={() => setMissionInstallation(null)} onAjouter={ajouterRapportInstallation} onSupprimer={supprimerRapportInstallation}
+ onChargerDonnees={chargerDonneesRapport} />
  <RapportMissionModal mission={missionFinale} onClose={() => setMissionFinale(null)} onValider={enregistrerRapportFinal} />
  </div>
  );
