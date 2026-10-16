@@ -4214,11 +4214,12 @@ async def convertir_proforma_facture(proforma_id: str, current_user: dict = Depe
     facture_dict = facture.dict()
     await db.factures.insert_one(facture_dict)
     
-    # Marquer le proforma comme "convertie" et lier la facture
-    await db.proformas.update_one(
-        {"$or": [{"id": proforma_id}, {"_id": proforma_id}]},
-        {"$set": {"statut": "convertie", "facture_id": facture.id}}
-    )
+    # Marquer le proforma comme "convertie" et lier la facture. L'application envoie l'_id Mongo
+    # en texte : on met à jour le document trouvé, sinon la conversion pourrait être refaite.
+    await db.proformas.update_one({"_id": proforma["_id"]}, {"$set": {"statut": "convertie", "facture_id": facture.id}})
+    # Abonnements de véhicules facturés par ce proforma : ils pointent désormais vers la facture
+    ids_proforma = [i for i in (proforma.get("id"), str(proforma["_id"])) if i]
+    await db.vehicle_subscriptions.update_many({"last_invoice_id": {"$in": ids_proforma}}, {"$set": {"last_invoice_id": facture.id}})
     
     return {"message": "Proforma converti en facture", "facture_id": facture.id, "facture_numero": facture.numero}
 
