@@ -9,7 +9,7 @@ param(
     [Parameter(Mandatory = $true)][string]$Jeton,
     [string]$Depot = 'christiankass/fleetMaster',
     [string]$Branche = 'main',
-    [int]$Minutes = 5
+    [int]$Minutes = 1
 )
 
 $ErrorActionPreference = 'Stop'
