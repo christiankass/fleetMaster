@@ -15,6 +15,12 @@ const TYPES_MOUVEMENT = {
 const ETATS = { neuf: 'Neuf', bon: 'Bon', use: 'Usé', defaillant: 'Défaillant' };
 
 const dateMission = (m) => m.date_debut || m.date_creation;
+// Rapports journaliers (jour par jour) puis éventuel rapport saisi avant leur mise en place
+const texteRapportsInstallation = (m) => [
+  ...[...(m.rapports_installation || [])].sort((a, b) => String(a.date).localeCompare(String(b.date)))
+    .map(r => `${dateFr(r.date)}${r.vehicule ? ` (${r.vehicule})` : ''} : ${r.travaux}${r.observations ? ` — ${r.observations}` : ''}`),
+  ...(m.rapport_installation ? [m.rapport_installation] : [])
+].join('\n') || '—';
 const nomClient = (m) => m.client_nom || '—';
 
 // ---------- Missions ----------
@@ -68,10 +74,10 @@ export const RapportMissions = ({ dansPeriode, libellePeriode }) => {
 export const RapportInstallations = ({ dansPeriode, libellePeriode }) => {
   const { missions } = useApp();
   const installations = dansPeriode(missions, dateMission)
-    .filter(m => m.installation || m.rapport_installation || m.equipement || m.outil_installation)
+    .filter(m => m.installation || m.rapport_installation || (m.rapports_installation || []).length || m.equipement || m.outil_installation)
     .sort((a, b) => new Date(dateMission(b)) - new Date(dateMission(a)));
   const terminees = installations.filter(m => m.statut === 'terminee').length;
-  const avecRapport = installations.filter(m => m.rapport_installation).length;
+  const avecRapport = installations.filter(m => m.rapport_installation || (m.rapports_installation || []).length).length;
 
   const resume = [
     { titre: 'Installations', valeur: installations.length },
@@ -88,7 +94,7 @@ export const RapportInstallations = ({ dansPeriode, libellePeriode }) => {
     { titre: 'Outils utilisés', valeur: m => m.outil_installation || '—' },
     { titre: 'Technicien', valeur: m => m.technicien_nom || '—' },
     { titre: 'Statut', valeur: m => STATUTS_MISSION[m.statut] || m.statut },
-    { titre: 'Rapport d\'installation', valeur: m => m.rapport_installation || '—', classe: 'whitespace-pre-wrap max-w-xs' }
+    { titre: 'Rapport d\'installation', valeur: m => texteRapportsInstallation(m), classe: 'whitespace-pre-wrap max-w-xs' }
   ];
 
   return (

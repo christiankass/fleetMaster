@@ -96,3 +96,15 @@ def test_api_bloquee_tant_que_le_mot_de_passe_doit_changer(monkeypatch, chemin, 
         with pytest.raises(HTTPException) as erreur:
             asyncio.run(server.get_current_user(requete, None))
         assert erreur.value.status_code == 403
+
+
+@pytest.mark.parametrize("mission,attendu", [
+    ({"date_fin": "2026-11-04T00:00:00"}, "2026-11-04"),
+    ({"date_debut": "2026-10-16", "nombre_jours": 20}, "2026-11-04"),
+    ({"date_debut": "2026-10-16", "nombre_jours": 1}, "2026-10-16"),
+    ({"date_debut": "2026-10-16"}, "2026-10-16"),
+    ({}, None),
+])
+def test_fin_prevue_mission(mission, attendu):
+    fin = server.fin_prevue_mission(mission)
+    assert (fin.isoformat() if fin else None) == attendu

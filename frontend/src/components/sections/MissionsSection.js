@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../contexts/AppContext';
-import { Pencil, Printer, Trash2, Target, ClipboardPen } from 'lucide-react';
-import RapportMissionModal from '../modals/RapportMissionModal';
+import { Pencil, Printer, Trash2, Target, ClipboardPen, FileCheck2 } from 'lucide-react';
+import { RapportInstallationModal, RapportMissionModal, finPrevueMission } from '../modals/RapportMissionModal';
 import { useAuth } from '../../contexts/AuthContext';
 import { messageErreur } from '../../services/messageErreur';
 import { useConfirm } from '../../contexts/ConfirmContext';
@@ -26,19 +26,50 @@ const MissionsSection = () => {
  resetMissionForm
  } = useApp();
 
- const [missionRapport, setMissionRapport] = useState(null);
- // Rapport : le technicien assigné à la mission, ou un manager/admin
+ const [missionInstallation, setMissionInstallation] = useState(null);
+ const [missionFinale, setMissionFinale] = useState(null);
+ // Rapports : le technicien assigné à la mission, ou un manager/admin
  const peutRediger = (mission) => peutGerer || (utilisateurConnecte?.role === 'technicien' && mission.technicien_id === utilisateurConnecte?.id);
+ const aujourdhui = new Date().toISOString().slice(0, 10);
+ // Le rapport de mission s'écrit à la fin (dernier jour prévu) ; un manager/admin peut clôturer plus tôt
+ const rapportFinalOuvert = (mission) => peutGerer || !finPrevueMission(mission) || aujourdhui >= finPrevueMission(mission);
 
- const enregistrerRapport = async (form) => {
- try {
- const reponse = await apiCall('PUT', `/api/missions/${missionRapport.id}/rapport`, form);
- const misAJour = reponse.data;
+ const remplacerMission = (misAJour) => {
  setMissions(prev => prev.map(m => (m.id === misAJour.id ? misAJour : m)));
- showNotification('Rapport enregistré', 'success');
+ setMissionInstallation(prev => (prev && prev.id === misAJour.id ? misAJour : prev));
+ };
+
+ const ajouterRapportInstallation = async (form) => {
+ try {
+ const reponse = await apiCall('POST', `/api/missions/${missionInstallation.id}/rapports-installation`, form);
+ remplacerMission(reponse.data);
+ showNotification("Rapport d'installation du jour enregistré", 'success');
  return true;
  } catch (error) {
  showNotification(messageErreur(error, "Erreur lors de l'enregistrement du rapport"), 'error');
+ return false;
+ }
+ };
+
+ const supprimerRapportInstallation = async (rapport) => {
+ if (!(await confirmer({ titre: 'Supprimer ce rapport ?', message: `Rapport d'installation du ${new Date(rapport.date).toLocaleDateString('fr-FR')}.` }))) return;
+ try {
+ const reponse = await apiCall('DELETE', `/api/missions/${missionInstallation.id}/rapports-installation/${rapport.id}`);
+ remplacerMission(reponse.data);
+ showNotification('Rapport supprimé', 'success');
+ } catch (error) {
+ showNotification(messageErreur(error, 'Erreur lors de la suppression du rapport'), 'error');
+ }
+ };
+
+ const enregistrerRapportFinal = async (texte) => {
+ try {
+ const reponse = await apiCall('PUT', `/api/missions/${missionFinale.id}/rapport-mission`, { rapport_mission: texte });
+ remplacerMission(reponse.data);
+ showNotification('Rapport de mission enregistré : mission clôturée', 'success');
+ return true;
+ } catch (error) {
+ showNotification(messageErreur(error, "Erreur lors de l'enregistrement du rapport de mission"), 'error');
  return false;
  }
  };
@@ -149,10 +180,19 @@ const MissionsSection = () => {
  }}
  className="text-slate-700 hover:text-green-900 "
  ><Printer size={16} aria-hidden="true" /></button>
- {peutRediger(mission) && (<button title="Rapport d'installation et de mission" aria-label="Rapport d'installation et de mission"
- onClick={() => setMissionRapport(mission)}
- className={mission.rapport_installation || mission.rapport_mission ? 'text-emerald-700 hover:text-emerald-900 ' : 'text-slate-700 hover:text-slate-900 '}
+ {peutRediger(mission) && (<button title="Rapports d'installation (journaliers)" aria-label="Rapports d'installation"
+ onClick={() => setMissionInstallation(mission)}
+ className={(mission.rapports_installation || []).length ? 'text-emerald-700 hover:text-emerald-900 ' : 'text-slate-700 hover:text-slate-900 '}
  ><ClipboardPen size={16} aria-hidden="true" /></button>)}
+ {peutRediger(mission) && (rapportFinalOuvert(mission) ? (
+ <button title="Rapport de mission (clôture)" aria-label="Rapport de mission"
+ onClick={() => setMissionFinale(mission)}
+ className={mission.rapport_mission ? 'text-emerald-700 hover:text-emerald-900 ' : 'text-slate-700 hover:text-slate-900 '}
+ ><FileCheck2 size={16} aria-hidden="true" /></button>
+ ) : (
+ <span title={`Rapport de mission disponible à partir du ${new Date(finPrevueMission(mission)).toLocaleDateString('fr-FR')}`}
+ className="inline-flex text-gray-300 cursor-not-allowed"><FileCheck2 size={16} aria-hidden="true" /></span>
+ ))}
  {peutGerer && (<button title="Modifier" aria-label="Modifier"
  onClick={() => handleEditMission(mission)}
  className="text-slate-700 hover:text-indigo-900 "
@@ -174,7 +214,9 @@ const MissionsSection = () => {
  </div>
  </div>
  </div>
- <RapportMissionModal mission={missionRapport} onClose={() => setMissionRapport(null)} onValider={enregistrerRapport} />
+ <RapportInstallationModal mission={missionInstallation} utilisateur={utilisateurConnecte} peutGerer={peutGerer}
+ onClose={() => setMissionInstallation(null)} onAjouter={ajouterRapportInstallation} onSupprimer={supprimerRapportInstallation} />
+ <RapportMissionModal mission={missionFinale} onClose={() => setMissionFinale(null)} onValider={enregistrerRapportFinal} />
  </div>
  );
 };
