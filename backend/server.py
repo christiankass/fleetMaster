@@ -1084,6 +1084,13 @@ class Mission(BaseModel):
     technicien_email: Optional[str] = None
     description: Optional[str] = None
     outils_assignes: List[str] = []
+    date_rapport: Optional[datetime] = None
+    rapport_par: Optional[str] = None
+
+class RapportMission(BaseModel):
+    rapport_installation: Optional[str] = None
+    rapport_mission: Optional[str] = None
+    statut: Optional[str] = None  # planifiee, en_cours, terminee
 
 class Transaction(BaseModel):
     id: Optional[str] = None
@@ -7844,6 +7851,34 @@ async def update_mission(mission_id: str, mission_data: Mission, current_user: d
             pass
     
     return await get_mission_by_id(mission_id, current_user)
+
+@app.put("/api/missions/{mission_id}/rapport", response_model=Mission)
+async def enregistrer_rapport_mission(mission_id: str, rapport: RapportMission,
+                                      current_user: dict = Depends(technicien_manager_admin())):
+    """Rapport d'installation et rapport de mission : le technicien assigné, un manager ou un admin"""
+    mission = await db.missions.find_one({"$or": [{"id": mission_id}, {"_id": mission_id}]})
+    if not mission and ObjectId.is_valid(mission_id):
+        mission = await db.missions.find_one({"_id": ObjectId(mission_id)})
+    if not mission:
+        raise HTTPException(status_code=404, detail="Mission non trouvée")
+    if current_user.get("role") == "technicien" and mission.get("technicien_id") != current_user.get("id"):
+        raise HTTPException(status_code=403, detail="Seul le technicien assigné peut rédiger le rapport de cette mission")
+    if rapport.statut and rapport.statut not in ("planifiee", "en_cours", "terminee"):
+        raise HTTPException(status_code=400, detail="Statut invalide")
+
+    maintenant = datetime.now()
+    maj = {
+        "rapport_installation": (rapport.rapport_installation or "").strip() or None,
+        "rapport_mission": (rapport.rapport_mission or "").strip() or None,
+        "date_rapport": maintenant,
+        "rapport_par": _nom_technicien(current_user) or current_user.get("email"),
+    }
+    if rapport.statut:
+        maj["statut"] = rapport.statut
+        if rapport.statut == "terminee" and not mission.get("date_fin"):
+            maj["date_fin"] = maintenant
+    await db.missions.update_one({"_id": mission["_id"]}, {"$set": maj})
+    return Mission(**normalize_mission(dict(await db.missions.find_one({"_id": mission["_id"]}))))
 
 @app.delete("/api/missions/{mission_id}")
 async def supprimer_mission(mission_id: str, current_user: dict = Depends(manager_and_admin())):
