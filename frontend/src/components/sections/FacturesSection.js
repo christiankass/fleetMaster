@@ -54,8 +54,9 @@ const FacturesSection = () => {
  (d.client_nom && d.client_nom.toLowerCase().includes(search));
  }) : [];
 
- // Filtrage des proformas
+ // Filtrage des proformas : un proforma converti vit désormais dans Factures, il quitte la liste
  const filteredProformas = Array.isArray(proformas) ? proformas.filter(p => {
+ if (p.statut === 'convertie' || p.facture_id) return false;
  if (!searchFactures) return true;
  const search = searchFactures.toLowerCase();
  return (p.numero && p.numero.toLowerCase().includes(search)) || 
