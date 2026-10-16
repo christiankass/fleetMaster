@@ -18,7 +18,9 @@ const dateMission = (m) => m.date_debut || m.date_creation;
 // Rapports journaliers (jour par jour) puis éventuel rapport saisi avant leur mise en place
 const texteRapportsInstallation = (m) => [
   ...[...(m.rapports_installation || [])].sort((a, b) => String(a.date).localeCompare(String(b.date)))
-    .map(r => `${dateFr(r.date)}${r.vehicule ? ` (${r.vehicule})` : ''} : ${r.travaux}${r.observations ? ` — ${r.observations}` : ''}`),
+    .map(r => `${dateFr(r.date)}${r.vehicule || r.plaque ? ` (${[r.vehicule, r.plaque].filter(Boolean).join(' — ')})` : ''} : `
+      + [r.equipement && `${r.equipement.quantite} × ${r.equipement.nom}${r.equipement.numero_serie ? ` N° ${r.equipement.numero_serie}` : ''}`,
+         r.simcard && `SIM ${r.simcard.numero}`, r.travaux, r.observations].filter(Boolean).join(' — ')),
   ...(m.rapport_installation ? [m.rapport_installation] : [])
 ].join('\n') || '—';
 const nomClient = (m) => m.client_nom || '—';

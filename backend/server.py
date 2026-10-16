@@ -1090,7 +1090,12 @@ class Mission(BaseModel):
 
 class RapportInstallationJour(BaseModel):
     date: str  # AAAA-MM-JJ
-    vehicule: Optional[str] = None
+    vehicule_index: Optional[int] = None  # véhicule du client de la mission (fiche client)
+    vehicule: Optional[str] = None  # véhicule hors fiche client (saisie libre)
+    plaque: Optional[str] = None
+    affectation_equipement_id: Optional[str] = None  # équipement affecté au technicien de la mission
+    quantite_installee: int = 1
+    simcard_id: Optional[str] = None  # carte SIM disponible
     travaux: str
     observations: Optional[str] = None
 
@@ -7890,6 +7895,42 @@ def fin_prevue_mission(mission: dict) -> Optional[date]:
 async def _mission_a_jour(mission: dict) -> Mission:
     return Mission(**normalize_mission(dict(await db.missions.find_one({"_id": mission["_id"]}))))
 
+async def _client_de_mission(mission: dict) -> Optional[dict]:
+    client_id = mission.get("client_id")
+    if not client_id:
+        return None
+    client = await db.clients.find_one({"$or": [{"id": client_id}, {"_id": client_id}]})
+    if not client and ObjectId.is_valid(client_id):
+        client = await db.clients.find_one({"_id": ObjectId(client_id)})
+    return client
+
+def _libelle_vehicule(v: dict) -> str:
+    return " ".join(x for x in [v.get("marque"), v.get("modele")] if x) or "Véhicule"
+
+async def _simcard(sim_id: str) -> Optional[dict]:
+    return await db.simcards.find_one({"_id": ObjectId(sim_id)}) if sim_id and ObjectId.is_valid(sim_id) else None
+
+@app.get("/api/missions/{mission_id}/donnees-rapport")
+async def donnees_rapport_installation(mission_id: str, current_user: dict = Depends(technicien_manager_admin())):
+    """Ce que le formulaire du rapport d'installation propose : véhicules du client,
+    équipements affectés au technicien de la mission, cartes SIM disponibles"""
+    mission = await _mission_pour_rapport(mission_id, current_user)
+    client = await _client_de_mission(mission)
+    vehicules = [{"index": i, "libelle": _libelle_vehicule(v), "plaque": v.get("plaque"), "chassis": v.get("numero_chassis")}
+                 for i, v in enumerate((client or {}).get("vehicules") or [])]
+    equipements = []
+    async for a in db.affectations_equipements.find({"technicien_id": mission.get("technicien_id"), "statut": "affecte"}):
+        equipements.append({"affectation_id": a["id"], "equipement_id": a.get("equipement_id"),
+                            "nom": a.get("equipement_nom"), "numero_serie": a.get("numero_serie"),
+                            "quantite": a.get("quantite", 1)})
+    simcards = []
+    async for sim in db.simcards.find({"statut": "Actif"}):
+        if not (sim.get("vehicule_affecte") or "").strip():
+            simcards.append({"id": str(sim["_id"]), "numero": sim.get("numero"), "operateur": sim.get("operateur"),
+                             "iccid": sim.get("numero_puce_ccid")})
+    return {"client": (client or {}).get("nom"), "technicien": mission.get("technicien_nom"),
+            "vehicules": vehicules, "equipements": equipements, "simcards": simcards}
+
 @app.post("/api/missions/{mission_id}/rapports-installation", response_model=Mission)
 async def ajouter_rapport_installation(mission_id: str, rapport: RapportInstallationJour,
                                        current_user: dict = Depends(technicien_manager_admin())):
@@ -7905,10 +7946,63 @@ async def ajouter_rapport_installation(mission_id: str, rapport: RapportInstalla
         raise HTTPException(status_code=400, detail="Un rapport ne peut pas être daté dans le futur")
     if not rapport.travaux.strip():
         raise HTTPException(status_code=400, detail="Décrivez les travaux réalisés")
+
+    # Véhicule : celui de la fiche du client, sinon saisie libre
+    vehicule, plaque = (rapport.vehicule or "").strip() or None, (rapport.plaque or "").strip() or None
+    if rapport.vehicule_index is not None:
+        client = await _client_de_mission(mission)
+        liste = (client or {}).get("vehicules") or []
+        if not 0 <= rapport.vehicule_index < len(liste):
+            raise HTTPException(status_code=400, detail="Véhicule introuvable dans la fiche du client")
+        v = liste[rapport.vehicule_index]
+        vehicule, plaque = _libelle_vehicule(v), v.get("plaque") or plaque
+    repere_vehicule = " — ".join(x for x in [vehicule, plaque] if x) or "véhicule non précisé"
+
+    # Équipement : doit être affecté au technicien de la mission, en quantité suffisante
+    affectation = None
+    if rapport.affectation_equipement_id:
+        affectation = await db.affectations_equipements.find_one({"id": rapport.affectation_equipement_id, "statut": "affecte"})
+        if not affectation or affectation.get("technicien_id") != mission.get("technicien_id"):
+            raise HTTPException(status_code=400, detail="Cet équipement n'est pas affecté au technicien de la mission")
+        if rapport.quantite_installee < 1 or rapport.quantite_installee > affectation.get("quantite", 1):
+            raise HTTPException(status_code=400, detail=f"Quantité invalide : {affectation.get('quantite', 1)} en possession du technicien")
+
+    # Carte SIM : active et pas encore installée
+    sim = None
+    if rapport.simcard_id:
+        sim = await _simcard(rapport.simcard_id)
+        if not sim or sim.get("statut") != "Actif" or (sim.get("vehicule_affecte") or "").strip():
+            raise HTTPException(status_code=400, detail="Cette carte SIM n'est pas disponible")
+
+    maintenant = datetime.now()
+    if affectation:
+        q = rapport.quantite_installee
+        reste = affectation.get("quantite", 1) - q
+        await db.affectations_equipements.update_one({"_id": affectation["_id"]}, {"$set": {
+            "quantite": reste, **({"statut": "installe", "date_installation": maintenant} if reste == 0 else {})}})
+        equipement = await _trouver_equipement_brut(affectation["equipement_id"])
+        stock, dispo = _quantites_equipement(equipement)
+        # Installé chez le client : l'unité quitte le stock (elle était déjà hors du disponible)
+        await db.equipements.update_one({"_id": equipement["_id"]}, {"$set": {
+            "quantite_stock": max(0, stock - q), "date_modification": maintenant}})
+        await _mouvement_equipement(affectation["equipement_id"], affectation.get("equipement_nom"), "installation", q,
+                                    stock, max(0, stock - q),
+                                    f"Installé sur {repere_vehicule} (mission « {mission.get('titre')} ») par {affectation.get('technicien_nom')}",
+                                    current_user)
+    if sim:
+        await db.simcards.update_one({"_id": sim["_id"]}, {"$set": {"vehicule_affecte": repere_vehicule}})
+
     entree = {
         "id": str(uuid.uuid4()),
         "date": jour.isoformat(),
-        "vehicule": (rapport.vehicule or "").strip() or None,
+        "vehicule": vehicule,
+        "plaque": plaque,
+        "vehicule_index": rapport.vehicule_index,
+        "equipement": ({"affectation_id": affectation["id"], "equipement_id": affectation.get("equipement_id"),
+                        "nom": affectation.get("equipement_nom"), "numero_serie": affectation.get("numero_serie"),
+                        "quantite": rapport.quantite_installee} if affectation else None),
+        "simcard": ({"id": str(sim["_id"]), "numero": sim.get("numero"), "operateur": sim.get("operateur"),
+                     "iccid": sim.get("numero_puce_ccid")} if sim else None),
         "travaux": rapport.travaux.strip(),
         "observations": (rapport.observations or "").strip() or None,
         "auteur": _nom_technicien(current_user) or current_user.get("email"),
@@ -7931,6 +8025,31 @@ async def supprimer_rapport_installation(mission_id: str, rapport_id: str,
         raise HTTPException(status_code=404, detail="Rapport non trouvé")
     if current_user.get("role") == "technicien" and entree.get("auteur_id") != current_user.get("id"):
         raise HTTPException(status_code=403, detail="Vous ne pouvez supprimer que vos propres rapports")
+    if mission.get("statut") in ("terminee", "annulee"):
+        raise HTTPException(status_code=400, detail="La mission est clôturée : ses rapports ne peuvent plus être supprimés")
+
+    # Annuler l'installation : l'équipement revient chez le technicien, la carte SIM redevient disponible
+    eq = entree.get("equipement")
+    if eq and eq.get("affectation_id"):
+        affectation = await db.affectations_equipements.find_one({"id": eq["affectation_id"]})
+        q = int(eq.get("quantite") or 1)
+        if affectation:
+            await db.affectations_equipements.update_one({"_id": affectation["_id"]}, {
+                "$set": {"quantite": affectation.get("quantite", 0) + q, "statut": "affecte"},
+                "$unset": {"date_installation": ""}})
+        try:
+            equipement = await _trouver_equipement_brut(eq["equipement_id"])
+            stock, _ = _quantites_equipement(equipement)
+            await db.equipements.update_one({"_id": equipement["_id"]}, {"$set": {"quantite_stock": stock + q}})
+            await _mouvement_equipement(eq["equipement_id"], eq.get("nom"), "annulation_installation", q, stock, stock + q,
+                                        f"Rapport d'installation du {entree.get('date')} supprimé : retour chez le technicien",
+                                        current_user)
+        except HTTPException:
+            pass  # équipement supprimé entre-temps
+    if entree.get("simcard") and entree["simcard"].get("id"):
+        sim = await _simcard(entree["simcard"]["id"])
+        if sim:
+            await db.simcards.update_one({"_id": sim["_id"]}, {"$set": {"vehicule_affecte": None}})
     await db.missions.update_one({"_id": mission["_id"]}, {"$pull": {"rapports_installation": {"id": rapport_id}}})
     return await _mission_a_jour(mission)
 

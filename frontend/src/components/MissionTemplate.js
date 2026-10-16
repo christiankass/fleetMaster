@@ -127,9 +127,8 @@ const MissionTemplate = ({ mission, client, entreprise }) => {
  {[...mission.rapports_installation].sort((a, b) => String(a.date).localeCompare(String(b.date))).map(r => (
  <tr key={r.id} style={{ borderBottom: '1px solid #cccccc', verticalAlign: 'top' }}>
  <td style={{ padding: '6px' }}>{new Date(`${r.date}T00:00:00`).toLocaleDateString('fr-FR')}</td>
- <td style={{ padding: '6px' }}>{r.vehicule || '—'}</td>
- <td style={{ padding: '6px', whiteSpace: 'pre-wrap' }}>{r.travaux}{r.observations ? `
-Observations : ${r.observations}` : ''}</td>
+ <td style={{ padding: '6px' }}>{[r.vehicule, r.plaque].filter(Boolean).join(' — ') || '—'}</td>
+ <td style={{ padding: '6px', whiteSpace: 'pre-wrap' }}>{[r.equipement && `Équipement : ${r.equipement.quantite} × ${r.equipement.nom}${r.equipement.numero_serie ? ` (N° ${r.equipement.numero_serie})` : ''}`, r.simcard && `Carte SIM : ${r.simcard.numero} (${r.simcard.operateur})`, r.travaux, r.observations && `Observations : ${r.observations}`].filter(Boolean).join('\n')}</td>
  <td style={{ padding: '6px' }}>{r.auteur}</td>
  </tr>
  ))}

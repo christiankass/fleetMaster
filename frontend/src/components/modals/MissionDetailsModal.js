@@ -163,7 +163,9 @@ const MissionDetailsModal = ({
  <div className="space-y-2">
  {[...mission.rapports_installation].sort((a, b) => String(a.date).localeCompare(String(b.date))).map(r => (
  <div key={r.id} className="border-l-2 border-slate-300 pl-3">
- <p className="text-sm font-semibold text-gray-900">{new Date(`${r.date}T00:00:00`).toLocaleDateString('fr-FR')}{r.vehicule ? ` — ${r.vehicule}` : ''} <span className="font-normal text-gray-500">· {r.auteur}</span></p>
+ <p className="text-sm font-semibold text-gray-900">{new Date(`${r.date}T00:00:00`).toLocaleDateString('fr-FR')}{r.vehicule ? ` — ${r.vehicule}` : ''}{r.plaque ? ` (${r.plaque})` : ''} <span className="font-normal text-gray-500">· {r.auteur}</span></p>
+ {r.equipement && <p className="text-sm text-gray-700">Équipement : {r.equipement.quantite} × {r.equipement.nom}{r.equipement.numero_serie ? ` (N° ${r.equipement.numero_serie})` : ''}</p>}
+ {r.simcard && <p className="text-sm text-gray-700">Carte SIM : {r.simcard.numero} — {r.simcard.operateur}</p>}
  <p className="text-gray-900 whitespace-pre-wrap">{r.travaux}</p>
  {r.observations && <p className="text-gray-600 whitespace-pre-wrap text-sm">Observations : {r.observations}</p>}
  </div>
