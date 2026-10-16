@@ -5,6 +5,7 @@ import { useApp } from '../contexts/AppContext';
 import axios from 'axios';
 import { messageErreur } from '../services/messageErreur';
 import { useConfirm } from '../contexts/ConfirmContext';
+import { MODULES_DROITS, aLeDroit, accesParRole, droitsDifferentsDuRole } from '../constants/droits';
 
 const UserManagement = () => {
  const confirmer = useConfirm();
@@ -23,7 +24,8 @@ const UserManagement = () => {
  nom: '',
  prenom: '',
  password: '',
- role: 'utilisateur'
+ role: 'utilisateur',
+ permissions: {}
  });
 
  const API_URL = process.env.REACT_APP_BACKEND_URL || '';
@@ -91,14 +93,15 @@ const UserManagement = () => {
  const updateData = {
  nom: userForm.nom,
  prenom: userForm.prenom,
- role: userForm.role
+ role: userForm.role,
+ permissions: droitsDifferentsDuRole(userForm.role, userForm.permissions)
  };
  
  await apiCall('PUT', `/api/users/${editingUser.id}`, updateData);
  showNotification('Utilisateur modifié avec succès !');
  } else {
  // Création
- await apiCall('POST', '/api/users', userForm);
+ await apiCall('POST', '/api/users', { ...userForm, permissions: droitsDifferentsDuRole(userForm.role, userForm.permissions) });
  showNotification('Utilisateur créé avec succès !');
  }
  
@@ -151,7 +154,8 @@ const UserManagement = () => {
  nom: userToEdit.nom,
  prenom: userToEdit.prenom,
  password: '',
- role: userToEdit.role
+ role: userToEdit.role,
+ permissions: userToEdit.permissions || {}
  });
  setShowModal(true);
  };
@@ -172,13 +176,23 @@ const UserManagement = () => {
  }
  };
 
+ // Cocher ou décocher un module pour cette personne ; une case qui revient à ce que donne le rôle n'est pas gardée
+ const basculerDroit = (module) => setUserForm(prev => {
+ const nouveau = !aLeDroit(prev, module);
+ const permissions = { ...prev.permissions };
+ if (nouveau === accesParRole(prev.role, module)) delete permissions[module];
+ else permissions[module] = nouveau;
+ return { ...prev, permissions };
+ });
+
  const resetForm = () => {
  setUserForm({
  email: '',
  nom: '',
  prenom: '',
  password: '',
- role: 'utilisateur'
+ role: 'utilisateur',
+ permissions: {}
  });
  setEditingUser(null);
  setShowModal(false);
@@ -293,6 +307,9 @@ const UserManagement = () => {
  </td>
  <td className="px-6 py-4 whitespace-nowrap">
  {getRoleBadge(userItem.role)}
+ {userItem.role !== 'admin' && Object.keys(droitsDifferentsDuRole(userItem.role, userItem.permissions)).length > 0 && (
+ <span className="block mt-1 text-xs text-amber-700">Droits personnalisés</span>
+ )}
  </td>
  <td className="px-6 py-4 whitespace-nowrap">
  <span className="px-3 py-1 text-xs font-semibold rounded-full bg-white border border-gray-300 text-gray-800">
@@ -332,7 +349,7 @@ const UserManagement = () => {
  {/* Modal de création/modification */}
  {showModal && (
  <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
- <div className="bg-white rounded-lg p-6 w-full max-w-md">
+ <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
  <h3 className="text-lg font-medium mb-4">
  {editingUser ? 'Modifier l\'utilisateur' : 'Nouvel utilisateur'}
  </h3>
@@ -400,7 +417,7 @@ const UserManagement = () => {
  </label>
  <select
  value={userForm.role}
- onChange={(e) => setUserForm(prev => ({...prev, role: e.target.value}))}
+ onChange={(e) => setUserForm(prev => ({...prev, role: e.target.value, permissions: droitsDifferentsDuRole(e.target.value, prev.permissions)}))}
  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900"
  >
  <option value="utilisateur"><User className="inline w-4 h-4 mr-1" /> Utilisateur</option>
@@ -409,6 +426,36 @@ const UserManagement = () => {
  <option value="technicien"><Wrench className="inline w-4 h-4 mr-1" /> Technicien</option>
  <option value="admin"><ShieldAlert className="inline w-4 h-4 mr-1" /> Admin</option>
  </select>
+ </div>
+
+ <div>
+ <p className="block text-sm font-medium text-gray-700 mb-1">Droits d'accès</p>
+ {userForm.role === 'admin' ? (
+ <p className="text-sm text-gray-500">L'admin a accès à tout.</p>
+ ) : (
+ <>
+ <p className="text-xs text-gray-500 mb-2">
+ Cochés selon le rôle. Cochez ou décochez pour donner ou retirer un droit à cette personne seulement.
+ </p>
+ <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
+ {MODULES_DROITS.map(module => {
+ const personnalise = typeof userForm.permissions?.[module.id] === 'boolean';
+ return (
+ <label key={module.id} className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+ <input
+ type="checkbox"
+ checked={aLeDroit(userForm, module.id)}
+ onChange={() => basculerDroit(module.id)}
+ className="h-4 w-4 rounded border-gray-300 text-slate-800 focus:ring-slate-500"
+ />
+ <span>{module.libelle}</span>
+ {personnalise && <span className="text-xs text-amber-700">(personnalisé)</span>}
+ </label>
+ );
+ })}
+ </div>
+ </>
+ )}
  </div>
 
  <div className="flex justify-end space-x-3 pt-4">
