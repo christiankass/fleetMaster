@@ -50,3 +50,16 @@ def test_convertir_proforma_en_facture_une_seule_fois(db):
             await server.convertir_proforma_facture(proforma_id, user)
         assert e.value.status_code == 409
     asyncio.run(scenario())
+
+
+def test_annuler_facture_refusee_si_deja_encaissee(db):
+    async def scenario():
+        await db.factures.insert_one({"id": "f1", "numero": "FACT-1", "statut": "partiellement_payee", "lignes": []})
+        await db.paiements.insert_one({"id": "p1", "facture_id": "f1", "montant_usd": 10, "statut": "completed"})
+        with pytest.raises(server.HTTPException) as e:
+            await server.annuler_facture("f1", "test", {"email": "a@b.c"})
+        assert e.value.status_code == 400
+        await db.paiements.delete_many({})
+        await server.annuler_facture("f1", "test", {"email": "a@b.c"})
+        assert (await db.factures.find_one({"id": "f1"}))["statut"] == "annulee"
+    asyncio.run(scenario())

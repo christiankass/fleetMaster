@@ -3722,6 +3722,11 @@ async def annuler_facture(facture_id: str, motif: str = Query("Non précisé", d
     
     if facture.get("statut") == "payee":
         raise HTTPException(status_code=400, detail="Impossible d'annuler une facture payée")
+
+    # Un encaissement reste en caisse : il faut d'abord supprimer les paiements de la facture
+    ids_facture = [i for i in (facture.get("id"), str(facture["_id"])) if i]
+    if await db.paiements.count_documents({"facture_id": {"$in": ids_facture}}) > 0:
+        raise HTTPException(status_code=400, detail="Cette facture a déjà reçu un paiement : supprimez d'abord ses paiements dans la page Paiements, puis annulez-la")
     
     # Restaurer les stocks si nécessaire
     if facture.get("statut") in ["brouillon", "envoyee"] and facture.get("lignes"):
