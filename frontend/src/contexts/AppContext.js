@@ -6,6 +6,7 @@ import { useLanguage } from './LanguageContext';
 import axios from 'axios';
 import { getAccessToken } from '../services/authStorage';
 import { messageErreur } from '../services/messageErreur';
+import { aLeDroit, estModuleDroit, peutLire } from '../constants/droits';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
@@ -23,7 +24,7 @@ export const useApp = () => {
 
 // Provider
 export const AppProvider = ({ children }) => {
- const { user, accessToken } = useAuth();
+ const { user, accessToken, actualiserDroits } = useAuth();
  const { t } = useLanguage();
 
  // ===== ÉTATS DE DONNÉES =====
@@ -284,33 +285,33 @@ export const AppProvider = ({ children }) => {
  // Ne pas appeler les routes que le rôle n'a pas le droit de lire
  const GESTION = ['admin', 'manager'];
  const FINANCE = ['admin', 'manager', 'comptable'];
- const siRole = (roles, url) => roles.includes(user?.role) ? apiCall('GET', url) : Promise.reject(new Error('non autorisé'));
+ const siRole = (roles, url, module) => peutLire(user, roles, module) ? apiCall('GET', url) : Promise.reject(new Error('non autorisé'));
 
  const [
  clientsRes, servicesRes, facturesRes, statsRes, tauxRes, categoriesRes,
  usersRes, paiementsRes, devisRes, proformasRes, missionsRes,
  opportunitesRes, outilsRes, equipementsRes, settingsRes, rappelsRes, simcardsRes, chauffeursRes, transactionsRes
  ] = await Promise.allSettled([
- apiCall('GET', '/api/clients'),
- apiCall('GET', '/api/services'),
- siRole(FINANCE, '/api/factures'),
+ siRole(null, '/api/clients', 'clients'),
+ siRole(null, '/api/services', 'services'),
+ siRole(FINANCE, '/api/factures', 'factures'),
  apiCall('GET', '/api/stats'),
  apiCall('GET', '/api/taux-change'),
- apiCall('GET', '/api/categories'),
+ siRole(null, '/api/categories', 'services'),
  // Admin/support voient tous les utilisateurs ; le manager a seulement besoin des techniciens
- ['admin', 'support'].includes(user?.role) ? apiCall('GET', '/api/users') : siRole(GESTION, '/api/techniciens'),
- siRole(FINANCE, '/api/paiements?limit=1000'),
- siRole(GESTION, '/api/devis'),
- siRole(GESTION, '/api/proformas'),
- apiCall('GET', '/api/missions'),
- siRole(GESTION, '/api/opportunites'),
- siRole(['admin', 'manager', 'technicien'], '/api/outils'),
- apiCall('GET', '/api/equipements'),
+ ['admin', 'support'].includes(user?.role) ? apiCall('GET', '/api/users') : siRole(GESTION, '/api/techniciens', ['missions', 'tools']),
+ siRole(FINANCE, '/api/paiements?limit=1000', 'paiements'),
+ siRole(GESTION, '/api/devis', 'factures'),
+ siRole(GESTION, '/api/proformas', 'factures'),
+ siRole(null, '/api/missions', 'missions'),
+ siRole(GESTION, '/api/opportunites', 'sales'),
+ siRole(['admin', 'manager', 'technicien'], '/api/outils', 'tools'),
+ siRole(null, '/api/equipements', 'tools'),
  apiCall('GET', '/api/settings'),
  apiCall('GET', '/api/rappels'),
- apiCall('GET', '/api/simcards'),
- apiCall('GET', '/api/chauffeurs'),
- siRole(FINANCE, '/api/transactions')
+ siRole(null, '/api/simcards', 'simcards'),
+ siRole(null, '/api/chauffeurs', 'chauffeurs'),
+ siRole(FINANCE, '/api/transactions', 'caisse')
  ]);
  if (transactionsRes.status === 'fulfilled') setTransactions(transactionsRes.value.data || []);
 
@@ -1152,6 +1153,8 @@ export const AppProvider = ({ children }) => {
  }, []);
 
  const canAccessSection = useCallback((section) => {
+ // Les modules ont des droits cochables par personne, en plus du rôle
+ if (estModuleDroit(section.id)) return aLeDroit(user, section.id);
  if (!section.roles || section.roles.length === 0) return true;
  return section.roles.includes(user?.role);
  }, [user]);
@@ -1184,7 +1187,7 @@ export const AppProvider = ({ children }) => {
  try {
  const baseURL = process.env.REACT_APP_BACKEND_URL || '';
  const headers = { 'Authorization': `Bearer ${storedToken}` };
- const lire = (roles, chemin) => !roles || roles.includes(user?.role)
+ const lire = (roles, chemin, module) => peutLire(user, roles, module)
  ? axios.get(`${baseURL}${chemin}`, { headers })
  : Promise.reject(new Error('non autorisé'));
  const GESTION = ['admin', 'manager'];
@@ -1192,22 +1195,23 @@ export const AppProvider = ({ children }) => {
 
  const [clientsRes, servicesRes, facturesRes, statsRes, paiementsRes, devisRes, proformasRes, missionsRes, outilsRes, equipementsRes, transactionsRes,
  rappelsRes, simcardsRes, chauffeursRes, opportunitesRes] = await Promise.allSettled([
- lire(null, '/api/clients'),
- lire(null, '/api/services'),
- lire(FINANCE, '/api/factures'),
+ lire(null, '/api/clients', 'clients'),
+ lire(null, '/api/services', 'services'),
+ lire(FINANCE, '/api/factures', 'factures'),
  lire(null, '/api/stats'),
- lire(FINANCE, '/api/paiements?limit=1000'),
- lire(GESTION, '/api/devis'),
- lire(GESTION, '/api/proformas'),
- lire(null, '/api/missions'),
- lire(['admin', 'manager', 'technicien'], '/api/outils'),
- lire(null, '/api/equipements'),
- lire(FINANCE, '/api/transactions'),
+ lire(FINANCE, '/api/paiements?limit=1000', 'paiements'),
+ lire(GESTION, '/api/devis', 'factures'),
+ lire(GESTION, '/api/proformas', 'factures'),
+ lire(null, '/api/missions', 'missions'),
+ lire(['admin', 'manager', 'technicien'], '/api/outils', 'tools'),
+ lire(null, '/api/equipements', 'tools'),
+ lire(FINANCE, '/api/transactions', 'caisse'),
  lire(null, '/api/rappels'),
- lire(null, '/api/simcards'),
- lire(null, '/api/chauffeurs'),
- lire(GESTION, '/api/opportunites')
+ lire(null, '/api/simcards', 'simcards'),
+ lire(null, '/api/chauffeurs', 'chauffeurs'),
+ lire(GESTION, '/api/opportunites', 'sales')
  ]);
+ axios.get(`${baseURL}/api/auth/me`, { headers }).then(r => actualiserDroits(r.data)).catch(() => {});
  if (transactionsRes.status === 'fulfilled') setTransactions(transactionsRes.value.data || []);
  if (rappelsRes.status === 'fulfilled') setRappels(rappelsRes.value.data || []);
  if (simcardsRes.status === 'fulfilled') setSimcards(simcardsRes.value.data || []);

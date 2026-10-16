@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 
 const AuthContext = createContext();
@@ -164,12 +164,25 @@ export const AuthProvider = ({ children }) => {
  stockage.setItem('user', JSON.stringify(misAJour));
  };
 
+ // Rôle ou droits changés par un admin : appliqués sans devoir se reconnecter
+ const actualiserDroits = useCallback((infos) => {
+ setUser(actuel => {
+ if (!actuel || !infos) return actuel;
+ if (actuel.role === infos.role && JSON.stringify(actuel.permissions || {}) === JSON.stringify(infos.permissions || {})) return actuel;
+ const misAJour = { ...actuel, role: infos.role, permissions: infos.permissions || {} };
+ const stockage = localStorage.getItem('user') ? localStorage : sessionStorage;
+ stockage.setItem('user', JSON.stringify(misAJour));
+ return misAJour;
+ });
+ }, []);
+
  const value = {
  user,
  accessToken,
  login,
  logout,
  marquerMotDePasseChange,
+ actualiserDroits,
  loading,
  checkPermission,
  // Helper functions pour les permissions

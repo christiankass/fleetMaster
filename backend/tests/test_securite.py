@@ -52,9 +52,11 @@ def test_token_aller_retour():
 
 
 def test_technicien_est_un_utilisateur_authentifie():
+    from types import SimpleNamespace
     checker = server.all_authenticated()
     user = {"email": "t@x.y", "role": "technicien"}
-    assert checker(current_user=user) == user
+    requete = SimpleNamespace(url=SimpleNamespace(path="/api/stats"))
+    assert checker(request=requete, current_user=user) == user
 
 
 @pytest.mark.parametrize("mot,email,attendu", [

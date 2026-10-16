@@ -914,6 +914,7 @@ class User(BaseModel):
     derniere_connexion: Optional[datetime] = None
     avatar_url: Optional[str] = None
     doit_changer_mot_de_passe: bool = False  # vrai tant que l'utilisateur garde le mot de passe donné par l'admin
+    permissions: Optional[Dict[str, bool]] = None  # droits cochés à la personne, en plus ou en moins de son rôle
 
 class UserCreate(BaseModel):
     email: EmailStr
@@ -922,6 +923,7 @@ class UserCreate(BaseModel):
     password: str
     role: str = "utilisateur"
     avatar_url: Optional[str] = None
+    permissions: Optional[Dict[str, bool]] = None
 
 class UserUpdate(BaseModel):
     nom: Optional[str] = None
@@ -930,6 +932,7 @@ class UserUpdate(BaseModel):
     role: Optional[str] = None
     is_active: Optional[bool] = None
     avatar_url: Optional[str] = None
+    permissions: Optional[Dict[str, bool]] = None
 
 class UserLogin(BaseModel):
     email: EmailStr
@@ -1926,6 +1929,43 @@ async def _utilisateur_du_jeton(credentials: HTTPAuthorizationCredentials):
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+# Droits cochables par personne : chaque module de l'application et les routes qu'il couvre.
+# permissions[module] = True donne l'accès même si le rôle ne l'a pas, False le retire.
+# Sans case cochée ou décochée, c'est le rôle qui décide (comme avant).
+MODULES_DROITS = {
+    "clients": ["/api/clients", "/api/vehicle-subscriptions"],
+    "services": ["/api/services", "/api/categories"],
+    "factures": ["/api/factures", "/api/devis", "/api/proformas"],
+    "paiements": ["/api/paiements"],
+    "missions": ["/api/missions", "/api/techniciens"],
+    "sales": ["/api/opportunites", "/api/commandes", "/api/vente"],
+    "caisse": ["/api/transactions"],
+    "tools": ["/api/outils", "/api/equipements", "/api/entrepots", "/api/affectations",
+              "/api/affectations-equipements", "/api/techniciens"],
+    "reports": ["/api/rapports"],
+    "simcards": ["/api/simcards"],
+    "chauffeurs": ["/api/chauffeurs"],
+}
+
+def modules_du_chemin(chemin: str) -> List[str]:
+    return [module for module, prefixes in MODULES_DROITS.items()
+            if any(chemin == p or chemin.startswith(p + "/") for p in prefixes)]
+
+def nettoyer_permissions(permissions: Optional[dict]) -> dict:
+    """Ne garde que les modules connus, avec une valeur vrai/faux."""
+    return {m: v for m, v in (permissions or {}).items() if m in MODULES_DROITS and isinstance(v, bool)}
+
+def droit_coche(user: dict, chemin: str) -> Optional[bool]:
+    """True si un droit coché ouvre cette route, False s'il la ferme, None si le rôle décide."""
+    permissions = user.get("permissions") or {}
+    valeurs = [permissions.get(m) for m in modules_du_chemin(chemin)]
+    if True in valeurs:
+        return True
+    # Une route partagée par plusieurs modules ne se ferme que si tous sont décochés
+    if valeurs and all(v is False for v in valeurs):
+        return False
+    return None
+
 # Seules routes ouvertes tant que le mot de passe doit être changé
 ROUTES_CHANGEMENT_MOT_DE_PASSE = {"/api/auth/me", "/api/auth/change-password", "/api/auth/logout"}
 
@@ -1938,40 +1978,38 @@ async def get_current_user(request: Request, credentials: HTTPAuthorizationCrede
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Changez votre mot de passe avant de continuer"
         )
+    # Un module décoché pour cette personne lui est fermé, quel que soit son rôle (sauf admin)
+    if user.get("role") != "admin" and droit_coche(user, request.url.path) is False:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Vous n'avez pas le droit d'accéder à ce module"
+        )
     return user
 
-def check_permissions(required_roles: List[str]):
-    """Décorateur pour vérifier les permissions"""
-    def permission_checker(current_user: dict = Depends(get_current_user)):
-        user_role = current_user.get("role", "utilisateur")
-        
-        # Vérifier si le rôle est autorisé
-        if user_role not in required_roles:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Permissions insuffisantes"
-            )
-        
+def _verifier_acces(current_user: dict, chemin: str, required_roles: List[str], reserve: bool):
+    droit = droit_coche(current_user, chemin)
+    if current_user.get("role", "utilisateur") in required_roles:
         return current_user
+    # Les routes réservées à l'admin ou au support ne s'ouvrent jamais par un droit coché
+    if droit is True and not reserve:
+        return current_user
+    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Permissions insuffisantes")
+
+def check_permissions(required_roles: List[str]):
+    """Décorateur pour vérifier les permissions (rôle, puis droits cochés de la personne)"""
+    reserve = set(required_roles) <= {"admin", "support"}
+    def permission_checker(request: Request, current_user: dict = Depends(get_current_user)):
+        return _verifier_acces(current_user, request.url.path, required_roles, reserve)
     return permission_checker
 
 def check_permissions_with_admin_override(required_roles: List[str]):
     """Décorateur pour vérifier les permissions avec privilèges admin"""
-    def permission_checker(current_user: dict = Depends(get_current_user)):
-        user_role = current_user.get("role", "utilisateur")
-        
+    reserve = set(required_roles) <= {"admin", "support"}
+    def permission_checker(request: Request, current_user: dict = Depends(get_current_user)):
         # Admin a tous les droits SAUF pour les endpoints support_only
-        if user_role == "admin":
+        if current_user.get("role") == "admin":
             return current_user
-            
-        # Vérifier si le rôle est autorisé
-        if user_role not in required_roles:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Permissions insuffisantes"
-            )
-        
-        return current_user
+        return _verifier_acces(current_user, request.url.path, required_roles, reserve)
     return permission_checker
 
 # Fonctions helper pour les permissions spécifiques
@@ -2583,6 +2621,7 @@ async def create_user(
     user_dict["is_active"] = True
     user_dict["derniere_connexion"] = None
     user_dict["doit_changer_mot_de_passe"] = True  # le mot de passe vient de l'admin
+    user_dict["permissions"] = nettoyer_permissions(user_dict.get("permissions"))
     
     await db.users.insert_one(user_dict)
     
@@ -2629,6 +2668,8 @@ async def update_user(
 ):
     """Mettre à jour un utilisateur (Admin seulement)"""
     update_data = {k: v for k, v in user_update.model_dump().items() if v is not None}
+    if "permissions" in update_data:
+        update_data["permissions"] = nettoyer_permissions(update_data["permissions"])
     
     if not update_data:
         raise HTTPException(
