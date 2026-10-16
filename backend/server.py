@@ -2977,7 +2977,12 @@ async def update_client(client_id: str, client: Client, current_user: dict = Dep
     
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Client non trouvé")
-    
+
+    # Véhicules ajoutés (ou formule choisie) : abonnement + proforma, comme à la création du client
+    existant = await db.clients.find_one({"$or": [{"id": client_id}, {"_id": client_id}]})
+    if existant and existant.get("id"):
+        await creer_abonnements_et_proforma(existant["id"], client.vehicules)
+
     return client
 
 @app.delete("/api/clients/{client_id}")
@@ -4183,6 +4188,8 @@ async def convertir_proforma_facture(proforma_id: str, current_user: dict = Depe
     
     if not proforma:
         raise HTTPException(status_code=404, detail="Proforma non trouvé")
+    if proforma.get("statut") == "convertie" or proforma.get("facture_id"):
+        raise HTTPException(status_code=409, detail="Ce proforma a déjà été converti en facture")
     
     # Créer une facture à partir du proforma
     facture = Facture(
@@ -7704,6 +7711,52 @@ async def generate_proforma_for_client(
         "subscriptions_count": len(subscriptions)
     }
 
+async def creer_abonnements_et_proforma(client_id: str, vehicules) -> tuple:
+    """Crée un abonnement pour chaque véhicule ayant une formule et pas encore d'abonnement actif,
+    puis un proforma regroupant ces abonnements. Retourne (abonnements créés, id du proforma)."""
+    subscriptions_created = []
+    for vehicle_index, vehicule in enumerate(vehicules or []):
+        formule = vehicule.get("formule") if isinstance(vehicule, dict) else getattr(vehicule, "formule", None)
+        if not formule:
+            continue
+        deja_abonne = await db.vehicle_subscriptions.find_one(
+            {"client_id": client_id, "vehicle_index": vehicle_index, "status": "active"}
+        )
+        if deja_abonne:
+            continue
+        plan = await get_subscription_plan_by_name(formule)
+        if not plan:
+            continue
+        start_date = datetime.now()
+        new_subscription = VehicleSubscription(
+            id=str(uuid.uuid4()),
+            client_id=client_id,
+            vehicle_index=vehicle_index,
+            plan_id=plan["id"],
+            plan_name=plan["name"],
+            price_usd=plan["price_usd"],
+            price_fc=plan.get("price_fc", convertir_devise(plan["price_usd"], "USD", "FC")),
+            start_date=start_date,
+            end_date=calculate_subscription_end_date(start_date, plan["billing_cycle"]),
+            status="active",
+            auto_renewal=True,
+            date_created=datetime.now(),
+            date_modified=datetime.now()
+        )
+        subscription_dict = new_subscription.model_dump()
+        await db.vehicle_subscriptions.insert_one(subscription_dict)
+        subscriptions_created.append(subscription_dict)
+
+    proforma_id = None
+    if subscriptions_created:
+        proforma_id = await create_proforma_invoice_for_subscriptions(client_id, subscriptions_created)
+        for subscription in subscriptions_created:
+            await db.vehicle_subscriptions.update_one(
+                {"id": subscription["id"]},
+                {"$set": {"last_invoice_id": proforma_id, "date_modified": datetime.now()}}
+            )
+    return subscriptions_created, proforma_id
+
 @app.post("/api/clients/with-proforma")
 async def create_client_with_proforma(
     client: Client, 
@@ -7717,54 +7770,8 @@ async def create_client_with_proforma(
     await db.clients.insert_one(client_dict)
     
     # Créer les abonnements et générer la facture proforma si nécessaire
-    subscriptions_created = []
-    
-    if client.vehicules:
-        for vehicle_index, vehicule in enumerate(client.vehicules):
-            if vehicule.formule and vehicule.formule != "":
-                # Récupérer le plan par nom
-                plan = await get_subscription_plan_by_name(vehicule.formule)
-                
-                if plan:
-                    # Créer l'abonnement
-                    start_date = datetime.now()
-                    end_date = calculate_subscription_end_date(start_date, plan["billing_cycle"])
-                    
-                    new_subscription = VehicleSubscription(
-                        id=str(uuid.uuid4()),
-                        client_id=client.id,
-                        vehicle_index=vehicle_index,
-                        plan_id=plan["id"],
-                        plan_name=plan["name"],
-                        price_usd=plan["price_usd"],
-                        price_fc=plan.get("price_fc", convertir_devise(plan["price_usd"], "USD", "FC")),
-                        start_date=start_date,
-                        end_date=end_date,
-                        status="active",
-                        auto_renewal=True,
-                        date_created=datetime.now(),
-                        date_modified=datetime.now()
-                    )
-                    
-                    subscription_dict = new_subscription.model_dump()
-                    await db.vehicle_subscriptions.insert_one(subscription_dict)
-                    subscriptions_created.append(subscription_dict)
-    
-    # Générer la facture proforma si des abonnements ont été créés
-    proforma_id = None
-    if subscriptions_created:
-        proforma_id = await create_proforma_invoice_for_subscriptions(client.id, subscriptions_created)
-        
-        # Mettre à jour les abonnements avec l'ID de la facture
-        for subscription in subscriptions_created:
-            await db.vehicle_subscriptions.update_one(
-                {"id": subscription["id"]},
-                {"$set": {
-                    "last_invoice_id": proforma_id,
-                    "date_modified": datetime.now()
-                }}
-            )
-    
+    subscriptions_created, proforma_id = await creer_abonnements_et_proforma(client.id, client.vehicules)
+
     # Nettoyer le client_dict pour éviter les problèmes de sérialisation
     clean_client_dict = {}
     for key, value in client_dict.items():
