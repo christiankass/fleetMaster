@@ -1,6 +1,6 @@
 import React from 'react';
 import { useApp } from '../../contexts/AppContext';
-import { Eye, Printer, Trash2, CreditCard, ClipboardList, FilePlus, Files } from 'lucide-react';
+import { Eye, Printer, Trash2, CreditCard, ClipboardList, FilePlus, Files, FileCheck } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { messageErreur } from '../../services/messageErreur';
 import { useConfirm } from '../../contexts/ConfirmContext';
@@ -119,6 +119,26 @@ const FacturesSection = () => {
  console.error('Erreur:', error);
  showNotification(messageErreur(error, 'Erreur lors de la suppression'), 'error');
  }
+ }
+ };
+
+ const convertirProformaEnFacture = async (proforma) => {
+ const ok = await confirmer({
+ titre: 'Convertir en facture',
+ message: `Le proforma ${proforma.numero} deviendra une facture, que vous pourrez ensuite encaisser dans Paiements.`,
+ libelleConfirmer: 'Convertir',
+ danger: false
+ });
+ if (!ok) return;
+ try {
+ const { data } = await apiCall('POST', `/api/proformas/${proforma.id}/convert-to-facture`);
+ const [facturesRes, proformasRes] = await Promise.all([apiCall('GET', '/api/factures'), apiCall('GET', '/api/proformas')]);
+ setFactures(facturesRes.data || []);
+ setProformas(proformasRes.data || []);
+ setSelectedFactureTab('factures');
+ showNotification(`Facture ${data?.facture_numero || ''} créée : elle peut maintenant être encaissée`, 'success');
+ } catch (error) {
+ showNotification(messageErreur(error, 'Erreur lors de la conversion du proforma'), 'error');
  }
  };
 
@@ -372,6 +392,7 @@ const FacturesSection = () => {
  </td>
  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
  <button title="Imprimer" aria-label="Imprimer" onClick={() => { setPrintFacture(proforma); setShowPrintModal(true); }} className="text-slate-700 hover:text-green-900 "><Printer size={16} aria-hidden="true" /></button>
+ {peutGerer && proforma.statut !== 'convertie' && !proforma.facture_id && (<button title="Convertir en facture" aria-label="Convertir en facture" onClick={() => convertirProformaEnFacture(proforma)} className="text-emerald-700 hover:text-emerald-900 "><FileCheck size={16} aria-hidden="true" /></button>)}
  {peutGerer && (<button title="Supprimer" aria-label="Supprimer" onClick={() => handleDeleteProforma(proforma)} className="text-red-600 hover:text-red-900 "><Trash2 size={16} aria-hidden="true" /></button>)}
  </td>
  </tr>

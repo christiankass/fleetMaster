@@ -493,6 +493,8 @@ export const AppProvider = ({ children }) => {
  if (editingClient) {
  await apiCall('PUT', `/api/clients/${editingClient.id}`, clientForm);
  savedClient = { ...editingClient, ...clientForm };
+ // Véhicules ajoutés avec une formule : le serveur a pu générer un proforma d'abonnement
+ loadData();
  } else {
  const vehiculesWithFormules = clientForm.vehicules?.filter(v =>
  v.formule && v.formule !== '' && v.marque && v.modele
