@@ -1,6 +1,6 @@
 import React from 'react';
 import { useApp } from '../../contexts/AppContext';
-import { Eye, Printer, Trash2, CreditCard, ClipboardList, FilePlus, Files, FileCheck } from 'lucide-react';
+import { Eye, Printer, Trash2, CreditCard, ClipboardList, FilePlus, Files, FileCheck, Ban } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { messageErreur } from '../../services/messageErreur';
 import { useConfirm } from '../../contexts/ConfirmContext';
@@ -104,6 +104,37 @@ const FacturesSection = () => {
  console.error('Erreur:', error);
  showNotification(messageErreur(error, 'Erreur lors de la suppression'), 'error');
  }
+ }
+ };
+
+ const annulerFacture = async (facture) => {
+ // Un paiement déjà encaissé doit d'abord être supprimé (il retire aussi l'entrée de caisse)
+ if ((facture.montant_paye_usd || 0) > 0) {
+ const ouvrir = await confirmer({
+ titre: 'Facture déjà encaissée en partie',
+ message: `La facture ${facture.numero || ''} a déjà reçu $${(facture.montant_paye_usd || 0).toFixed(2)}. Supprimez d'abord ses paiements dans la page Paiements, puis annulez la facture.`,
+ libelleConfirmer: 'Ouvrir la page Paiements',
+ libelleAnnuler: 'Fermer',
+ danger: false
+ });
+ if (ouvrir) setActiveSection('paiements');
+ return;
+ }
+ const motif = await confirmer({
+ titre: `Annuler la facture ${facture.numero || ''} ?`,
+ message: 'La facture reste dans la liste avec le statut « Annulée » et ne pourra plus être encaissée. Le motif est conservé.',
+ libelleConfirmer: 'Annuler la facture',
+ libelleAnnuler: 'Retour',
+ motif: true
+ });
+ if (motif === null) return;
+ try {
+ await apiCall('POST', `/api/factures/${facture.id}/annuler?motif=${encodeURIComponent(motif)}`);
+ const response = await apiCall('GET', '/api/factures');
+ setFactures(response.data || []);
+ showNotification('Facture annulée', 'success');
+ } catch (error) {
+ showNotification(messageErreur(error, "Erreur lors de l'annulation de la facture"), 'error');
  }
  };
 
@@ -294,6 +325,9 @@ const FacturesSection = () => {
  <button title="Imprimer" aria-label="Imprimer" onClick={() => { setPrintFacture(facture); setShowPrintModal(true); }} className="text-slate-700 hover:text-green-900 "><Printer size={16} aria-hidden="true" /></button>
  {peutEncaisser && !['payee', 'annulee'].includes(facture.statut) && (
  <button title="Enregistrer un paiement" aria-label="Enregistrer un paiement" onClick={() => ouvrirPaiement(facture)} className="text-emerald-700 hover:text-emerald-900 "><CreditCard size={16} aria-hidden="true" /></button>
+ )}
+ {peutEncaisser && !['payee', 'annulee'].includes(facture.statut) && (
+ <button title="Annuler la facture" aria-label="Annuler la facture" onClick={() => annulerFacture(facture)} className="text-amber-700 hover:text-amber-900 "><Ban size={16} aria-hidden="true" /></button>
  )}
  <button title="Supprimer" aria-label="Supprimer" onClick={() => handleDeleteFacture(facture)} className="text-red-600 hover:text-red-900 "><Trash2 size={16} aria-hidden="true" /></button>
  </td>
