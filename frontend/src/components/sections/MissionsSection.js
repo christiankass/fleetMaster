@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../../contexts/AppContext';
-import { Pencil, Printer, Trash2, Target } from 'lucide-react';
+import { Pencil, Printer, Trash2, Target, ClipboardPen } from 'lucide-react';
+import RapportMissionModal from '../modals/RapportMissionModal';
 import { useAuth } from '../../contexts/AuthContext';
 import { messageErreur } from '../../services/messageErreur';
 import { useConfirm } from '../../contexts/ConfirmContext';
@@ -24,6 +25,23 @@ const MissionsSection = () => {
  setEditingMission,
  resetMissionForm
  } = useApp();
+
+ const [missionRapport, setMissionRapport] = useState(null);
+ // Rapport : le technicien assigné à la mission, ou un manager/admin
+ const peutRediger = (mission) => peutGerer || (utilisateurConnecte?.role === 'technicien' && mission.technicien_id === utilisateurConnecte?.id);
+
+ const enregistrerRapport = async (form) => {
+ try {
+ const reponse = await apiCall('PUT', `/api/missions/${missionRapport.id}/rapport`, form);
+ const misAJour = reponse.data;
+ setMissions(prev => prev.map(m => (m.id === misAJour.id ? misAJour : m)));
+ showNotification('Rapport enregistré', 'success');
+ return true;
+ } catch (error) {
+ showNotification(messageErreur(error, "Erreur lors de l'enregistrement du rapport"), 'error');
+ return false;
+ }
+ };
 
  const handleEditMission = (mission) => {
  closeAllModals();
@@ -131,6 +149,10 @@ const MissionsSection = () => {
  }}
  className="text-slate-700 hover:text-green-900 "
  ><Printer size={16} aria-hidden="true" /></button>
+ {peutRediger(mission) && (<button title="Rapport d'installation et de mission" aria-label="Rapport d'installation et de mission"
+ onClick={() => setMissionRapport(mission)}
+ className={mission.rapport_installation || mission.rapport_mission ? 'text-emerald-700 hover:text-emerald-900 ' : 'text-slate-700 hover:text-slate-900 '}
+ ><ClipboardPen size={16} aria-hidden="true" /></button>)}
  {peutGerer && (<button title="Modifier" aria-label="Modifier"
  onClick={() => handleEditMission(mission)}
  className="text-slate-700 hover:text-indigo-900 "
@@ -152,6 +174,7 @@ const MissionsSection = () => {
  </div>
  </div>
  </div>
+ <RapportMissionModal mission={missionRapport} onClose={() => setMissionRapport(null)} onValider={enregistrerRapport} />
  </div>
  );
 };

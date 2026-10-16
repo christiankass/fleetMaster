@@ -110,6 +110,21 @@ const MissionTemplate = ({ mission, client, entreprise }) => {
  </div>
  )}
 
+ {/* Rapports d'installation et de mission */}
+ {[["Rapport d'installation", mission?.rapport_installation], ['Rapport de mission', mission?.rapport_mission]]
+ .filter(([, texte]) => texte)
+ .map(([titre, texte]) => (
+ <div key={titre} style={{ marginTop: '20px' }}>
+ <div style={{ fontSize: '14pt', fontWeight: 'bold', color: '#002654', marginBottom: '10px' }}>{titre}</div>
+ <div style={{ padding: '10px', border: '1px solid #cccccc', borderRadius: '4px', backgroundColor: '#f9f9f9', whiteSpace: 'pre-wrap' }}>{texte}</div>
+ </div>
+ ))}
+ {mission?.date_rapport && (
+ <div style={{ marginTop: '8px', marginBottom: '230px', fontSize: '9pt', color: '#666' }}>
+ Rapport rédigé le {new Date(mission.date_rapport).toLocaleString('fr-FR')}{mission.rapport_par ? ` par ${mission.rapport_par}` : ''}
+ </div>
+ )}
+
  {/* Footer - EXACT comme facture */}
  <div style={{
  position: 'absolute',
