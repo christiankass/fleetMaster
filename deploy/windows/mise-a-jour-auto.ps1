@@ -1,5 +1,5 @@
 # Mise a jour automatique de FleetMaster sur le VPS Windows.
-# Lance toutes les 5 minutes par la tache planifiee "FleetMaster-MiseAJour" (compte SYSTEM),
+# Lance toutes les minutes par la tache planifiee "FleetMaster-MiseAJour" (compte SYSTEM),
 # installee par installer-mise-a-jour-auto.ps1.
 #
 # Si la branche main a change sur GitHub : telecharge le code, construit l'application a cote

@@ -21,7 +21,7 @@ La clé `SECRET_KEY` de l'API est propre au serveur : elle est stockée dans la 
 
 ## Mise à jour automatique
 
-Une tâche planifiée du VPS (`FleetMaster-MiseAJour`, compte SYSTEM) vérifie GitHub toutes les 5 minutes.
+Une tâche planifiée du VPS (`FleetMaster-MiseAJour`, compte SYSTEM) vérifie GitHub toutes les minutes (une mise à jour en cours n'est jamais relancée en double).
 Quand la branche `main` a changé (une PR fusionnée), elle télécharge le code, construit l'application
 à côté du site en ligne (`C:\fleetmaster\deploy\source`), puis remplace la version en ligne.
 Aucun PC n'est nécessaire. Seul le dossier `C:\fleetmaster` est concerné.
