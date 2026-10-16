@@ -864,6 +864,9 @@ class Facture(BaseModel):
     date_paiement: Optional[datetime] = None
     notes: Optional[str] = None
     montant_paye_usd: float = 0.0
+    date_annulation: Optional[datetime] = None
+    motif_annulation: Optional[str] = None
+    utilisateur_annulation: Optional[str] = None
 
 class Paiement(BaseModel):
     id: Optional[str] = None

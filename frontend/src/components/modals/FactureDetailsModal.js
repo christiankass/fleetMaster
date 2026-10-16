@@ -64,6 +64,12 @@ const FactureDetailsModal = ({
  </div>
  
  <div className="p-6 overflow-y-auto max-h-[70vh]">
+ {facture.statut === 'annulee' && (
+ <div className="mb-6 bg-red-50 border border-red-200 rounded-lg p-4 text-sm text-red-800">
+ <p className="font-semibold">Facture annulée{facture.date_annulation ? ` le ${new Date(facture.date_annulation).toLocaleString('fr-FR')}` : ''}{facture.utilisateur_annulation ? ` par ${facture.utilisateur_annulation}` : ''}</p>
+ {facture.motif_annulation && <p className="mt-1">Motif : {facture.motif_annulation}</p>}
+ </div>
+ )}
  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
  {/* Informations de la facture */}
  <div className="bg-gray-50 rounded-lg p-4">
