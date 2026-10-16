@@ -6,83 +6,43 @@ import { getAccessToken } from '../services/authStorage';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
-// Définition des rôles et leurs permissions
+// Libellé et icône de chaque rôle (les droits se cochent par personne dans Utilisateurs & Sessions)
 const ROLES_CONFIG = {
  admin: {
  label: 'Administrateur',
  icon: <ShieldAlert className="inline w-4 h-4" />,
  color: 'bg-red-100 text-red-800 ',
- description: 'Accès complet à toutes les fonctionnalités',
- permissions: [
- 'Gérer tous les utilisateurs',
- 'Modifier les paramètres système',
- 'Accéder aux rapports financiers',
- 'Créer/Modifier/Supprimer les factures',
- 'Gérer les clients et services',
- 'Gérer les missions et outils',
- 'Accéder à toutes les sections'
- ]
+ description: 'Accès complet à toutes les fonctionnalités'
  },
  manager: {
  label: 'Manager',
  icon: <Briefcase className="inline w-4 h-4" />,
  color: 'bg-slate-100 text-slate-900 ',
- description: 'Gestion des opérations quotidiennes',
- permissions: [
- 'Créer/Modifier les factures',
- 'Gérer les clients',
- 'Assigner les missions',
- 'Voir les rapports',
- 'Gérer les services',
- 'Superviser les techniciens'
- ]
+ description: 'Gestion des opérations quotidiennes'
  },
  comptable: {
  label: 'Comptable',
  icon: <BarChart3 className="inline w-4 h-4" />,
  color: 'bg-slate-100 text-slate-900 ',
- description: 'Gestion financière et comptabilité',
- permissions: [
- 'Créer/Modifier les factures',
- 'Accéder aux rapports financiers',
- 'Gérer les devis et proformas',
- 'Voir les statistiques'
- ]
+ description: 'Gestion financière et comptabilité'
  },
  technicien: {
  label: 'Technicien',
  icon: <Wrench className="inline w-4 h-4" />,
  color: 'bg-slate-100 text-slate-900 ',
- description: 'Exécution des missions terrain',
- permissions: [
- 'Voir ses missions assignées',
- 'Mettre à jour le statut des missions',
- 'Consulter les outils disponibles',
- 'Voir les informations clients'
- ]
+ description: 'Exécution des missions terrain'
  },
  support: {
  label: 'Support',
  icon: <Headphones className="inline w-4 h-4" />,
  color: 'bg-slate-100 text-slate-900 ',
- description: 'Support client et assistance',
- permissions: [
- 'Voir les clients',
- 'Consulter les factures',
- 'Créer des tickets support',
- 'Accéder aux informations de base'
- ]
+ description: 'Support client et assistance'
  },
  utilisateur: {
  label: 'Utilisateur',
  icon: <User className="inline w-4 h-4" />,
  color: 'bg-gray-100 text-gray-800 ',
- description: 'Accès limité en lecture seule',
- permissions: [
- 'Voir le tableau de bord',
- 'Consulter les informations de base',
- 'Accès en lecture seule'
- ]
+ description: 'Accès limité en lecture seule'
  }
 };
 
@@ -119,25 +79,12 @@ const Settings = () => {
  confirm: false
  });
 
- // États pour la gestion des utilisateurs
- const [users, setUsers] = useState([]);
- const [loadingUsers, setLoadingUsers] = useState(false);
- const [selectedUserForRole, setSelectedUserForRole] = useState(null);
- const [newRole, setNewRole] = useState('');
- const [changingRole, setChangingRole] = useState(false);
-
  // États pour l'export
 
  useEffect(() => {
  fetchSettings();
  fetchProfile();
  }, []);
-
- useEffect(() => {
- if (activeTab === 'roles') {
- fetchUsers();
- }
- }, [activeTab]);
 
  const fetchSettings = async () => {
  try {
@@ -169,46 +116,6 @@ const Settings = () => {
  setCurrentUserRole(response.data.role || 'utilisateur');
  } catch (error) {
  console.error('Erreur lors du chargement du profil:', error);
- }
- };
-
- const fetchUsers = async () => {
- setLoadingUsers(true);
- try {
- const token = getAccessToken();
- const response = await axios.get(`${API_URL}/api/users`, {
- headers: { Authorization: `Bearer ${token}` }
- });
- setUsers(response.data.data || response.data || []);
- } catch (error) {
- console.error('Erreur lors du chargement des utilisateurs:', error);
- } finally {
- setLoadingUsers(false);
- }
- };
-
- const handleChangeUserRole = async (userId) => {
- if (!newRole) {
- setMessage('Veuillez sélectionner un rôle');
- return;
- }
- setChangingRole(true);
- try {
- const token = getAccessToken();
- await axios.put(`${API_URL}/api/users/${userId}/role`, 
- { role: newRole },
- { headers: { Authorization: `Bearer ${token}` } }
- );
- setMessage('Rôle modifié avec succès !');
- setSelectedUserForRole(null);
- setNewRole('');
- fetchUsers();
- setTimeout(() => setMessage(''), 3000);
- } catch (error) {
- console.error('Erreur lors du changement de rôle:', error);
- setMessage(error.response?.data?.detail || 'Erreur lors du changement de rôle');
- } finally {
- setChangingRole(false);
  }
  };
 
@@ -405,16 +312,6 @@ const handleLogoUpload = async (e) => {
  {currentUserRole === 'admin' && (
  <>
  <button
- onClick={() => setActiveTab('roles')}
- className={`pb-4 px-4 font-medium text-sm transition-colors ${
- activeTab === 'roles'
- ? 'border-b-2 border-slate-900 text-slate-900 '
- : 'text-gray-500 hover:text-gray-700 '
- }`}
- >
- Rôles & Accès
- </button>
- <button
  onClick={() => setActiveTab('entreprise')}
  className={`pb-4 px-4 font-medium text-sm transition-colors ${
  activeTab === 'entreprise'
@@ -599,45 +496,6 @@ const handleLogoUpload = async (e) => {
  </div>
  )}
 
- {/* Onglet Rôles & Accès */}
- {activeTab === 'roles' && currentUserRole === 'admin' && (
- <div className="space-y-6">
- {/* Description des rôles */}
- <div className="bg-white rounded-lg shadow p-6">
- <h2 className="text-xl font-bold text-gray-900 mb-4"><ShieldCheck className="inline w-4 h-4 mr-1" /> Rôles disponibles</h2>
- <p className="text-gray-600 mb-6">
- Chaque rôle détermine les fonctionnalités accessibles dans l'application.
- </p>
- <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
- {Object.entries(ROLES_CONFIG).map(([roleKey, roleData]) => (
- <div key={roleKey} className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition">
- <div className="flex items-center gap-2 mb-2">
- <span className="text-2xl">{roleData.icon}</span>
- <span className={`px-2 py-1 rounded-full text-sm font-medium ${roleData.color}`}>
- {roleData.label}
- </span>
- </div>
- <p className="text-sm text-gray-600 mb-3">{roleData.description}</p>
- <div className="space-y-1">
- <p className="text-xs font-semibold text-gray-500 uppercase">Permissions :</p>
- <ul className="text-xs text-gray-600 space-y-1">
- {roleData.permissions.map((perm, idx) => (
- <li key={idx} className="flex items-center gap-1">
- <span className="text-slate-600"><Check className="w-5 h-5" /></span> {perm}
- </li>
- ))}
- </ul>
- </div>
- </div>
- ))}
- </div>
- </div>
-
- 
- </div>
- )}
-
- 
       {/* Onglet Utilisateurs & Sessions */}
       {activeTab === 'utilisateurs' && currentUserRole === 'admin' && (
         <UsersSection />
