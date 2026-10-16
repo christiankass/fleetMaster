@@ -110,7 +110,35 @@ const MissionTemplate = ({ mission, client, entreprise }) => {
  </div>
  )}
 
- {/* Rapports d'installation et de mission */}
+ {/* Rapports d'installation journaliers */}
+ {(mission?.rapports_installation || []).length > 0 && (
+ <div style={{ marginTop: '20px' }}>
+ <div style={{ fontSize: '14pt', fontWeight: 'bold', color: '#002654', marginBottom: '10px' }}>Rapports d'installation journaliers</div>
+ <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '9.5pt' }}>
+ <thead>
+ <tr style={{ backgroundColor: '#002654', color: '#fff' }}>
+ <th style={{ padding: '6px', textAlign: 'left', width: '80px' }}>Date</th>
+ <th style={{ padding: '6px', textAlign: 'left', width: '110px' }}>Véhicule</th>
+ <th style={{ padding: '6px', textAlign: 'left' }}>Travaux réalisés / observations</th>
+ <th style={{ padding: '6px', textAlign: 'left', width: '100px' }}>Technicien</th>
+ </tr>
+ </thead>
+ <tbody>
+ {[...mission.rapports_installation].sort((a, b) => String(a.date).localeCompare(String(b.date))).map(r => (
+ <tr key={r.id} style={{ borderBottom: '1px solid #cccccc', verticalAlign: 'top' }}>
+ <td style={{ padding: '6px' }}>{new Date(`${r.date}T00:00:00`).toLocaleDateString('fr-FR')}</td>
+ <td style={{ padding: '6px' }}>{r.vehicule || '—'}</td>
+ <td style={{ padding: '6px', whiteSpace: 'pre-wrap' }}>{r.travaux}{r.observations ? `
+Observations : ${r.observations}` : ''}</td>
+ <td style={{ padding: '6px' }}>{r.auteur}</td>
+ </tr>
+ ))}
+ </tbody>
+ </table>
+ </div>
+ )}
+
+ {/* Rapports d'installation (ancien format) et de mission */}
  {[["Rapport d'installation", mission?.rapport_installation], ['Rapport de mission', mission?.rapport_mission]]
  .filter(([, texte]) => texte)
  .map(([titre, texte]) => (

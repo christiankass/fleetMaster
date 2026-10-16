@@ -150,13 +150,27 @@ const MissionDetailsModal = ({
  )}
 
  {/* Rapports */}
- {(mission.rapport_installation || mission.rapport_mission || mission.autres) && (
+ {((mission.rapports_installation || []).length > 0 || mission.rapport_installation || mission.rapport_mission || mission.autres) && (
  <div className="bg-gray-50 rounded-lg p-4">
  <h3 className="text-lg font-semibold text-gray-900 mb-3 flex items-center">
  <FileText size={18} className="mr-2" aria-hidden="true" />
  Rapports & Notes
  </h3>
  <div className="space-y-3">
+ {(mission.rapports_installation || []).length > 0 && (
+ <div>
+ <p className="text-sm text-gray-500 font-medium mb-1">Rapports d'installation journaliers</p>
+ <div className="space-y-2">
+ {[...mission.rapports_installation].sort((a, b) => String(a.date).localeCompare(String(b.date))).map(r => (
+ <div key={r.id} className="border-l-2 border-slate-300 pl-3">
+ <p className="text-sm font-semibold text-gray-900">{new Date(`${r.date}T00:00:00`).toLocaleDateString('fr-FR')}{r.vehicule ? ` — ${r.vehicule}` : ''} <span className="font-normal text-gray-500">· {r.auteur}</span></p>
+ <p className="text-gray-900 whitespace-pre-wrap">{r.travaux}</p>
+ {r.observations && <p className="text-gray-600 whitespace-pre-wrap text-sm">Observations : {r.observations}</p>}
+ </div>
+ ))}
+ </div>
+ </div>
+ )}
  {mission.rapport_installation && (
  <div>
  <p className="text-sm text-gray-500 font-medium mb-1">Rapport d'installation</p>

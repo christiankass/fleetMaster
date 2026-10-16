@@ -5,7 +5,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel as _PydanticBaseModel, EmailStr, Field, model_validator
 from typing import List, Optional, Dict, Any, Union, get_args
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 import uuid
 import os
 import asyncio
@@ -1084,13 +1084,18 @@ class Mission(BaseModel):
     technicien_email: Optional[str] = None
     description: Optional[str] = None
     outils_assignes: List[str] = []
-    date_rapport: Optional[datetime] = None
+    rapports_installation: List[Dict[str, Any]] = []  # rapports journaliers (un ou plusieurs par jour)
+    date_rapport: Optional[datetime] = None  # date du rapport de mission (final)
     rapport_par: Optional[str] = None
 
-class RapportMission(BaseModel):
-    rapport_installation: Optional[str] = None
-    rapport_mission: Optional[str] = None
-    statut: Optional[str] = None  # planifiee, en_cours, terminee
+class RapportInstallationJour(BaseModel):
+    date: str  # AAAA-MM-JJ
+    vehicule: Optional[str] = None
+    travaux: str
+    observations: Optional[str] = None
+
+class RapportMissionFinal(BaseModel):
+    rapport_mission: str
 
 class Transaction(BaseModel):
     id: Optional[str] = None
@@ -7852,33 +7857,109 @@ async def update_mission(mission_id: str, mission_data: Mission, current_user: d
     
     return await get_mission_by_id(mission_id, current_user)
 
-@app.put("/api/missions/{mission_id}/rapport", response_model=Mission)
-async def enregistrer_rapport_mission(mission_id: str, rapport: RapportMission,
-                                      current_user: dict = Depends(technicien_manager_admin())):
-    """Rapport d'installation et rapport de mission : le technicien assigné, un manager ou un admin"""
+async def _mission_pour_rapport(mission_id: str, current_user: dict) -> dict:
+    """Mission dont l'utilisateur peut écrire les rapports : technicien assigné, manager ou admin."""
     mission = await db.missions.find_one({"$or": [{"id": mission_id}, {"_id": mission_id}]})
     if not mission and ObjectId.is_valid(mission_id):
         mission = await db.missions.find_one({"_id": ObjectId(mission_id)})
     if not mission:
         raise HTTPException(status_code=404, detail="Mission non trouvée")
     if current_user.get("role") == "technicien" and mission.get("technicien_id") != current_user.get("id"):
-        raise HTTPException(status_code=403, detail="Seul le technicien assigné peut rédiger le rapport de cette mission")
-    if rapport.statut and rapport.statut not in ("planifiee", "en_cours", "terminee"):
-        raise HTTPException(status_code=400, detail="Statut invalide")
+        raise HTTPException(status_code=403, detail="Seul le technicien assigné peut rédiger les rapports de cette mission")
+    return mission
 
+def fin_prevue_mission(mission: dict) -> Optional[date]:
+    """Dernier jour prévu : date de fin, sinon date de début + nombre de jours - 1."""
+    def en_date(v):
+        if isinstance(v, datetime):
+            return v.date()
+        if isinstance(v, str) and v:
+            try:
+                return datetime.fromisoformat(v[:10]).date()
+            except ValueError:
+                return None
+        return None
+    fin = en_date(mission.get("date_fin"))
+    if fin:
+        return fin
+    debut = en_date(mission.get("date_debut"))
+    if debut:
+        return debut + timedelta(days=max(int(mission.get("nombre_jours") or 1), 1) - 1)
+    return None
+
+async def _mission_a_jour(mission: dict) -> Mission:
+    return Mission(**normalize_mission(dict(await db.missions.find_one({"_id": mission["_id"]}))))
+
+@app.post("/api/missions/{mission_id}/rapports-installation", response_model=Mission)
+async def ajouter_rapport_installation(mission_id: str, rapport: RapportInstallationJour,
+                                       current_user: dict = Depends(technicien_manager_admin())):
+    """Rapport d'installation du jour (journalier, plusieurs possibles pendant la mission)"""
+    mission = await _mission_pour_rapport(mission_id, current_user)
+    if mission.get("statut") in ("terminee", "annulee"):
+        raise HTTPException(status_code=400, detail="La mission est clôturée : plus de rapport d'installation possible")
+    try:
+        jour = datetime.fromisoformat(rapport.date[:10]).date()
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Date invalide")
+    if jour > datetime.now().date():
+        raise HTTPException(status_code=400, detail="Un rapport ne peut pas être daté dans le futur")
+    if not rapport.travaux.strip():
+        raise HTTPException(status_code=400, detail="Décrivez les travaux réalisés")
+    entree = {
+        "id": str(uuid.uuid4()),
+        "date": jour.isoformat(),
+        "vehicule": (rapport.vehicule or "").strip() or None,
+        "travaux": rapport.travaux.strip(),
+        "observations": (rapport.observations or "").strip() or None,
+        "auteur": _nom_technicien(current_user) or current_user.get("email"),
+        "auteur_id": current_user.get("id"),
+        "date_saisie": datetime.now(),
+    }
+    maj = {"$push": {"rapports_installation": entree}}
+    if mission.get("statut", "planifiee") == "planifiee":
+        maj["$set"] = {"statut": "en_cours"}
+    await db.missions.update_one({"_id": mission["_id"]}, maj)
+    return await _mission_a_jour(mission)
+
+@app.delete("/api/missions/{mission_id}/rapports-installation/{rapport_id}", response_model=Mission)
+async def supprimer_rapport_installation(mission_id: str, rapport_id: str,
+                                         current_user: dict = Depends(technicien_manager_admin())):
+    """Supprimer un rapport journalier : son auteur, un manager ou un admin"""
+    mission = await _mission_pour_rapport(mission_id, current_user)
+    entree = next((r for r in mission.get("rapports_installation", []) if r.get("id") == rapport_id), None)
+    if not entree:
+        raise HTTPException(status_code=404, detail="Rapport non trouvé")
+    if current_user.get("role") == "technicien" and entree.get("auteur_id") != current_user.get("id"):
+        raise HTTPException(status_code=403, detail="Vous ne pouvez supprimer que vos propres rapports")
+    await db.missions.update_one({"_id": mission["_id"]}, {"$pull": {"rapports_installation": {"id": rapport_id}}})
+    return await _mission_a_jour(mission)
+
+@app.put("/api/missions/{mission_id}/rapport-mission", response_model=Mission)
+async def enregistrer_rapport_mission(mission_id: str, rapport: RapportMissionFinal,
+                                      current_user: dict = Depends(technicien_manager_admin())):
+    """Rapport de mission (final) : rédigé à la fin de la mission, il la clôture"""
+    mission = await _mission_pour_rapport(mission_id, current_user)
+    if mission.get("statut") == "annulee":
+        raise HTTPException(status_code=400, detail="Mission annulée")
+    fin = fin_prevue_mission(mission)
+    aujourdhui = datetime.now().date()
+    # Le technicien attend le dernier jour prévu ; un manager ou un admin peut clôturer plus tôt (mission écourtée)
+    if current_user.get("role") == "technicien" and fin and aujourdhui < fin:
+        raise HTTPException(status_code=400,
+                            detail=f"Le rapport de mission se rédige à la fin de la mission, à partir du {fin.strftime('%d/%m/%Y')}")
+    if not rapport.rapport_mission.strip():
+        raise HTTPException(status_code=400, detail="Le rapport de mission est vide")
     maintenant = datetime.now()
     maj = {
-        "rapport_installation": (rapport.rapport_installation or "").strip() or None,
-        "rapport_mission": (rapport.rapport_mission or "").strip() or None,
+        "rapport_mission": rapport.rapport_mission.strip(),
+        "statut": "terminee",
         "date_rapport": maintenant,
         "rapport_par": _nom_technicien(current_user) or current_user.get("email"),
     }
-    if rapport.statut:
-        maj["statut"] = rapport.statut
-        if rapport.statut == "terminee" and not mission.get("date_fin"):
-            maj["date_fin"] = maintenant
+    if not mission.get("date_fin"):
+        maj["date_fin"] = maintenant
     await db.missions.update_one({"_id": mission["_id"]}, {"$set": maj})
-    return Mission(**normalize_mission(dict(await db.missions.find_one({"_id": mission["_id"]}))))
+    return await _mission_a_jour(mission)
 
 @app.delete("/api/missions/{mission_id}")
 async def supprimer_mission(mission_id: str, current_user: dict = Depends(manager_and_admin())):
