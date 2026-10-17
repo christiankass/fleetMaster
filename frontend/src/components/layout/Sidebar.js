@@ -45,7 +45,7 @@ const Sidebar = () => {
       lg:translate-x-0 lg:fixed lg:top-0 lg:bottom-0 lg:left-0
       ${sidebarCollapsed && !mobileMenuOpen ? 'lg:w-20' : 'w-64'} 
       bg-white shadow-[2px_0_8px_rgba(0,0,0,0.05)] border-r border-slate-200 
-      transition-all duration-300 flex flex-col fixed h-screen z-50 lg:z-30 lg:flex
+      transition-all duration-300 hidden lg:flex flex-col fixed h-screen z-50 lg:z-30
     `}>
       {/* Header du sidebar */}
       <div className="p-4 border-b border-slate-100 flex items-center justify-center min-h-[6rem]">
