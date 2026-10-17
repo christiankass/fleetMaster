@@ -908,8 +908,11 @@ const translations = {
 };
 
 export const LanguageProvider = ({ children }) => {
- // L'application est en français : le changement de langue a été retiré (il ne traduisait qu'une partie des écrans)
- const [language, setLanguage] = useState('fr');
+ // Français par défaut ; la langue se change dans Paramètres → Mon profil
+ const [language, setLanguage] = useState(() => {
+ const savedLanguage = localStorage.getItem('language');
+ return savedLanguage && translations[savedLanguage] ? savedLanguage : 'fr';
+ });
 
  const changeLanguage = (newLanguage) => {
  if (translations[newLanguage] && newLanguage !== language) {

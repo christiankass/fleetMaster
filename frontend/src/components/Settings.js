@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { BookOpen, User, Settings as SettingsIcon, Package, Database, Rocket, Save, Check, Users, Wrench, FolderOpen, Eye, Clipboard, Image, EyeOff, AlertTriangle, Building2, ShieldAlert, Lock, ShieldCheck, Edit, Briefcase, Landmark, BarChart3, Headphones } from 'lucide-react';
+import { BookOpen, User, Settings as SettingsIcon, Package, Database, Rocket, Save, Check, Users, Wrench, FolderOpen, Eye, Clipboard, Image, EyeOff, AlertTriangle, Building2, ShieldAlert, Lock, ShieldCheck, Edit, Briefcase, Landmark, BarChart3, Headphones, Languages } from 'lucide-react';
 import axios from 'axios';
 import UsersSection from './sections/UsersSection';
 import { getAccessToken } from '../services/authStorage';
 import { useAuth } from '../contexts/AuthContext';
+import { useLanguage } from '../contexts/LanguageContext';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
@@ -49,6 +50,7 @@ const ROLES_CONFIG = {
 
 const Settings = () => {
  const { actualiserProfil } = useAuth();
+ const { language, changeLanguage, availableLanguages } = useLanguage();
  const [settings, setSettings] = useState(null);
  const [loading, setLoading] = useState(true);
  const [saving, setSaving] = useState(false);
@@ -416,6 +418,26 @@ const handleLogoUpload = async (e) => {
  >
  {savingProfile ? 'Sauvegarde...' : <><Save className="inline w-4 h-4 mr-1" /> Sauvegarder le profil</>}
  </button>
+ </div>
+ </div>
+
+ {/* Langue de l'application (enregistrée sur cet appareil) */}
+ <div className="bg-white rounded-lg shadow p-6">
+ <h2 className="text-lg font-semibold text-gray-900 mb-1"><Languages className="inline w-4 h-4 mr-1" /> Langue</h2>
+ <p className="text-sm text-gray-500 mb-4">Langue de l'application sur cet appareil.</p>
+ <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
+ {availableLanguages.map((lang) => (
+ <button
+ key={lang.code}
+ onClick={() => changeLanguage(lang.code)}
+ className={`flex items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition ${
+ language === lang.code ? 'border-slate-900 bg-slate-900 text-white' : 'border-gray-300 bg-white text-gray-800 hover:bg-gray-50'
+ }`}
+ aria-pressed={language === lang.code}
+ >
+ <span aria-hidden="true">{lang.flag}</span> {lang.name}
+ </button>
+ ))}
  </div>
  </div>
  </div>
