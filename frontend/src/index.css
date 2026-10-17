@@ -39,3 +39,122 @@ code {
     font-family: source-code-pro, Menlo, Monaco, Consolas, "Courier New",
         monospace;
 }
+
+/* Champs date sur iPhone : Safari ignore la largeur des champs date sans ce réglage */
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 2.625rem;
+    background-color: #fff;
+}
+
+input[type="date"]::-webkit-date-and-time-value,
+input[type="time"]::-webkit-date-and-time-value,
+input[type="datetime-local"]::-webkit-date-and-time-value {
+    text-align: left;
+}
+
+/* Sur iPhone, un champ en dessous de 16px fait zoomer tout l'écran quand on tape dedans */
+@media (max-width: 639px) {
+    input,
+    select,
+    textarea {
+        font-size: 16px !important;
+    }
+}
+
+/* Sur téléphone, chaque ligne de tableau devient une fiche (titres posés par tableauxMobiles.js) */
+@media (max-width: 639px) {
+    table.tableau-fiches,
+    table.tableau-fiches tbody,
+    table.tableau-fiches tr,
+    table.tableau-fiches td {
+        display: block;
+        width: 100%;
+    }
+
+    table.tableau-fiches thead {
+        display: none;
+    }
+
+    table.tableau-fiches tbody {
+        border: 0;
+    }
+
+    table.tableau-fiches tbody tr {
+        border: 1px solid #e2e8f0;
+        border-radius: 0.75rem;
+        margin-bottom: 0.75rem;
+        padding: 0.5rem 0;
+        background: #fff;
+    }
+
+    /* Le titre de colonne à gauche, le contenu empilé à droite */
+    table.tableau-fiches tbody td {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        column-gap: 1rem;
+        row-gap: 0;
+        align-items: center;
+        padding: 0.375rem 1rem !important;
+        white-space: normal !important;
+        text-align: right;
+        border: 0 !important;
+    }
+
+    table.tableau-fiches tbody td::before {
+        content: attr(data-label);
+        grid-column: 1;
+        grid-row: 1 / span 6;
+        align-self: center;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        color: #64748b;
+        text-align: left;
+    }
+
+    table.tableau-fiches tbody td > * {
+        grid-column: 2;
+        justify-self: end;
+        max-width: 100%;
+        min-width: 0;
+    }
+
+    table.tableau-fiches tbody td > div {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+    /* Cellule de boutons posés directement dans la case : une seule rangée qui peut passer à la ligne */
+    table.tableau-fiches tbody td:has(> button, > a) {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    table.tableau-fiches tbody td:has(> button, > a)::before {
+        margin-right: auto;
+    }
+
+    table.tableau-fiches tbody td:has(> button, > a) > * {
+        margin: 0 !important;
+    }
+
+    table.tableau-fiches tbody td[data-plein],
+    table.tableau-fiches tbody td:not([data-label]) {
+        display: block;
+        text-align: center;
+    }
+
+    table.tableau-fiches tbody td[data-plein]::before,
+    table.tableau-fiches tbody td:not([data-label])::before {
+        content: none;
+    }
+}

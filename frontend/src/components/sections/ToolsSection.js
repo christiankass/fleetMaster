@@ -195,7 +195,7 @@ const ToolsSection = () => {
  <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
  <h3 className="text-lg font-medium text-gray-900 mb-4 flex items-center"><Icone size={18} className="mr-2" aria-hidden="true" />{titre}</h3>
  <div className="overflow-x-auto border rounded-lg">
- <table className="min-w-full divide-y divide-gray-200 text-sm">
+ <table className="tableau-fiches min-w-full divide-y divide-gray-200 text-sm">
  <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
  <tr>{colonnes.map(([c]) => <th key={c} className="px-4 py-3">{c}</th>)}<th className="px-4 py-3">Actions</th></tr>
  </thead>
@@ -253,8 +253,8 @@ const ToolsSection = () => {
  {selectedOutilTab === 'outils' && (
  <div className="bg-white rounded-2xl shadow-sm border border-slate-100">
  <div className="p-6">
- <div className="overflow-x-auto max-h-96 lg:max-h-full overflow-y-auto border rounded-lg">
- <table className="min-w-full divide-y divide-gray-200 ">
+ <div className="overflow-x-auto sm:max-h-96 lg:max-h-full sm:overflow-y-auto sm:border sm:rounded-lg">
+ <table className="tableau-fiches min-w-full divide-y divide-gray-200 ">
  <thead className="bg-gray-50 ">
  <tr>
  <th className={th}>Outil</th><th className={th}>Stock</th><th className={th}>Disponible</th>
@@ -294,8 +294,8 @@ const ToolsSection = () => {
  {selectedOutilTab === 'equipements' && (
  <div className="bg-white rounded-2xl shadow-sm border border-slate-100">
  <div className="p-6">
- <div className="overflow-x-auto max-h-96 lg:max-h-full overflow-y-auto border rounded-lg">
- <table className="min-w-full divide-y divide-gray-200 ">
+ <div className="overflow-x-auto sm:max-h-96 lg:max-h-full sm:overflow-y-auto sm:border sm:rounded-lg">
+ <table className="tableau-fiches min-w-full divide-y divide-gray-200 ">
  <thead className="bg-gray-50 ">
  <tr>
  <th className={th}>Équipement</th><th className={th}>Marque/Modèle</th><th className={th}>Stock</th><th className={th}>Disponible</th>

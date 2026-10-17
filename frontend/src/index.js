@@ -4,8 +4,10 @@ import "./index.css";
 import App from "./App";
 import ErrorBoundary from "./ErrorBoundary";
 import { initialiserInstallation } from "./services/installation";
+import { initialiserTableauxMobiles } from "./services/tableauxMobiles";
 
 initialiserInstallation();
+initialiserTableauxMobiles();
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 
