@@ -908,15 +908,10 @@ const translations = {
 };
 
 export const LanguageProvider = ({ children }) => {
+ // Français par défaut ; la langue se change dans Paramètres → Mon profil
  const [language, setLanguage] = useState(() => {
- // Vérifier localStorage d'abord, sinon utiliser la langue du navigateur
  const savedLanguage = localStorage.getItem('language');
- if (savedLanguage && translations[savedLanguage]) {
- return savedLanguage;
- }
- // Détecter la langue du navigateur
- const browserLanguage = navigator.language.slice(0, 2);
- return translations[browserLanguage] ? browserLanguage : 'fr';
+ return savedLanguage && translations[savedLanguage] ? savedLanguage : 'fr';
  });
 
  const changeLanguage = (newLanguage) => {
