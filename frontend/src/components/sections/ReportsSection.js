@@ -106,7 +106,7 @@ const ReportsSection = () => {
 
  return (
  <div className="space-y-6">
- <h3 className="text-lg font-medium text-gray-900 ">Rapports et Statistiques</h3>
+ <h3 className="titre-page">Rapports et Statistiques</h3>
 
  {/* Filtres de période */}
  <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-4 flex flex-wrap items-end gap-4">
@@ -122,17 +122,17 @@ const ReportsSection = () => {
  </label>
  <label className="flex flex-col text-xs text-gray-500">
  Du
- <input type="date" value={debut} max={fin || undefined} onChange={changerDate(setDebut)} className="mt-1 px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900" />
+ <input type="date" value={debut} max={fin || undefined} onChange={changerDate(setDebut)} className="mt-1 w-40 px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900" />
  </label>
  <label className="flex flex-col text-xs text-gray-500">
  Au
- <input type="date" value={fin} min={debut || undefined} onChange={changerDate(setFin)} className="mt-1 px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900" />
+ <input type="date" value={fin} min={debut || undefined} onChange={changerDate(setFin)} className="mt-1 w-40 px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900" />
  </label>
  <p className="text-sm text-gray-500 self-center">Chiffres {libellePeriode}</p>
  </div>
  
  {/* Onglets des rapports */}
- <div className="flex flex-wrap gap-2 border-b border-gray-200">
+ <div className="flex gap-4 overflow-x-auto whitespace-nowrap border-b border-gray-200">
  {ONGLETS.map(({ id, libelle, icone: Icone }) => (
  <button key={id} type="button" onClick={() => setOnglet(id)}
  className={`inline-flex items-center px-4 py-2 -mb-px border-b-2 text-sm font-medium ${onglet === id ? 'border-slate-900 text-slate-900' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>

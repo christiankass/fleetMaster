@@ -277,7 +277,7 @@ const handleLogoUpload = async (e) => {
  return (
  <div className="max-w-6xl mx-auto p-6">
  <div className="mb-6">
- <h1 className="text-3xl font-bold text-gray-900 "><SettingsIcon className="inline w-4 h-4 mr-1" /> Paramètres</h1>
+ <h1 className="titre-page"><SettingsIcon className="inline w-4 h-4 mr-1" /> Paramètres</h1>
  <p className="text-gray-600 mt-2">Gérez votre profil, la sécurité et les paramètres de l'entreprise</p>
  </div>
 
@@ -288,7 +288,7 @@ const handleLogoUpload = async (e) => {
  )}
 
  {/* Onglets */}
- <div className="flex flex-wrap gap-2 border-b border-gray-200 mb-6">
+ <div className="flex gap-4 overflow-x-auto whitespace-nowrap border-b border-gray-200 mb-6">
  <button
  onClick={() => setActiveTab('profil')}
  className={`pb-4 px-4 font-medium text-sm transition-colors ${
@@ -339,7 +339,7 @@ const handleLogoUpload = async (e) => {
  {activeTab === 'profil' && (
  <div className="space-y-6">
  <div className="bg-white rounded-lg shadow p-6">
- <h2 className="text-xl font-bold text-gray-900 mb-4"><User className="inline w-4 h-4 mr-1" /> Informations personnelles</h2>
+ <h2 className="text-lg font-semibold text-gray-900 mb-4"><User className="inline w-4 h-4 mr-1" /> Informations personnelles</h2>
  <div className="flex items-center gap-6 mb-6">
  {profile?.avatar_url ? (
  <div className="w-24 h-24 border-2 border-gray-300 rounded-full flex items-center justify-center overflow-hidden bg-gray-100">
@@ -422,7 +422,7 @@ const handleLogoUpload = async (e) => {
  {activeTab === 'securite' && (
  <div className="space-y-6">
  <div className="bg-white rounded-lg shadow p-6">
- <h2 className="text-xl font-bold text-gray-900 mb-4"><Lock className="inline w-4 h-4 mr-1" /> Changer le mot de passe</h2>
+ <h2 className="text-lg font-semibold text-gray-900 mb-4"><Lock className="inline w-4 h-4 mr-1" /> Changer le mot de passe</h2>
  <div className="max-w-md space-y-4">
  <div>
  <label className="block text-sm font-medium text-gray-700 mb-2">Mot de passe actuel</label>
@@ -506,7 +506,7 @@ const handleLogoUpload = async (e) => {
  <div className="space-y-6">
  {/* Logo */}
  <div className="bg-white rounded-lg shadow p-6">
- <h2 className="text-xl font-bold text-gray-900 mb-4"><Image className="inline w-4 h-4 mr-1" /> Logo de l'entreprise</h2>
+ <h2 className="text-lg font-semibold text-gray-900 mb-4"><Image className="inline w-4 h-4 mr-1" /> Logo de l'entreprise</h2>
  <div className="flex items-center gap-6">
  {settings?.logo_url && (
  <div className="w-32 h-32 border-2 border-gray-300 rounded-lg flex items-center justify-center overflow-hidden">
@@ -525,7 +525,7 @@ const handleLogoUpload = async (e) => {
 
  {/* Informations générales */}
  <div className="bg-white rounded-lg shadow p-6">
- <h2 className="text-xl font-bold text-gray-900 mb-4"><Clipboard className="inline w-4 h-4 mr-1" /> Informations générales</h2>
+ <h2 className="text-lg font-semibold text-gray-900 mb-4"><Clipboard className="inline w-4 h-4 mr-1" /> Informations générales</h2>
  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
  <div>
  <label className="block text-sm font-medium text-gray-700 mb-2">Nom de l'entreprise</label>
@@ -556,7 +556,7 @@ const handleLogoUpload = async (e) => {
 
  {/* Coordonnées bancaires */}
  <div className="bg-white rounded-lg shadow p-6">
- <h2 className="text-xl font-bold text-gray-900 mb-4"><Landmark className="inline w-4 h-4 mr-1" /> Coordonnées bancaires</h2>
+ <h2 className="text-lg font-semibold text-gray-900 mb-4"><Landmark className="inline w-4 h-4 mr-1" /> Coordonnées bancaires</h2>
  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
  <div>
  <label className="block text-sm font-medium text-gray-700 mb-2">SWIFT/BIC</label>
@@ -587,7 +587,7 @@ const handleLogoUpload = async (e) => {
 
  {/* Contact principal */}
  <div className="bg-white rounded-lg shadow p-6">
- <h2 className="text-xl font-bold text-gray-900 mb-4"><User className="inline w-4 h-4 mr-1" /> Contact principal</h2>
+ <h2 className="text-lg font-semibold text-gray-900 mb-4"><User className="inline w-4 h-4 mr-1" /> Contact principal</h2>
  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
  <div>
  <label className="block text-sm font-medium text-gray-700 mb-2">Nom complet</label>

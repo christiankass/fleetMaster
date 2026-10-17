@@ -48,7 +48,7 @@ const SubscriptionsSection = () => {
  {/* Header */}
  <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
  <div>
- <h3 className="text-2xl font-bold text-gray-900 ">
+ <h3 className="titre-page">
  {t('subscriptions.title') || 'Abonnements'}
  </h3>
  <p className="text-sm text-gray-500 mt-1">

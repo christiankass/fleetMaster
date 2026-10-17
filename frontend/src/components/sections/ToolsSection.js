@@ -222,19 +222,19 @@ const ToolsSection = () => {
  {/* En-tête avec titre et boutons */}
  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
  <div>
- <h2 className="text-xl font-bold text-gray-900 ">{t('tools.title')}</h2>
+ <h2 className="titre-page">{t('tools.title')}</h2>
  <p className="text-gray-500 text-sm">Gestion des outils et équipements</p>
  </div>
- <div className="flex space-x-3">
+ <div className="barre-actions">
  {peutGerer && (<button
  onClick={() => { closeAllModals(); setShowOutilModal(true); }}
- className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
+ className="btn-action"
  >
  <Wrench size={16} aria-hidden="true" /> Nouvel Outil
  </button>)}
  {peutGerer && (<button
  onClick={() => { closeAllModals(); setShowEquipementModal(true); }}
- className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
+ className="btn-action"
  >
  <Package size={16} aria-hidden="true" /> Nouvel Équipement
  </button>)}
@@ -242,7 +242,7 @@ const ToolsSection = () => {
  </div>
 
  {/* Onglets */}
- <div className="flex flex-wrap gap-x-4 border-b border-gray-200 ">
+ <div className="flex gap-4 overflow-x-auto whitespace-nowrap border-b border-gray-200">
  {onglet('outils', 'Outils')}
  {onglet('equipements', 'Équipements')}
  {onglet('affectations', `Affectations aux techniciens (${outilsAffectes.length + equipementsAffectes.length})`)}

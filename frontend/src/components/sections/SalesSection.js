@@ -48,14 +48,14 @@ const SalesSection = () => {
 
  return (
  <div className="space-y-6">
- <div className="flex justify-between items-center">
- <h3 className="text-lg font-medium text-gray-900 ">Gestion des Offres</h3>
+ <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+ <h3 className="titre-page">Gestion des Offres</h3>
  <button
  onClick={() => {
  closeAllModals();
  setShowOpportuniteModal(true);
  }}
- className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
+ className="btn-action"
  >
  <CircleDollarSign size={16} aria-hidden="true" /> Nouvelle offre
  </button>

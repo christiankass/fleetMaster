@@ -56,7 +56,7 @@ const CaisseSection = () => {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">Journal de Caisse</h2>
+          <h2 className="titre-page">Journal de Caisse</h2>
           <p className="text-sm text-gray-500">Gérez vos revenus et dépenses en temps réel.</p>
         </div>
         <div className="flex space-x-3 w-full md:w-auto">
