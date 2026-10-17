@@ -213,7 +213,7 @@ const FacturesSection = () => {
  return (
  <div className="space-y-6">
  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
- <h3 className="text-lg font-medium text-gray-900 ">Gestion des factures, devis et proformas</h3>
+ <h3 className="titre-page">Gestion des factures, devis et proformas</h3>
  <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
  {/* Barre de recherche */}
  <div className="relative">
@@ -228,22 +228,22 @@ const FacturesSection = () => {
  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
  </svg>
  </div>
- <div className="flex flex-wrap gap-2 sm:gap-3">
+ <div className="barre-actions">
  <button 
  onClick={() => { closeAllModals(); setShowFactureModal(true); }}
- className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
+ className="btn-action"
  >
  <FilePlus size={16} aria-hidden="true" /> Facture
  </button>
  {peutGerer && (<button 
  onClick={() => { closeAllModals(); setShowDevisModal(true); }}
- className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
+ className="btn-action"
  >
  <ClipboardList size={16} aria-hidden="true" /> Devis
  </button>)}
  {peutGerer && (<button 
  onClick={() => { closeAllModals(); setShowProformaModal(true); }}
- className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
+ className="btn-action"
  >
  <Files size={16} aria-hidden="true" /> Proforma
  </button>)}

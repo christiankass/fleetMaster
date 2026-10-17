@@ -31,10 +31,10 @@ const SimCardsSection = () => {
   };
 
   return (
-    <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800">Gestion des Cartes SIM</h2>
-        {peutGerer && (<button onClick={handleAddNew} className="bg-slate-800 text-white px-4 py-2 rounded hover:bg-slate-700 inline-flex items-center gap-2"><Cpu size={16} aria-hidden="true" /> Nouvelle SIM</button>)}
+    <div className="p-0 sm:p-6">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
+        <h2 className="titre-page">Gestion des Cartes SIM</h2>
+        {peutGerer && (<button onClick={handleAddNew} className="btn-action"><Cpu size={16} aria-hidden="true" /> Nouvelle SIM</button>)}
       </div>
 
       {showForm && (

@@ -72,7 +72,7 @@ const ClientsSection = () => {
  return (
  <div className="space-y-6">
  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
- <h3 className="text-lg font-medium text-gray-900 ">Gestion des clients</h3>
+ <h3 className="titre-page">Gestion des clients</h3>
  <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
  {/* Barre de recherche */}
  <div className="relative">
@@ -93,7 +93,7 @@ const ClientsSection = () => {
  resetClientForm();
  setShowClientModal(true);
  }}
- className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
+ className="btn-action"
  >
  <UserPlus size={16} aria-hidden="true" /> {t('clients.add')}
  </button>)}
