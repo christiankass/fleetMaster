@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { peutAgir } from '../../constants/droits';
 import { UserPlus } from 'lucide-react';
 
 const ChauffeursSection = () => {
  const confirmer = useConfirm();
  const { user: utilisateurConnecte } = useAuth();
  const estAdmin = ['admin'].includes(utilisateurConnecte?.role);
- const peutGerer = ['admin', 'manager'].includes(utilisateurConnecte?.role);
+ const peutGerer = peutAgir(utilisateurConnecte, ['admin', 'manager'], 'chauffeurs');
   const { chauffeurs, chauffeurForm, setChauffeurForm, saveChauffeur, deleteChauffeur, editingChauffeur, setEditingChauffeur } = useApp();
   const [showForm, setShowForm] = useState(false);
 

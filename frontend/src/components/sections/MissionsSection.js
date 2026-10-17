@@ -5,11 +5,12 @@ import { RapportInstallationModal, RapportMissionModal, finPrevueMission } from 
 import { useAuth } from '../../contexts/AuthContext';
 import { messageErreur } from '../../services/messageErreur';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { peutAgir } from '../../constants/droits';
 
 const MissionsSection = () => {
  const confirmer = useConfirm();
  const { user: utilisateurConnecte } = useAuth();
- const peutGerer = ['admin', 'manager'].includes(utilisateurConnecte?.role);
+ const peutGerer = peutAgir(utilisateurConnecte, ['admin', 'manager'], 'missions');
  const {
  missions,
  closeAllModals,

@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { peutAgir } from '../../constants/droits';
 import { Cpu } from 'lucide-react';
 
 const SimCardsSection = () => {
  const confirmer = useConfirm();
  const { user: utilisateurConnecte } = useAuth();
  const estAdmin = ['admin'].includes(utilisateurConnecte?.role);
- const peutGerer = ['admin', 'manager'].includes(utilisateurConnecte?.role);
+ const peutGerer = peutAgir(utilisateurConnecte, ['admin', 'manager'], 'simcards');
   const { simcards, simcardForm, setSimcardForm, saveSimcard, deleteSimcard, editingSimcard, setEditingSimcard } = useApp();
   const [showForm, setShowForm] = useState(false);
 

@@ -19,7 +19,7 @@ const BarreNavigationMobile = () => {
     const n = navigation.find((x) => x.id === id);
     return n && canAccessSection(n);
   };
-  const actions = filtrerActions(getActionsRapides(app), navigation, canAccessSection, user?.role);
+  const actions = filtrerActions(getActionsRapides(app), navigation, canAccessSection, user);
 
   const gauche = [
     { id: 'dashboard', label: 'Accueil', Icone: Home },

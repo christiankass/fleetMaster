@@ -1,4 +1,5 @@
 import { FilePlus, UserPlus, Target, CreditCard } from 'lucide-react';
+import { peutAgir } from '../../constants/droits';
 
 // Raccourcis de création partagés par l'accueil et le bouton central du téléphone.
 // Chaque raccourci n'apparaît que si la personne a accès à la rubrique correspondante.
@@ -39,11 +40,11 @@ export const getActionsRapides = (app) => {
   ];
 };
 
-export const filtrerActions = (actions, navigation, canAccessSection, role) =>
+export const filtrerActions = (actions, navigation, canAccessSection, user) =>
   actions.filter((a) => {
     const rubrique = navigation.find((n) => n.id === a.section);
     if (!rubrique || !canAccessSection(rubrique)) return false;
-    if (a.id === 'client' && !['admin', 'manager', 'comptable'].includes(role)) return false;
-    if (a.gestion && !['admin', 'manager'].includes(role)) return false;
+    if (a.id === 'client' && !peutAgir(user, ['admin', 'manager', 'comptable'], 'clients')) return false;
+    if (a.gestion && !peutAgir(user, ['admin', 'manager'], a.section)) return false;
     return true;
   });

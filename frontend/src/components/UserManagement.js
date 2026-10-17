@@ -5,7 +5,7 @@ import { useApp } from '../contexts/AppContext';
 import axios from 'axios';
 import { messageErreur } from '../services/messageErreur';
 import { useConfirm } from '../contexts/ConfirmContext';
-import { MODULES_DROITS, aLeDroit, accesParRole, droitsDifferentsDuRole } from '../constants/droits';
+import { MODULES_DROITS, aLeDroit, aLaGestion, aUneGestion, cleGestion, accesParRole, gestionParRole, droitsDifferentsDuRole } from '../constants/droits';
 
 const UserManagement = () => {
  const confirmer = useConfirm();
@@ -177,11 +177,26 @@ const UserManagement = () => {
  };
 
  // Cocher ou décocher un module pour cette personne ; une case qui revient à ce que donne le rôle n'est pas gardée
+ const fixer = (permissions, cle, valeur, parRole) => {
+ if (valeur === parRole) delete permissions[cle];
+ else permissions[cle] = valeur;
+ };
+
+ // Case « Accès » : voir le menu. Sans accès, pas de gestion non plus.
  const basculerDroit = (module) => setUserForm(prev => {
  const nouveau = !aLeDroit(prev, module);
  const permissions = { ...prev.permissions };
- if (nouveau === accesParRole(prev.role, module)) delete permissions[module];
- else permissions[module] = nouveau;
+ fixer(permissions, module, nouveau, accesParRole(prev.role, module));
+ if (!nouveau) delete permissions[cleGestion(module)];
+ return { ...prev, permissions };
+ });
+
+ // Case « Gestion » : enregistrer, modifier, encaisser… Cocher la gestion donne aussi l'accès.
+ const basculerGestion = (module) => setUserForm(prev => {
+ const nouveau = !aLaGestion(prev, module);
+ const permissions = { ...prev.permissions };
+ fixer(permissions, cleGestion(module), nouveau, gestionParRole(prev.role, module));
+ if (nouveau && !aLeDroit(prev, module)) fixer(permissions, module, true, accesParRole(prev.role, module));
  return { ...prev, permissions };
  });
 
@@ -435,22 +450,43 @@ const UserManagement = () => {
  ) : (
  <>
  <p className="text-xs text-gray-500 mb-2">
- Cochés selon le rôle. Cochez ou décochez pour donner ou retirer un droit à cette personne seulement.
+ Cochés selon le rôle. « Accès » : la personne voit le menu. « Gestion » : elle peut enregistrer, modifier, encaisser.
+ Cochez ou décochez pour cette personne seulement.
  </p>
- <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
+ <div className="border border-gray-200 rounded-lg overflow-hidden">
+ <div className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 px-3 py-2 bg-gray-50 text-xs font-medium text-gray-500 uppercase tracking-wide">
+ <span>Module</span><span className="w-16 text-center">Accès</span><span className="w-16 text-center">Gestion</span>
+ </div>
  {MODULES_DROITS.map(module => {
- const personnalise = typeof userForm.permissions?.[module.id] === 'boolean';
+ const personnalise = Object.prototype.hasOwnProperty.call(droitsDifferentsDuRole(userForm.role, userForm.permissions), module.id)
+ || Object.prototype.hasOwnProperty.call(droitsDifferentsDuRole(userForm.role, userForm.permissions), cleGestion(module.id));
  return (
- <label key={module.id} className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+ <div key={module.id} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 px-3 py-2 border-t border-gray-100 text-sm text-gray-700">
+ <span className="min-w-0">
+ {module.libelle}
+ {personnalise && <span className="ml-1 text-xs text-amber-700">(personnalisé)</span>}
+ </span>
+ <span className="w-16 flex justify-center">
  <input
  type="checkbox"
+ aria-label={`Accès : ${module.libelle}`}
  checked={aLeDroit(userForm, module.id)}
  onChange={() => basculerDroit(module.id)}
  className="h-4 w-4 rounded border-gray-300 text-slate-800 focus:ring-slate-500"
  />
- <span>{module.libelle}</span>
- {personnalise && <span className="text-xs text-amber-700">(personnalisé)</span>}
- </label>
+ </span>
+ <span className="w-16 flex justify-center">
+ {aUneGestion(module.id) ? (
+ <input
+ type="checkbox"
+ aria-label={`Gestion : ${module.libelle}`}
+ checked={aLaGestion(userForm, module.id)}
+ onChange={() => basculerGestion(module.id)}
+ className="h-4 w-4 rounded border-gray-300 text-slate-800 focus:ring-slate-500"
+ />
+ ) : <span className="text-xs text-gray-400">—</span>}
+ </span>
+ </div>
  );
  })}
  </div>
