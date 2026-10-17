@@ -86,6 +86,12 @@ code {
     }
 }
 
+/* Hauteur de l'écran visible, barre d'adresse du téléphone déduite */
+.hauteur-ecran {
+    height: 100vh;
+    height: 100dvh;
+}
+
 /* Champs date sur iPhone : Safari ignore la largeur des champs date sans ce réglage */
 input[type="date"],
 input[type="time"],
@@ -124,8 +130,8 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
     }
 
     /* Les fiches se posent directement sur la page, sans second cadre autour */
-    div:has(> table.tableau-fiches),
-    div:has(> div > table.tableau-fiches) {
+    main div:has(> table.tableau-fiches),
+    main div:has(> div > table.tableau-fiches) {
         padding: 0 !important;
         border: 0 !important;
         box-shadow: none !important;

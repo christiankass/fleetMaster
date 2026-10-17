@@ -12,7 +12,7 @@ const ModalWrapper = ({ isOpen, onClose, title, subtitle, icon, iconBg, children
  <span className="text-white text-lg">{icon}</span>
  </div>
  <div>
- <h2 className="text-2xl font-bold text-gray-900 ">{title}</h2>
+ <h2 className="text-lg sm:text-2xl font-bold text-gray-900 ">{title}</h2>
  {subtitle && <p className="text-sm text-gray-500 ">{subtitle}</p>}
  </div>
  </div>
