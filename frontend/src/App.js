@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import './App.css';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
-import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
+import { LanguageProvider } from './contexts/LanguageContext';
 import { AppProvider, useApp } from './contexts/AppContext';
 import Login from './components/Login';
 import BandeauNouvelleVersion from './components/BandeauNouvelleVersion';
@@ -12,8 +12,6 @@ import Settings from './components/Settings';
 import PrintModals from './components/PrintModals';
 import InstallationApp from './components/InstallationApp';
 
-// Constantes
-import { getNavigationItems } from './constants';
 
 // Composants Layout refactorisés (utilisent useApp() directement)
 import { Sidebar, Header } from './components/layout';
@@ -35,6 +33,8 @@ import {
  CaisseSection,
  PaiementsSection
 } from './components/sections';
+import MenuMobile from './components/mobile/MenuMobile';
+import BarreNavigationMobile from './components/mobile/BarreNavigationMobile';
 
 // Modals refactorisés (utilisent useApp() directement)
 import {
@@ -65,7 +65,6 @@ import { ConfirmProvider, useConfirm } from './contexts/ConfirmContext';
 const AppContent = () => {
  const confirmer = useConfirm();
  const { user } = useAuth();
- const { t } = useLanguage();
 
  // Pas de routeur : une fois connecté, ne pas laisser « /login » dans l'adresse
  useEffect(() => {
@@ -77,7 +76,6 @@ const AppContent = () => {
  // Utiliser le Context - Version finale simplifiée
  const {
  activeSection,
- setActiveSection,
  sidebarCollapsed,
  mobileMenuOpen,
  setMobileMenuOpen,
@@ -91,7 +89,6 @@ const AppContent = () => {
  markNotificationAsRead,
  markAllNotificationsAsRead,
  deleteNotification,
- canAccessSection,
  showRappelModal,
  setShowRappelModal,
  showTransactionModal,
@@ -155,8 +152,6 @@ const AppContent = () => {
  setShowOpportuniteModal(true);
  };
 
- // Navigation items
- const navigationItems = getNavigationItems(t);
 
  // ===== RENDU DES SECTIONS (Tous les composants utilisent useApp() directement) =====
  const renderContent = () => {
@@ -175,6 +170,7 @@ const AppContent = () => {
      case 'users': return <UsersSection />;
  case 'reports': return <ReportsSection />;
  case 'settings': return <Settings />;
+ case 'menu': return <MenuMobile />;
  default: return <Dashboard />;
  }
  };
@@ -208,7 +204,7 @@ const AppContent = () => {
  <Header />
 
  {/* Zone de contenu principal */}
- <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 lg:p-6 lg:pt-4 pb-20 lg:pb-6 bg-transparent scrollable-content">
+ <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 lg:p-6 lg:pt-4 pb-28 lg:pb-6 bg-transparent scrollable-content">
  {loading ? (
  <div className="flex items-center justify-center h-64">
  <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-slate-900"></div>
@@ -351,28 +347,7 @@ const AppContent = () => {
  )}
 
  {/* Navigation mobile bottom */}
- {/* z-40 : sous les fenêtres (z-50), sinon elle cache leurs boutons Enregistrer sur téléphone */}
- <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t-2 border-slate-200 z-40 shadow-lg mobile-nav-phone-only">
- <div className="grid grid-cols-5 h-14 sm:h-16">
- {navigationItems.slice(0, 5).map((item) => {
- if (!canAccessSection(item)) return null;
- return (
- <button
- key={item.id}
- onClick={() => setActiveSection(item.id)}
- className={`flex flex-col items-center justify-center transition-all duration-200 ${
- activeSection === item.id
- ? 'text-slate-900 bg-slate-100 border-t-2 border-slate-900'
- : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50 '
- }`}
- >
- <span className="text-xl sm:text-lg">{item.icon}</span>
- <span className="hidden sm:block text-xs font-medium truncate px-1 mt-1">{item.label}</span>
- </button>
- );
- })}
- </div>
- </div>
+ <BarreNavigationMobile />
 
  {/* Print Modals - utilise useApp() directement */}
  <PrintModals />

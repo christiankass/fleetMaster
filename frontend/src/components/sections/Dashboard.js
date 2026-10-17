@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { Users, Package, FileText, DollarSign, FilePlus, Wrench, BarChart3, Calendar, CheckCircle, Clock, Trash2, Zap, ArrowRight, Target, MapPin, CalendarPlus } from 'lucide-react';
 import CalendarWidget from '../widgets/CalendarWidget';
+import AccueilMobile from '../mobile/AccueilMobile';
 import { useConfirm } from '../../contexts/ConfirmContext';
 
 
@@ -34,6 +35,7 @@ const Dashboard = () => {
 
  return (
  <div className="space-y-6">
+ <AccueilMobile />
 
 
  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -104,8 +106,8 @@ const Dashboard = () => {
   </div>
   </div>
 
-  {/* Raccourcis Actions Rapides */}
- <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
+  {/* Raccourcis Actions Rapides (sur téléphone, ils sont dans l'accueil) */}
+ <div className="hidden lg:block bg-white rounded-2xl shadow-sm border border-slate-100 p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
  <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
  <Zap size={18} className="mr-2" aria-hidden="true" />
  Actions Rapides

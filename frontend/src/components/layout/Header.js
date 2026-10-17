@@ -52,10 +52,11 @@ const Header = () => {
  {navigationItems.find(item => item.id === activeSection)?.icon || '📊'}
  </span>
  <h2 className="text-lg font-bold text-slate-800 truncate">
- {activeSection === 'dashboard' ? 'Dashboard' : 
+ {activeSection === 'dashboard' ? 'Accueil' : 
  activeSection === 'clients' ? 'Clients' :
  activeSection === 'services' ? 'Services' :
  activeSection === 'factures' ? 'Factures' :
+ activeSection === 'menu' ? 'Menu' :
  navigationItems.find(item => item.id === activeSection)?.label || 'FleetMaster'}
  </h2>
  </div>
