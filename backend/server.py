@@ -1971,14 +1971,29 @@ def modules_du_chemin(chemin: str) -> List[str]:
     return [module for module, prefixes in MODULES_DROITS.items()
             if any(chemin == p or chemin.startswith(p + "/") for p in prefixes)]
 
-def nettoyer_permissions(permissions: Optional[dict]) -> dict:
-    """Ne garde que les modules connus, avec une valeur vrai/faux."""
-    return {m: v for m, v in (permissions or {}).items() if m in MODULES_DROITS and isinstance(v, bool)}
+# Deux cases par module : « module » pour l'accès (lecture), « module_gestion » pour enregistrer,
+# modifier, encaisser… Sans case gestion cochée ou décochée, le rôle décide de la gestion.
+SUFFIXE_GESTION = "_gestion"
+METHODES_LECTURE = {"GET", "HEAD", "OPTIONS"}
 
-def droit_coche(user: dict, chemin: str) -> Optional[bool]:
+def nettoyer_permissions(permissions: Optional[dict]) -> dict:
+    """Ne garde que les modules connus (accès ou gestion), avec une valeur vrai/faux."""
+    def connu(cle: str) -> bool:
+        return cle in MODULES_DROITS or (cle.endswith(SUFFIXE_GESTION) and cle[:-len(SUFFIXE_GESTION)] in MODULES_DROITS)
+    return {m: v for m, v in (permissions or {}).items() if connu(m) and isinstance(v, bool)}
+
+def _droit_module(permissions: dict, module: str, ecriture: bool) -> Optional[bool]:
+    acces = permissions.get(module)
+    if not ecriture or acces is False:
+        return acces
+    gestion = permissions.get(module + SUFFIXE_GESTION)
+    return gestion if isinstance(gestion, bool) else None
+
+def droit_coche(user: dict, chemin: str, methode: str = "GET") -> Optional[bool]:
     """True si un droit coché ouvre cette route, False s'il la ferme, None si le rôle décide."""
     permissions = user.get("permissions") or {}
-    valeurs = [permissions.get(m) for m in modules_du_chemin(chemin)]
+    ecriture = methode.upper() not in METHODES_LECTURE
+    valeurs = [_droit_module(permissions, m, ecriture) for m in modules_du_chemin(chemin)]
     if True in valeurs:
         return True
     # Une route partagée par plusieurs modules ne se ferme que si tous sont décochés
@@ -1999,15 +2014,15 @@ async def get_current_user(request: Request, credentials: HTTPAuthorizationCrede
             detail="Changez votre mot de passe avant de continuer"
         )
     # Un module décoché pour cette personne lui est fermé, quel que soit son rôle (sauf admin)
-    if user.get("role") != "admin" and droit_coche(user, request.url.path) is False:
+    if user.get("role") != "admin" and droit_coche(user, request.url.path, getattr(request, "method", "GET")) is False:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Vous n'avez pas le droit d'accéder à ce module"
         )
     return user
 
-def _verifier_acces(current_user: dict, chemin: str, required_roles: List[str], reserve: bool):
-    droit = droit_coche(current_user, chemin)
+def _verifier_acces(current_user: dict, chemin: str, required_roles: List[str], reserve: bool, methode: str = "GET"):
+    droit = droit_coche(current_user, chemin, methode)
     if current_user.get("role", "utilisateur") in required_roles:
         return current_user
     # Les routes réservées à l'admin ou au support ne s'ouvrent jamais par un droit coché
@@ -2019,7 +2034,7 @@ def check_permissions(required_roles: List[str]):
     """Décorateur pour vérifier les permissions (rôle, puis droits cochés de la personne)"""
     reserve = set(required_roles) <= {"admin", "support"}
     def permission_checker(request: Request, current_user: dict = Depends(get_current_user)):
-        return _verifier_acces(current_user, request.url.path, required_roles, reserve)
+        return _verifier_acces(current_user, request.url.path, required_roles, reserve, getattr(request, "method", "GET"))
     return permission_checker
 
 def check_permissions_with_admin_override(required_roles: List[str]):
@@ -2029,7 +2044,7 @@ def check_permissions_with_admin_override(required_roles: List[str]):
         # Admin a tous les droits SAUF pour les endpoints support_only
         if current_user.get("role") == "admin":
             return current_user
-        return _verifier_acces(current_user, request.url.path, required_roles, reserve)
+        return _verifier_acces(current_user, request.url.path, required_roles, reserve, getattr(request, "method", "GET"))
     return permission_checker
 
 # Fonctions helper pour les permissions spécifiques

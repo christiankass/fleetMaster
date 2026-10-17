@@ -74,3 +74,45 @@ def test_nettoyer_permissions_garde_les_modules_connus():
     assert server.nettoyer_permissions({"tools": True, "caisse": False, "inconnu": True, "clients": "oui"}) == {
         "tools": True, "caisse": False}
     assert server.nettoyer_permissions(None) == {}
+
+
+def requete_ecriture(chemin):
+    return SimpleNamespace(url=SimpleNamespace(path=chemin), method="POST")
+
+
+def ecrire(checker, chemin, user):
+    try:
+        checker(request=requete_ecriture(chemin), current_user=user)
+        return True
+    except HTTPException as erreur:
+        assert erreur.status_code == 403
+        return False
+
+
+def test_acces_seul_ne_donne_pas_la_gestion():
+    technicien = {"role": "technicien", "permissions": {"paiements": True}}
+    assert verifier(server.comptable_manager_admin(), "/api/paiements", technicien) is True
+    assert ecrire(server.comptable_manager_admin(), "/api/paiements", technicien) is False
+
+
+def test_gestion_cochee_permet_d_enregistrer():
+    # Les cartes SIM sont visibles par tous ; la gestion se coche à part
+    technicien = {"role": "technicien", "permissions": {"simcards_gestion": True}}
+    assert ecrire(server.manager_and_admin(), "/api/simcards", technicien) is True
+    assert ecrire(server.manager_and_admin(), "/api/chauffeurs", technicien) is False
+    # La suppression reste réservée à l'admin
+    assert ecrire(server.check_permissions(["admin"]), "/api/simcards/abc", technicien) is False
+
+
+def test_gestion_decochee_ferme_l_ecriture_pas_la_lecture(monkeypatch):
+    async def faux_utilisateur(_credentials):
+        return {"email": "m@x.y", "role": "manager", "permissions": {"simcards_gestion": False}}
+
+    monkeypatch.setattr(server, "_utilisateur_du_jeton", faux_utilisateur)
+    assert asyncio.run(server.get_current_user(requete("/api/simcards"), None))
+    with pytest.raises(HTTPException):
+        asyncio.run(server.get_current_user(requete_ecriture("/api/simcards"), None))
+
+
+def test_nettoyer_permissions_garde_les_cases_gestion():
+    assert server.nettoyer_permissions({"simcards_gestion": True, "inconnu_gestion": True}) == {"simcards_gestion": True}

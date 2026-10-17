@@ -29,7 +29,27 @@ const ROLES_PAR_MODULE = {
   chauffeurs: [],
 };
 
+// Gestion (enregistrer, modifier, encaisser…) donnée par le rôle seul. Absent : pas de case gestion.
+const GESTION_PAR_ROLE = {
+  clients: ['admin', 'manager', 'comptable'],
+  services: ['admin', 'manager', 'comptable'],
+  factures: ['admin', 'manager'],
+  paiements: ['admin', 'manager', 'comptable'],
+  missions: ['admin', 'manager'],
+  sales: ['admin', 'manager'],
+  caisse: ['admin', 'manager', 'comptable'],
+  tools: ['admin', 'manager'],
+  simcards: ['admin', 'manager'],
+  chauffeurs: ['admin', 'manager'],
+};
+
+export const SUFFIXE_GESTION = '_gestion';
+export const aUneGestion = (module) => module in GESTION_PAR_ROLE;
+export const cleGestion = (module) => module + SUFFIXE_GESTION;
+
 export const estModuleDroit = (module) => module in ROLES_PAR_MODULE;
+
+export const gestionParRole = (role, module) => role === 'admin' || (GESTION_PAR_ROLE[module] || []).includes(role);
 
 export const accesParRole = (role, module) => {
   if (role === 'admin') return true;
@@ -50,10 +70,26 @@ export const aLeDroit = (user, module) => {
   return coche !== undefined ? coche : accesParRole(user.role, module);
 };
 
+// Case « Gestion » : la case cochée pour la personne, sinon le rôle. Sans accès, pas de gestion.
+export const aLaGestion = (user, module) => {
+  if (!user) return false;
+  if (user.role === 'admin') return true;
+  if (!aLeDroit(user, module)) return false;
+  const coche = droitCoche(user, cleGestion(module));
+  if (coche !== undefined) return coche;
+  return gestionParRole(user.role, module);
+};
+
 // Garde seulement les cases qui diffèrent du rôle (le reste suit le rôle)
 export const droitsDifferentsDuRole = (role, permissions) => Object.fromEntries(
-  Object.entries(permissions || {}).filter(([module, valeur]) =>
-    estModuleDroit(module) && typeof valeur === 'boolean' && valeur !== accesParRole(role, module))
+  Object.entries(permissions || {}).filter(([cle, valeur]) => {
+    if (typeof valeur !== 'boolean') return false;
+    if (cle.endsWith(SUFFIXE_GESTION)) {
+      const module = cle.slice(0, -SUFFIXE_GESTION.length);
+      return aUneGestion(module) && valeur !== gestionParRole(role, module);
+    }
+    return estModuleDroit(cle) && valeur !== accesParRole(role, cle);
+  })
 );
 
 // Faut-il charger cette liste ? Une case cochée ou décochée l'emporte sur le rôle,
@@ -72,7 +108,8 @@ export const peutLire = (user, roles, modules) => {
 export const peutAgir = (user, roles, module) => {
   if (!user) return false;
   if (user.role === 'admin') return true;
-  const coche = droitCoche(user, module);
-  if (coche !== undefined) return coche;
+  if (!aLeDroit(user, module)) return false;
+  const gestion = droitCoche(user, cleGestion(module));
+  if (gestion !== undefined) return gestion;
   return roles.includes(user.role);
 };
