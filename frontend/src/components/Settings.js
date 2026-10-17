@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { BookOpen, User, Settings as SettingsIcon, Package, Database, Rocket, Save, Check, Users, Wrench, FolderOpen, Eye, Clipboard, Image, EyeOff, AlertTriangle, Building2, ShieldAlert, Lock, ShieldCheck, Edit, Briefcase, Landmark, BarChart3, Headphones, Languages } from 'lucide-react';
+import { BookOpen, User, Settings as SettingsIcon, Package, Database, Rocket, Save, Check, Users, Wrench, FolderOpen, Eye, Clipboard, Image, EyeOff, AlertTriangle, Building2, ShieldAlert, Lock, ShieldCheck, Edit, Briefcase, Landmark, BarChart3, Headphones, Languages, Camera } from 'lucide-react';
 import axios from 'axios';
 import UsersSection from './sections/UsersSection';
 import { getAccessToken } from '../services/authStorage';
@@ -343,21 +343,21 @@ const handleLogoUpload = async (e) => {
  {/* Onglet Profil */}
  {activeTab === 'profil' && (
  <div className="space-y-6">
- <div className="bg-white rounded-lg shadow p-6">
+ <div className="bg-white rounded-lg shadow p-4 sm:p-6">
  <h2 className="text-lg font-semibold text-gray-900 mb-4"><User className="inline w-4 h-4 mr-1" /> Informations personnelles</h2>
- <div className="flex items-center gap-6 mb-6">
+ <div className="flex items-center gap-4 sm:gap-6 mb-6">
  {profile?.avatar_url ? (
- <div className="w-24 h-24 border-2 border-gray-300 rounded-full flex items-center justify-center overflow-hidden bg-gray-100">
+ <div className="w-20 h-20 sm:w-24 sm:h-24 shrink-0 border-2 border-gray-300 rounded-full flex items-center justify-center overflow-hidden bg-gray-100">
  <img src={`${API_URL}${profile.avatar_url}`} alt="Avatar" className="w-full h-full object-cover" />
  </div>
  ) : (
- <div className="w-24 h-24 border-2 border-gray-300 rounded-full flex items-center justify-center overflow-hidden bg-gray-100 text-gray-500">
+ <div className="w-20 h-20 sm:w-24 sm:h-24 shrink-0 border-2 border-gray-300 rounded-full flex items-center justify-center overflow-hidden bg-gray-100 text-gray-500">
  <User className="w-12 h-12" />
  </div>
  )}
  <div>
- <label className="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-lg cursor-pointer inline-block transition text-sm font-medium">
- {uploadingAvatar ? 'Upload en cours...' : 'Changer d\'avatar'}
+ <label className="btn-action cursor-pointer">
+ <Camera size={16} aria-hidden="true" /> {uploadingAvatar ? 'Envoi en cours…' : 'Changer la photo'}
  <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" disabled={uploadingAvatar} />
  </label>
  <p className="text-xs text-gray-600 mt-2">JPG, PNG (max 2MB)</p>
@@ -410,19 +410,19 @@ const handleLogoUpload = async (e) => {
  />
  </div>
  </div>
- <div className="mt-6 flex justify-end">
+ <div className="mt-6 flex sm:justify-end">
  <button
  onClick={handleSaveProfile}
  disabled={savingProfile}
- className="bg-slate-900 hover:bg-slate-800 text-white px-6 py-2 rounded-lg font-medium transition disabled:opacity-50"
+ className="btn-principal"
  >
- {savingProfile ? 'Sauvegarde...' : <><Save className="inline w-4 h-4 mr-1" /> Sauvegarder le profil</>}
+ {savingProfile ? 'Sauvegarde...' : <><Save size={16} aria-hidden="true" /> Sauvegarder le profil</>}
  </button>
  </div>
  </div>
 
  {/* Langue de l'application (enregistrée sur cet appareil) */}
- <div className="bg-white rounded-lg shadow p-6">
+ <div className="bg-white rounded-lg shadow p-4 sm:p-6">
  <h2 className="text-lg font-semibold text-gray-900 mb-1"><Languages className="inline w-4 h-4 mr-1" /> Langue</h2>
  <p className="text-sm text-gray-500 mb-4">Langue de l'application sur cet appareil.</p>
  <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
@@ -446,7 +446,7 @@ const handleLogoUpload = async (e) => {
  {/* Onglet Sécurité */}
  {activeTab === 'securite' && (
  <div className="space-y-6">
- <div className="bg-white rounded-lg shadow p-6">
+ <div className="bg-white rounded-lg shadow p-4 sm:p-6">
  <h2 className="text-lg font-semibold text-gray-900 mb-4"><Lock className="inline w-4 h-4 mr-1" /> Changer le mot de passe</h2>
  <div className="max-w-md space-y-4">
  <div>
@@ -511,9 +511,9 @@ const handleLogoUpload = async (e) => {
  <button
  onClick={handleChangePassword}
  disabled={changingPassword || !passwordForm.currentPassword || !passwordForm.newPassword || !passwordForm.confirmPassword}
- className="bg-slate-900 hover:bg-slate-800 text-white px-6 py-2 rounded-lg font-medium transition disabled:opacity-50 disabled:cursor-not-allowed"
+ className="btn-principal"
  >
- {changingPassword ? 'Modification...' : <><Lock size={16} className="inline mr-1" aria-hidden="true" />Changer le mot de passe</>}
+ {changingPassword ? 'Modification...' : <><Lock size={16} aria-hidden="true" /> Changer le mot de passe</>}
  </button>
  </div>
  </div>
@@ -530,7 +530,7 @@ const handleLogoUpload = async (e) => {
  {activeTab === 'entreprise' && currentUserRole === 'admin' && (
  <div className="space-y-6">
  {/* Logo */}
- <div className="bg-white rounded-lg shadow p-6">
+ <div className="bg-white rounded-lg shadow p-4 sm:p-6">
  <h2 className="text-lg font-semibold text-gray-900 mb-4"><Image className="inline w-4 h-4 mr-1" /> Logo de l'entreprise</h2>
  <div className="flex items-center gap-6">
  {settings?.logo_url && (
@@ -539,7 +539,7 @@ const handleLogoUpload = async (e) => {
  </div>
  )}
  <div>
- <label className="bg-slate-900 hover:bg-slate-800 text-white px-6 py-3 rounded-lg cursor-pointer inline-block transition">
+ <label className="btn-action cursor-pointer">
  {uploadingLogo ? 'Upload en cours...' : 'Choisir un logo'}
  <input type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" disabled={uploadingLogo} />
  </label>
@@ -549,7 +549,7 @@ const handleLogoUpload = async (e) => {
  </div>
 
  {/* Informations générales */}
- <div className="bg-white rounded-lg shadow p-6">
+ <div className="bg-white rounded-lg shadow p-4 sm:p-6">
  <h2 className="text-lg font-semibold text-gray-900 mb-4"><Clipboard className="inline w-4 h-4 mr-1" /> Informations générales</h2>
  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
  <div>
@@ -580,7 +580,7 @@ const handleLogoUpload = async (e) => {
  </div>
 
  {/* Coordonnées bancaires */}
- <div className="bg-white rounded-lg shadow p-6">
+ <div className="bg-white rounded-lg shadow p-4 sm:p-6">
  <h2 className="text-lg font-semibold text-gray-900 mb-4"><Landmark className="inline w-4 h-4 mr-1" /> Coordonnées bancaires</h2>
  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
  <div>
@@ -611,7 +611,7 @@ const handleLogoUpload = async (e) => {
  </div>
 
  {/* Contact principal */}
- <div className="bg-white rounded-lg shadow p-6">
+ <div className="bg-white rounded-lg shadow p-4 sm:p-6">
  <h2 className="text-lg font-semibold text-gray-900 mb-4"><User className="inline w-4 h-4 mr-1" /> Contact principal</h2>
  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
  <div>
@@ -638,9 +638,9 @@ const handleLogoUpload = async (e) => {
  </div>
 
  {/* Bouton de sauvegarde */}
- <div className="flex justify-end">
- <button onClick={handleSave} disabled={saving} className="bg-slate-900 hover:bg-slate-800 text-white px-8 py-3 rounded-lg font-medium transition disabled:opacity-50 disabled:cursor-not-allowed">
- {saving ? 'Sauvegarde en cours...' : <><Save className="inline w-4 h-4 mr-1" /> Sauvegarder les paramètres</>}
+ <div className="flex sm:justify-end">
+ <button onClick={handleSave} disabled={saving} className="btn-principal">
+ {saving ? 'Sauvegarde en cours...' : <><Save size={16} aria-hidden="true" /> Sauvegarder les paramètres</>}
  </button>
  </div>
  </div>

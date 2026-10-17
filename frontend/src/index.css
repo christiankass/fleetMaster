@@ -76,6 +76,10 @@ code {
         box-shadow: 0 8px 20px rgba(20, 48, 107, 0.4), 0 0 0 6px #f8fafc;
     }
 
+    .btn-principal {
+        @apply inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-slate-900 px-6 py-3 text-sm font-medium text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto;
+    }
+
     .btn-action svg {
         @apply shrink-0;
     }
