@@ -4,12 +4,13 @@ import { Eye, Printer, Trash2, CreditCard, ClipboardList, FilePlus, Files, FileC
 import { useAuth } from '../../contexts/AuthContext';
 import { messageErreur } from '../../services/messageErreur';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { peutAgir } from '../../constants/droits';
 
 const FacturesSection = () => {
  const confirmer = useConfirm();
  const { user: utilisateurConnecte } = useAuth();
- const peutGerer = ['admin', 'manager'].includes(utilisateurConnecte?.role);
- const peutEncaisser = ['admin', 'manager', 'comptable'].includes(utilisateurConnecte?.role);
+ const peutGerer = peutAgir(utilisateurConnecte, ['admin', 'manager'], 'factures');
+ const peutEncaisser = peutAgir(utilisateurConnecte, ['admin', 'manager', 'comptable'], 'paiements');
  const {
  factures,
  devis,

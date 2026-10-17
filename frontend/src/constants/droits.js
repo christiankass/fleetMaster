@@ -66,3 +66,13 @@ export const peutLire = (user, roles, modules) => {
   }
   return !roles || roles.includes(user?.role);
 };
+
+// Boutons de gestion d'un module : le rôle les donne, ou la case cochée pour la personne
+// (le serveur ouvre alors les mêmes routes ; les suppressions réservées à l'admin restent à l'admin).
+export const peutAgir = (user, roles, module) => {
+  if (!user) return false;
+  if (user.role === 'admin') return true;
+  const coche = droitCoche(user, module);
+  if (coche !== undefined) return coche;
+  return roles.includes(user.role);
+};

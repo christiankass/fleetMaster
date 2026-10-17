@@ -6,6 +6,7 @@ import { AffectationTechnicienModal, RetourModal, ApprovisionnementModal } from 
 import { useAuth } from '../../contexts/AuthContext';
 import { messageErreur } from '../../services/messageErreur';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { peutAgir } from '../../constants/droits';
 import StockOnglet from './StockOnglet';
 
 const FORM_OUTIL = {
@@ -33,7 +34,7 @@ const ChezTechniciens = ({ affectations, champQuantite }) => (affectations.lengt
 const ToolsSection = () => {
  const confirmer = useConfirm();
  const { user: utilisateurConnecte } = useAuth();
- const peutGerer = ['admin', 'manager'].includes(utilisateurConnecte?.role);
+ const peutGerer = peutAgir(utilisateurConnecte, ['admin', 'manager'], 'tools');
  const { t } = useLanguage();
  const {
  outils,

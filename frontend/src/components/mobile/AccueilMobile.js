@@ -5,6 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { getNavigationItems } from '../../constants';
 import { getActionsRapides, filtrerActions } from './actionsRapides';
+import { peutAgir } from '../../constants/droits';
 
 const usd = (n) => `$${(Number(n) || 0).toLocaleString('fr-FR', { maximumFractionDigits: 2 })}`;
 
@@ -20,9 +21,9 @@ const AccueilMobile = () => {
   const [montantVisible, setMontantVisible] = useState(false);
 
   const navigation = getNavigationItems(t);
-  const actions = filtrerActions(getActionsRapides(app), navigation, canAccessSection, user?.role);
+  const actions = filtrerActions(getActionsRapides(app), navigation, canAccessSection, user);
   const voitFinances = canAccessSection(navigation.find((n) => n.id === 'paiements') || { id: 'paiements', roles: ['admin'] });
-  const peutCreerMission = ['admin', 'manager'].includes(user?.role);
+  const peutCreerMission = peutAgir(user, ['admin', 'manager'], 'missions');
 
   const chiffres = useMemo(() => {
     const debutMois = new Date();

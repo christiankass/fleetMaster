@@ -4,12 +4,13 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import { Eye, Pencil, Trash2, UserPlus } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { peutAgir } from '../../constants/droits';
 
 const ClientsSection = () => {
  const confirmer = useConfirm();
  const { user: utilisateurConnecte } = useAuth();
- const peutCreer = ['admin', 'manager', 'comptable'].includes(utilisateurConnecte?.role);
- const peutGerer = ['admin', 'manager'].includes(utilisateurConnecte?.role);
+ const peutCreer = peutAgir(utilisateurConnecte, ['admin', 'manager', 'comptable'], 'clients');
+ const peutGerer = peutAgir(utilisateurConnecte, ['admin', 'manager'], 'clients');
  const { t } = useLanguage();
  const {
  clients,
