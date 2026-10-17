@@ -164,6 +164,17 @@ export const AuthProvider = ({ children }) => {
  stockage.setItem('user', JSON.stringify(misAJour));
  };
 
+ // Nom ou prénom changés dans Paramètres : l'accueil les affiche tout de suite
+ const actualiserProfil = useCallback((infos) => {
+ setUser(actuel => {
+ if (!actuel || !infos) return actuel;
+ const misAJour = { ...actuel, nom: infos.nom ?? actuel.nom, prenom: infos.prenom ?? actuel.prenom };
+ const stockage = localStorage.getItem('user') ? localStorage : sessionStorage;
+ stockage.setItem('user', JSON.stringify(misAJour));
+ return misAJour;
+ });
+ }, []);
+
  // Rôle ou droits changés par un admin : appliqués sans devoir se reconnecter
  const actualiserDroits = useCallback((infos) => {
  setUser(actuel => {
@@ -183,6 +194,7 @@ export const AuthProvider = ({ children }) => {
  logout,
  marquerMotDePasseChange,
  actualiserDroits,
+ actualiserProfil,
  loading,
  checkPermission,
  // Helper functions pour les permissions

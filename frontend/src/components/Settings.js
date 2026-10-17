@@ -3,6 +3,7 @@ import { BookOpen, User, Settings as SettingsIcon, Package, Database, Rocket, Sa
 import axios from 'axios';
 import UsersSection from './sections/UsersSection';
 import { getAccessToken } from '../services/authStorage';
+import { useAuth } from '../contexts/AuthContext';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
@@ -47,6 +48,7 @@ const ROLES_CONFIG = {
 };
 
 const Settings = () => {
+ const { actualiserProfil } = useAuth();
  const [settings, setSettings] = useState(null);
  const [loading, setLoading] = useState(true);
  const [saving, setSaving] = useState(false);
@@ -226,6 +228,7 @@ const handleLogoUpload = async (e) => {
  await axios.put(`${API_URL}/api/auth/profile`, profile, {
  headers: { Authorization: `Bearer ${token}` }
  });
+ actualiserProfil(profile);
  setMessage('Profil mis à jour avec succès !');
  setTimeout(() => setMessage(''), 3000);
  } catch (error) {
