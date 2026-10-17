@@ -908,16 +908,8 @@ const translations = {
 };
 
 export const LanguageProvider = ({ children }) => {
- const [language, setLanguage] = useState(() => {
- // Vérifier localStorage d'abord, sinon utiliser la langue du navigateur
- const savedLanguage = localStorage.getItem('language');
- if (savedLanguage && translations[savedLanguage]) {
- return savedLanguage;
- }
- // Détecter la langue du navigateur
- const browserLanguage = navigator.language.slice(0, 2);
- return translations[browserLanguage] ? browserLanguage : 'fr';
- });
+ // L'application est en français : le changement de langue a été retiré (il ne traduisait qu'une partie des écrans)
+ const [language, setLanguage] = useState('fr');
 
  const changeLanguage = (newLanguage) => {
  if (translations[newLanguage] && newLanguage !== language) {
