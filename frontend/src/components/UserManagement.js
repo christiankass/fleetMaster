@@ -280,7 +280,7 @@ const UserManagement = () => {
  </div>
  ) : (
  <div className="overflow-x-auto">
- <table className="w-full">
+ <table className="tableau-fiches w-full">
  <thead className="bg-gray-50 ">
  <tr>
  <th className="px-6 py-4 text-left text-sm font-bold text-gray-700 uppercase tracking-wider"><User className="inline w-4 h-4 mr-1" /> Utilisateur</th>

@@ -147,7 +147,7 @@ const CaisseSection = () => {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full">
+          <table className="tableau-fiches w-full">
             <thead className="bg-slate-50 border-b border-slate-200 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
               <tr>
                 <th className="px-6 py-4">Date</th>

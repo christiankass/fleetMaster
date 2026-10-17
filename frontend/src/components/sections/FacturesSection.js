@@ -228,7 +228,7 @@ const FacturesSection = () => {
  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
  </svg>
  </div>
- <div className="flex space-x-3">
+ <div className="flex flex-wrap gap-2 sm:gap-3">
  <button 
  onClick={() => { closeAllModals(); setShowFactureModal(true); }}
  className="bg-white border-2 border-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:border-gray-400 hover:shadow-md transition flex items-center gap-2"
@@ -252,7 +252,7 @@ const FacturesSection = () => {
  </div>
 
  {/* Onglets Factures / Devis / Proforma */}
- <div className="flex space-x-4 border-b border-gray-200 ">
+ <div className="flex gap-4 overflow-x-auto whitespace-nowrap border-b border-gray-200 ">
  <button
  onClick={() => setSelectedFactureTab('factures')}
  className={`pb-4 px-2 font-medium text-sm transition-colors ${
@@ -288,8 +288,8 @@ const FacturesSection = () => {
  {/* Tableau des Factures */}
  {selectedFactureTab === 'factures' && (
  <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
- <div className="overflow-x-auto max-h-96 lg:max-h-full overflow-y-auto border rounded-lg">
- <table className="min-w-full divide-y divide-gray-200 ">
+ <div className="overflow-x-auto sm:max-h-96 lg:max-h-full sm:overflow-y-auto sm:border sm:rounded-lg">
+ <table className="tableau-fiches min-w-full divide-y divide-gray-200 ">
  <thead className="bg-gray-100 ">
  <tr>
  <th className="px-3 lg:px-6 py-3 text-left text-xs font-bold text-gray-700 uppercase">Numéro</th>
@@ -346,8 +346,8 @@ const FacturesSection = () => {
  {/* Tableau des Devis */}
  {selectedFactureTab === 'devis' && (
  <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
- <div className="overflow-x-auto max-h-96 lg:max-h-full overflow-y-auto border rounded-lg">
- <table className="min-w-full divide-y divide-gray-200 ">
+ <div className="overflow-x-auto sm:max-h-96 lg:max-h-full sm:overflow-y-auto sm:border sm:rounded-lg">
+ <table className="tableau-fiches min-w-full divide-y divide-gray-200 ">
  <thead className="bg-gray-100 ">
  <tr>
  <th className="px-3 lg:px-6 py-3 text-left text-xs font-bold text-gray-700 uppercase">Numéro</th>
@@ -395,8 +395,8 @@ const FacturesSection = () => {
  {/* Tableau des Proformas */}
  {selectedFactureTab === 'proformas' && (
  <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
- <div className="overflow-x-auto max-h-96 lg:max-h-full overflow-y-auto border rounded-lg">
- <table className="min-w-full divide-y divide-gray-200 ">
+ <div className="overflow-x-auto sm:max-h-96 lg:max-h-full sm:overflow-y-auto sm:border sm:rounded-lg">
+ <table className="tableau-fiches min-w-full divide-y divide-gray-200 ">
  <thead className="bg-gray-100 ">
  <tr>
  <th className="px-3 lg:px-6 py-3 text-left text-xs font-bold text-gray-700 uppercase">Numéro</th>

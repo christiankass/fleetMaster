@@ -149,7 +149,7 @@ const PaiementsSection = () => {
       </div>
 
       <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-x-auto">
-        <table className="min-w-full divide-y divide-gray-200">
+        <table className="tableau-fiches min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
               {['Date', 'Facture', 'Client', 'Montant', 'Moyen', 'Référence', 'Actions'].map(h => (

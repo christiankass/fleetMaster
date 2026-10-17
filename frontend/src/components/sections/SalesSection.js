@@ -62,8 +62,8 @@ const SalesSection = () => {
  </div>
 
  <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
- <div className="overflow-x-auto max-h-96 lg:max-h-full overflow-y-auto border rounded-lg">
- <table className="min-w-full divide-y divide-gray-200 ">
+ <div className="overflow-x-auto sm:max-h-96 lg:max-h-full sm:overflow-y-auto sm:border sm:rounded-lg">
+ <table className="tableau-fiches min-w-full divide-y divide-gray-200 ">
  <thead className="bg-gray-50 ">
  <tr>
  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Titre</th>
