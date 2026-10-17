@@ -30,14 +30,14 @@ const MissionDetailsModal = ({
 
  return (
  <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
- <div className="bg-white rounded-lg p-6 max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+ <div className="bg-white rounded-lg p-4 sm:p-6 max-w-3xl w-full mx-3 sm:mx-4 max-h-[90vh] overflow-y-auto">
  <div className="flex justify-between items-center mb-6">
  <div className="flex items-center space-x-3">
  <div className="h-10 w-10 bg-slate-500 rounded-lg flex items-center justify-center">
  <Map className="w-5 h-5 text-white" />
  </div>
  <div>
- <h2 className="text-2xl font-bold text-gray-900 ">
+ <h2 className="text-lg sm:text-2xl font-bold text-gray-900 ">
  Détails de la Mission
  </h2>
  <p className="text-sm text-gray-500 ">

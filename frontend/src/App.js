@@ -186,7 +186,7 @@ const AppContent = () => {
  }
 
  return (
- <div className="h-screen bg-slate-50 flex overflow-hidden font-sans">
+ <div className="hauteur-ecran bg-slate-50 flex overflow-hidden font-sans">
  {/* Overlay pour mobile quand menu ouvert */}
  {mobileMenuOpen && (
  <div 
@@ -199,7 +199,7 @@ const AppContent = () => {
  <Sidebar />
 
  {/* Contenu principal */}
- <div className={`flex-1 min-w-0 flex flex-col h-screen transition-all duration-300 ${sidebarCollapsed ? 'lg:ml-20' : 'lg:ml-64'}`}>
+ <div className={`flex-1 min-w-0 flex flex-col hauteur-ecran transition-all duration-300 ${sidebarCollapsed ? 'lg:ml-20' : 'lg:ml-64'}`}>
  {/* Header - utilise useApp() directement */}
  <Header />
 

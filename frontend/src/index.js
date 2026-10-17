@@ -5,9 +5,11 @@ import App from "./App";
 import ErrorBoundary from "./ErrorBoundary";
 import { initialiserInstallation } from "./services/installation";
 import { initialiserTableauxMobiles } from "./services/tableauxMobiles";
+import { initialiserEcranMobile } from "./services/ecranMobile";
 
 initialiserInstallation();
 initialiserTableauxMobiles();
+initialiserEcranMobile();
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 

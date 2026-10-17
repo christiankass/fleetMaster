@@ -40,20 +40,20 @@ const DevisDetailsModal = ({
  return (
  <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
  <div className="bg-white rounded-2xl shadow-2xl border border-slate-100 w-full max-w-4xl max-h-[90vh] overflow-hidden">
- <div className="p-6 border-b border-gray-200 flex justify-between items-center">
+ <div className="p-4 sm:p-6 border-b border-gray-200 flex justify-between items-start gap-3">
  <div>
- <h2 className="text-2xl font-bold text-gray-900 ">
+ <h2 className="text-lg sm:text-2xl font-bold text-gray-900 ">
  Détails du devis
  </h2>
  <p className="text-sm text-gray-500 mt-1">
  Devis #{devis.numero || devis.id}
  </p>
  </div>
- <div className="flex items-center space-x-3">
+ <div className="flex flex-wrap justify-end items-center gap-2 sm:gap-3">
  {onConvertToProforma && devis.statut !== 'converti' && (
  <button
  onClick={() => onConvertToProforma(devis)}
- className="px-4 py-2 bg-slate-500 hover:bg-slate-900 text-white rounded-lg transition flex items-center gap-2"
+ className="px-3 sm:px-4 py-2 text-sm sm:text-base whitespace-nowrap bg-slate-700 hover:bg-slate-900 text-white rounded-lg transition flex items-center gap-2"
  >
  Convertir en Proforma
  </button>
@@ -61,7 +61,7 @@ const DevisDetailsModal = ({
  {onPrint && (
  <button
  onClick={() => onPrint(devis)}
- className="px-4 py-2 bg-slate-500 hover:bg-slate-900 text-white rounded-lg transition flex items-center gap-2"
+ className="px-3 sm:px-4 py-2 text-sm sm:text-base whitespace-nowrap bg-slate-700 hover:bg-slate-900 text-white rounded-lg transition flex items-center gap-2"
  >
  Imprimer
  </button>
@@ -73,7 +73,7 @@ const DevisDetailsModal = ({
  </div>
  </div>
  
- <div className="p-6 overflow-y-auto max-h-[70vh]">
+ <div className="p-4 sm:p-6 overflow-y-auto max-h-[75vh] sm:max-h-[70vh]">
  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
  {/* Informations du devis */}
  <div className="bg-gray-50 rounded-lg p-4">
@@ -133,7 +133,7 @@ const DevisDetailsModal = ({
  <Package size={18} className="mr-2" aria-hidden="true" /> Lignes du devis ({devis.lignes.length})
  </h3>
  <div className="overflow-x-auto">
- <table className="min-w-full divide-y divide-gray-200 ">
+ <table className="tableau-fiches min-w-full divide-y divide-gray-200 ">
  <thead className="bg-gray-100 ">
  <tr>
  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Description</th>

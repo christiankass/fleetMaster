@@ -54,20 +54,20 @@ const OpportuniteDetailsModal = ({
  return (
  <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
  <div className="bg-white rounded-2xl shadow-2xl border border-slate-100 w-full max-w-3xl max-h-[90vh] overflow-hidden">
- <div className="p-6 border-b border-gray-200 flex justify-between items-center">
+ <div className="p-4 sm:p-6 border-b border-gray-200 flex justify-between items-start gap-3">
  <div>
- <h2 className="text-2xl font-bold text-gray-900 ">
+ <h2 className="text-lg sm:text-2xl font-bold text-gray-900 ">
  Détails de l'opportunité
  </h2>
  <p className="text-sm text-gray-500 mt-1">
  {opportunite.titre}
  </p>
  </div>
- <div className="flex items-center space-x-3">
+ <div className="flex flex-wrap justify-end items-center gap-2 sm:gap-3">
  {onEdit && (
  <button
  onClick={() => onEdit(opportunite)}
- className="px-4 py-2 bg-slate-500 hover:bg-slate-900 text-white rounded-lg transition flex items-center gap-2"
+ className="px-3 sm:px-4 py-2 text-sm sm:text-base whitespace-nowrap bg-slate-700 hover:bg-slate-900 text-white rounded-lg transition flex items-center gap-2"
  >
  Modifier
  </button>
@@ -79,7 +79,7 @@ const OpportuniteDetailsModal = ({
  </div>
  </div>
  
- <div className="p-6 overflow-y-auto max-h-[70vh]">
+ <div className="p-4 sm:p-6 overflow-y-auto max-h-[75vh] sm:max-h-[70vh]">
  <div className="space-y-6">
  {/* Statut et priorité */}
  <div className="flex items-center justify-between">
