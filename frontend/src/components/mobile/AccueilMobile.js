@@ -36,7 +36,10 @@ const AccueilMobile = () => {
     return { encaisseUSD, nbPaiements: duMois.length, reste, nbOuvertes: ouvertes.length, enCours };
   }, [factures, paiements, missions]);
 
-  const prenom = user?.prenom || user?.nom || '';
+  // Le prénom saisi dans le profil ; à défaut le premier mot du nom, puis le début de l'adresse e-mail
+  const prenom = (user?.prenom || '').trim()
+    || (user?.nom || '').trim().split(/\s+/)[0]
+    || (user?.email || '').split('@')[0];
 
   return (
     <div className="lg:hidden -mx-4 -mt-4 mb-6">
