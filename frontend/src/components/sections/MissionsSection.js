@@ -37,6 +37,7 @@ const MissionsSection = ({ type = 'mission' }) => {
  const [missionInstallation, setMissionInstallation] = useState(null);
  const [missionFinale, setMissionFinale] = useState(null);
  const [choixRapportOuvert, setChoixRapportOuvert] = useState(false);
+ const [choixRapportMissionOuvert, setChoixRapportMissionOuvert] = useState(false);
  // Rapports : le technicien assigné à la mission, ou un manager/admin
  const peutRediger = (mission) => peutGerer || (utilisateurConnecte?.role === 'technicien' && mission.technicien_id === utilisateurConnecte?.id);
  const aujourdhui = new Date().toISOString().slice(0, 10);
@@ -67,6 +68,25 @@ const MissionsSection = ({ type = 'mission' }) => {
  setShowMissionModal(true);
  };
  const planifierInstallation = () => nouvelle('installation');
+
+ // Missions ouvertes de cette rubrique dont l'utilisateur peut écrire le rapport de mission (clôture)
+ const missionsAClore = liste.filter(m => peutRediger(m) && !['terminee', 'annulee'].includes(m.statut));
+ const ouvrirRapportMission = (mission) => {
+ if (rapportFinalOuvert(mission)) {
+ setMissionFinale(mission);
+ } else {
+ showNotification(`Le rapport de mission se fait à la fin, à partir du ${new Date(finPrevueMission(mission)).toLocaleDateString('fr-FR')}`, 'warning');
+ }
+ };
+ const choisirRapportMission = () => {
+ if (missionsAClore.length === 0) {
+ showNotification('Aucune mission ouverte : planifiez d\'abord une mission', 'warning');
+ } else if (missionsAClore.length === 1) {
+ ouvrirRapportMission(missionsAClore[0]);
+ } else {
+ setChoixRapportMissionOuvert(true);
+ }
+ };
 
  // Raccourci « Rapport » de l'accueil : ouvrir le rapport une fois la rubrique affichée
  useEffect(() => {
@@ -165,6 +185,12 @@ const MissionsSection = ({ type = 'mission' }) => {
  <div className="flex flex-wrap gap-2">
  <button onClick={planifierInstallation} className="btn-action"><CalendarPlus size={16} aria-hidden="true" /> Planifier une installation</button>
  <button onClick={ouvrirRapportInstallation} className="btn-action"><ClipboardPen size={16} aria-hidden="true" /> Rapport d'installation</button>
+ </div>
+ )}
+ {estTechnicien && !estInstallation && (
+ <div className="flex flex-wrap gap-2">
+ <button onClick={() => nouvelle('mission')} className="btn-action"><Target size={16} aria-hidden="true" /> Planifier une mission</button>
+ <button onClick={choisirRapportMission} className="btn-action"><FileCheck2 size={16} aria-hidden="true" /> Rapport de mission</button>
  </div>
  )}
  {peutGerer && (<button onClick={() => nouvelle(type)} className="btn-action">
@@ -284,6 +310,22 @@ const MissionsSection = ({ type = 'mission' }) => {
  <span className="block text-xs text-gray-500">
  {[m.client_nom, m.province, m.date_debut ? new Date(m.date_debut).toLocaleDateString('fr-FR') : null].filter(Boolean).join(' — ')}
  {` — ${(m.rapports_installation || []).length} rapport(s)`}
+ </span>
+ </button>
+ ))}
+ </div>
+ </ModalWrapper>
+ )}
+ {choixRapportMissionOuvert && (
+ <ModalWrapper isOpen onClose={() => setChoixRapportMissionOuvert(false)} title="Rapport de mission" subtitle="Choisissez la mission à clôturer"
+ icon={<FileCheck2 size={20} aria-hidden="true" />} maxWidth="max-w-lg">
+ <div className="space-y-2">
+ {missionsAClore.map(m => (
+ <button key={m.id} type="button" onClick={() => { setChoixRapportMissionOuvert(false); ouvrirRapportMission(m); }}
+ className="w-full text-left border border-gray-200 rounded-lg p-3 hover:border-slate-400 hover:bg-slate-50">
+ <span className="block text-sm font-semibold text-gray-900">{m.titre}</span>
+ <span className="block text-xs text-gray-500">
+ {[m.client_nom, m.province, m.date_fin ? `fin le ${new Date(m.date_fin).toLocaleDateString('fr-FR')}` : null].filter(Boolean).join(' — ')}
  </span>
  </button>
  ))}
