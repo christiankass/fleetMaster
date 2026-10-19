@@ -1251,6 +1251,7 @@ class Outil(BaseModel):
     numero_serie: Optional[str] = None
     technicien_id: Optional[str] = None
     technicien_nom: Optional[str] = None
+    enregistre_par: Optional[str] = None  # technicien qui l'a enregistré sur le terrain
     date_creation: Optional[datetime] = None
     date_modification: Optional[datetime] = None
 
@@ -5282,10 +5283,17 @@ async def get_outils(current_user: dict = Depends(technicien_manager_admin())):
         raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération des outils: {str(e)}")
 
 @app.post("/api/outils", response_model=Outil)
-async def create_outil(outil: OutilCreate, current_user: dict = Depends(manager_admin())):
-    """Créer un nouvel outil - Manager et Admin uniquement"""
+async def create_outil(outil: OutilCreate, current_user: dict = Depends(technicien_manager_admin())):
+    """Enregistrer un outil - Technicien (sur le terrain), Manager et Admin"""
+    outil.nom = outil.nom.strip()
+    if not outil.nom:
+        raise HTTPException(status_code=400, detail="Saisissez le nom de l'outil")
+    if outil.quantite_stock < 0:
+        raise HTTPException(status_code=400, detail="La quantité ne peut pas être négative")
     try:
         nouveau_outil = outil.dict()
+        if current_user.get("role") == "technicien":
+            nouveau_outil["enregistre_par"] = _nom_technicien(current_user) or current_user.get("email")
         
         # Récupérer le nom de l'entrepôt si un entrepôt est spécifié
         entrepot_nom = None

@@ -35,6 +35,8 @@ const ToolsSection = () => {
  const confirmer = useConfirm();
  const { user: utilisateurConnecte } = useAuth();
  const peutGerer = peutAgir(utilisateurConnecte, ['admin', 'manager'], 'tools');
+ const estTechnicien = utilisateurConnecte?.role === 'technicien';
+ const peutEnregistrer = peutGerer || estTechnicien;
  const { t } = useLanguage();
  const {
  outils,
@@ -53,6 +55,8 @@ const ToolsSection = () => {
  setPrintEquipement,
  setShowPrintEquipementModal,
  apiCall,
+ actionEnAttente,
+ setActionEnAttente,
  setOutils,
  setEquipements,
  showNotification
@@ -72,6 +76,13 @@ const ToolsSection = () => {
 
  // Rechargées à chaque actualisation des outils/équipements (toutes les 30 s)
  useEffect(() => { chargerAffectations(); }, [chargerAffectations, outils, equipements]);
+
+ // Raccourci « Outil » de l'accueil : ouvrir le formulaire une fois la rubrique affichée
+ useEffect(() => {
+ if (actionEnAttente !== 'nouvel-outil') return;
+ setActionEnAttente(null);
+ if (peutEnregistrer) nouvelOutil();
+ }, [actionEnAttente]); // eslint-disable-line react-hooks/exhaustive-deps
 
  const rechargerTout = async () => {
  const [o, e] = await Promise.all([apiCall('GET', '/api/outils'), apiCall('GET', '/api/equipements')]);
@@ -161,6 +172,13 @@ const ToolsSection = () => {
  }
  };
 
+ const nouvelOutil = () => {
+ closeAllModals();
+ setEditingOutil(null);
+ setOutilForm(FORM_OUTIL);
+ setShowOutilModal(true);
+ };
+
  const handleEditOutil = (outil) => {
  setEditingOutil(outil);
  setOutilForm(remplirFormulaire(FORM_OUTIL, outil));
@@ -227,11 +245,11 @@ const ToolsSection = () => {
  <p className="text-gray-500 text-sm">Gestion des outils et équipements</p>
  </div>
  <div className="barre-actions">
- {peutGerer && (<button
- onClick={() => { closeAllModals(); setShowOutilModal(true); }}
+ {peutEnregistrer && (<button
+ onClick={nouvelOutil}
  className="btn-action"
  >
- <Wrench size={16} aria-hidden="true" /> Nouvel Outil
+ <Wrench size={16} aria-hidden="true" /> {estTechnicien ? 'Enregistrer un outil' : 'Nouvel Outil'}
  </button>)}
  {peutGerer && (<button
  onClick={() => { closeAllModals(); setShowEquipementModal(true); }}
@@ -267,6 +285,7 @@ const ToolsSection = () => {
  <tr key={outil.id} className="hover:bg-gray-50 ">
  <td className="px-6 py-4 whitespace-nowrap">
  <div className="text-sm font-medium text-gray-900 ">{outil.nom}</div>
+ {outil.enregistre_par && <div className="text-xs text-gray-500">Enregistré par {outil.enregistre_par}</div>}
  <div className="text-sm text-gray-500 ">Réf: {outil.reference || '—'}</div>
  </td>
  <td className={td}>{outil.quantite_stock ?? 0}</td>

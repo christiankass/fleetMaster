@@ -88,6 +88,7 @@ def test_routes_ouvertes_au_technicien():
     from tests.test_droits import verifier
     assert verifier(server.technicien_manager_admin(), "/api/missions", {"role": "technicien"}) is True
     assert verifier(server.technicien_manager_admin(), "/api/simcards", {"role": "technicien"}) is True
+    assert verifier(server.technicien_manager_admin(), "/api/outils", {"role": "technicien"}) is True
 
 
 def test_technicien_enregistre_un_chauffeur_une_seule_fois(db):
@@ -99,4 +100,18 @@ def test_technicien_enregistre_un_chauffeur_une_seule_fois(db):
         with pytest.raises(server.HTTPException) as e:
             await server.create_chauffeur(server.Chauffeur(nom="X", prenom="Y", numero_puce_demarrage="01A2B3C4"), TECH)
         assert e.value.status_code == 400
+    asyncio.run(scenario())
+
+
+def test_technicien_enregistre_un_outil(db):
+    async def scenario():
+        outil = await server.create_outil(server.OutilCreate(nom=" Pince à sertir ", quantite_stock=2), TECH)
+        assert outil.nom == "Pince à sertir"
+        assert outil.enregistre_par == "David Kanda"
+        assert outil.quantite_disponible == 2
+        with pytest.raises(server.HTTPException) as e:
+            await server.create_outil(server.OutilCreate(nom="  "), TECH)
+        assert e.value.status_code == 400
+        # Le manager n'apparaît pas comme « enregistré par »
+        assert (await server.create_outil(server.OutilCreate(nom="Multimètre"), {"email": "m@x.y", "role": "manager"})).enregistre_par is None
     asyncio.run(scenario())
