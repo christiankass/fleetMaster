@@ -2704,8 +2704,8 @@ async def _exiger_technicien(technicien_id: Optional[str]) -> dict:
     return technicien
 
 @app.get("/api/techniciens", response_model=List[User])
-async def get_techniciens(current_user: dict = Depends(manager_and_admin())):
-    """Liste des techniciens, pour assigner les missions (Manager et Admin)"""
+async def get_techniciens(current_user: dict = Depends(technicien_manager_admin())):
+    """Liste des techniciens, pour assigner les missions et affecter outils et équipements"""
     techniciens = []
     async for user in db.users.find({"role": "technicien"}).sort("nom", 1):
         user["id"] = str(user.pop("_id"))
@@ -5383,9 +5383,8 @@ async def create_outil(outil: OutilCreate, current_user: dict = Depends(technici
             }
             await db.mouvements_outils.insert_one(mouvement)
         
-        nouveau_outil["id"] = str(nouveau_outil["_id"]) if "_id" in nouveau_outil else nouveau_outil.get("id")
-        if "_id" in nouveau_outil:
-            del nouveau_outil["_id"]
+        # insert_one ajoute _id au dict : on renvoie l'id enregistré (uuid), pas l'_id Mongo
+        nouveau_outil.pop("_id", None)
         return Outil(**nouveau_outil)
         
     except Exception as e:
@@ -5508,13 +5507,8 @@ async def get_equipements(current_user: dict = Depends(get_current_user)):
     """Récupérer tous les équipements"""
     try:
         equipements = []
-        # Un technicien ne voit que les équipements qui lui sont affectés
-        filtre = {}
-        if current_user.get("role") == "technicien":
-            ids = await db.affectations_equipements.distinct("equipement_id", {"technicien_id": current_user["id"], "statut": "affecte"})
-            object_ids = [ObjectId(i) for i in ids if ObjectId.is_valid(i)]
-            filtre = {"$or": [{"technicien_id": current_user["id"]}, {"id": {"$in": ids}}, {"_id": {"$in": object_ids}}]}
-        cursor = db.equipements.find(filtre).sort("date_creation", -1)
+        # Tout le monde voit le stock (le technicien enregistre et affecte aussi les équipements)
+        cursor = db.equipements.find({}).sort("date_creation", -1)
         async for equip in cursor:
             # Normaliser les données pour compatibilité ancien/nouveau schéma
             equip = normalize_equipement(dict(equip))
@@ -5657,8 +5651,8 @@ async def approvisionner_equipement(equipement_id: str, approvisionnement: Appro
     return await get_equipement_by_id(equipement_id, current_user)
 
 @app.post("/api/equipements/{equipement_id}/affecter", response_model=Equipement)
-async def affecter_equipement(equipement_id: str, affectation: AffectationEquipementCreate, current_user: dict = Depends(manager_and_admin())):
-    """Affecter une quantité d'un équipement à un technicien"""
+async def affecter_equipement(equipement_id: str, affectation: AffectationEquipementCreate, current_user: dict = Depends(technicien_manager_admin())):
+    """Affecter une quantité d'un équipement à un technicien - Technicien, Manager et Admin"""
     equipement = await _trouver_equipement_brut(equipement_id)
     technicien = await _exiger_technicien(affectation.technicien_id)
     stock, dispo = _quantites_equipement(equipement)
@@ -5967,8 +5961,8 @@ async def get_affectations(current_user: dict = Depends(technicien_manager_admin
         raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération des affectations: {str(e)}")
 
 @app.post("/api/outils/{outil_id}/affecter", response_model=AffectationOutil)
-async def affecter_outil(outil_id: str, affectation: AffectationOutilCreate, current_user: dict = Depends(manager_admin())):
-    """Affecter un outil à un technicien - Manager et Admin uniquement"""
+async def affecter_outil(outil_id: str, affectation: AffectationOutilCreate, current_user: dict = Depends(technicien_manager_admin())):
+    """Affecter un outil à un technicien - Technicien, Manager et Admin"""
     try:
         # Vérifier que l'outil existe
         outil = await db.outils.find_one({"$or": [{"id": outil_id}, {"_id": outil_id}]})
