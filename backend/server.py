@@ -792,6 +792,7 @@ class Chauffeur(BaseModel):
     telephone: Optional[str] = None
     statut: str = "Actif"
     vehicule_affecte: Optional[str] = None
+    enregistre_par: Optional[str] = None  # technicien qui l'a enregistré sur le terrain
 
 class Vehicule(BaseModel):
     marque: Optional[str] = None
@@ -2997,7 +2998,15 @@ async def get_chauffeurs(current_user: dict = Depends(all_authenticated())):
     return chauffeurs
 
 @app.post("/api/chauffeurs", response_model=Chauffeur)
-async def create_chauffeur(chauffeur: Chauffeur, current_user: dict = Depends(manager_and_admin())):
+async def create_chauffeur(chauffeur: Chauffeur, current_user: dict = Depends(technicien_manager_admin())):
+    """Enregistrer un chauffeur - Technicien (sur le terrain), Manager et Admin"""
+    chauffeur.numero_puce_demarrage = chauffeur.numero_puce_demarrage.strip()
+    if not chauffeur.numero_puce_demarrage:
+        raise HTTPException(status_code=400, detail="Saisissez le numéro de la puce de démarrage")
+    if await db.chauffeurs.find_one({"numero_puce_demarrage": chauffeur.numero_puce_demarrage}):
+        raise HTTPException(status_code=400, detail="Cette puce de démarrage est déjà attribuée à un chauffeur")
+    if current_user.get("role") == "technicien":
+        chauffeur.enregistre_par = _nom_technicien(current_user) or current_user.get("email")
     chauff_dict = chauffeur.model_dump(by_alias=True, exclude={"id"})
     result = await db.chauffeurs.insert_one(chauff_dict)
     chauff_dict.pop("_id", None)

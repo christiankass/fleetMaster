@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
@@ -10,7 +10,10 @@ const ChauffeursSection = () => {
  const { user: utilisateurConnecte } = useAuth();
  const estAdmin = ['admin'].includes(utilisateurConnecte?.role);
  const peutGerer = peutAgir(utilisateurConnecte, ['admin', 'manager'], 'chauffeurs');
-  const { chauffeurs, chauffeurForm, setChauffeurForm, saveChauffeur, deleteChauffeur, editingChauffeur, setEditingChauffeur } = useApp();
+ // Le technicien enregistre les chauffeurs rencontrés à l'installation (la modification reste à la gestion)
+ const estTechnicien = utilisateurConnecte?.role === 'technicien';
+ const peutEnregistrer = peutGerer || estTechnicien;
+  const { chauffeurs, chauffeurForm, setChauffeurForm, saveChauffeur, deleteChauffeur, editingChauffeur, setEditingChauffeur, actionEnAttente, setActionEnAttente } = useApp();
   const [showForm, setShowForm] = useState(false);
 
   const handleEdit = (chauff) => {
@@ -25,6 +28,13 @@ const ChauffeursSection = () => {
     setShowForm(true);
   };
 
+  // Raccourci « Chauffeur » de l'accueil : ouvrir le formulaire une fois la rubrique affichée
+  useEffect(() => {
+    if (actionEnAttente !== 'nouveau-chauffeur') return;
+    setActionEnAttente(null);
+    if (peutEnregistrer) handleAddNew();
+  }, [actionEnAttente]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     const success = await saveChauffeur(e);
@@ -35,12 +45,12 @@ const ChauffeursSection = () => {
     <div className="p-0 sm:p-6">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
         <h2 className="titre-page">Gestion des Chauffeurs</h2>
-        {peutGerer && (<button onClick={handleAddNew} className="btn-action"><UserPlus size={16} aria-hidden="true" /> Nouveau chauffeur</button>)}
+        {peutEnregistrer && (<button onClick={handleAddNew} className="btn-action"><UserPlus size={16} aria-hidden="true" /> {estTechnicien ? 'Enregistrer un chauffeur' : 'Nouveau chauffeur'}</button>)}
       </div>
 
       {showForm && (
         <div className="bg-white p-6 rounded-lg shadow-md mb-6">
-          <h3 className="text-lg font-semibold mb-4">{editingChauffeur ? 'Modifier le chauffeur' : 'Ajouter un chauffeur'}</h3>
+          <h3 className="text-lg font-semibold mb-4">{editingChauffeur ? 'Modifier le chauffeur' : estTechnicien ? 'Enregistrer un chauffeur' : 'Ajouter un chauffeur'}</h3>
           <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Nom</label>
@@ -56,7 +66,7 @@ const ChauffeursSection = () => {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Téléphone</label>
-              <input type="text" value={chauffeurForm.telephone} onChange={e => setChauffeurForm({...chauffeurForm, telephone: e.target.value})} className="w-full p-2 border rounded" placeholder="Numéro de contact" />
+              <input type="text" value={chauffeurForm.telephone || ''} onChange={e => setChauffeurForm({...chauffeurForm, telephone: e.target.value})} className="w-full p-2 border rounded" placeholder="Numéro de contact" />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Statut</label>
@@ -68,7 +78,7 @@ const ChauffeursSection = () => {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Véhicule Affecté (Plaque)</label>
-              <input type="text" value={chauffeurForm.vehicule_affecte} onChange={e => setChauffeurForm({...chauffeurForm, vehicule_affecte: e.target.value})} className="w-full p-2 border rounded" placeholder="Plaque d'immatriculation" />
+              <input type="text" value={chauffeurForm.vehicule_affecte || ''} onChange={e => setChauffeurForm({...chauffeurForm, vehicule_affecte: e.target.value})} className="w-full p-2 border rounded" placeholder="Plaque d'immatriculation" />
             </div>
             <div className="md:col-span-2 lg:col-span-3 flex justify-end gap-2 mt-2">
               <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 border rounded text-gray-600 hover:bg-gray-50">Annuler</button>
@@ -95,7 +105,10 @@ const ChauffeursSection = () => {
               <tr><td colSpan="6" className="px-6 py-4 text-center text-gray-500">Aucun chauffeur trouvé.</td></tr>
             ) : chauffeurs.map((chauff) => (
               <tr key={chauff.id} className="hover:bg-gray-50">
-                <td className="px-6 py-4 whitespace-nowrap font-medium text-gray-900">{chauff.nom} {chauff.prenom}</td>
+                <td className="px-6 py-4 whitespace-nowrap font-medium text-gray-900">
+                  {chauff.nom} {chauff.prenom}
+                  {chauff.enregistre_par && <div className="text-xs font-normal text-gray-500">Enregistré par {chauff.enregistre_par}</div>}
+                </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 font-mono">{chauff.numero_puce_demarrage}</td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{chauff.telephone || '-'}</td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{chauff.vehicule_affecte || '-'}</td>

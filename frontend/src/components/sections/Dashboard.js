@@ -15,7 +15,7 @@ const Dashboard = () => {
  const { t } = useLanguage();
  const { user } = useAuth();
  const app = useApp();
- // Boutons du technicien : planifier une installation, enregistrer une SIM, rapport d'installation
+ // Boutons du technicien : planifier une installation, enregistrer une SIM ou un chauffeur, rapport d'installation
  const actionsTechnicien = getActionsRapides(app).filter(a => a.technicien);
  const {
  stats,
@@ -207,7 +207,7 @@ const Dashboard = () => {
  Mes Missions
  </h3>
  {/* Sur téléphone, ces boutons sont déjà dans les raccourcis de l'accueil */}
- <div className="hidden lg:grid lg:grid-cols-3 gap-3 mb-6">
+ <div className="hidden lg:grid lg:grid-cols-2 xl:grid-cols-4 gap-3 mb-6">
  {actionsTechnicien.map(({ id, label, Icone, lancer }) => (
  <button key={id} onClick={lancer} className="btn-action justify-center">
  <Icone size={16} aria-hidden="true" /> {label}
