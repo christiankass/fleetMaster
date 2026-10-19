@@ -165,3 +165,24 @@ def test_technicien_planifie_une_mission_et_la_cloture(db, monkeypatch):
         maj = await server.enregistrer_rapport_mission(mission.id, server.RapportMissionFinal(rapport_mission="Audit fait"), TECH)
         assert maj.statut == "terminee" and maj.rapport_mission == "Audit fait"
     asyncio.run(scenario())
+
+
+def test_technicien_affecte_outil_et_equipement(db):
+    async def scenario():
+        await _techniciens(db)
+        outil = await server.create_outil(server.OutilCreate(nom="Pince", quantite_stock=3), TECH)
+        aff = await server.affecter_outil(outil.id, server.AffectationOutilCreate(technicien_id="t2", quantite_affectee=2), TECH)
+        assert aff.technicien_id == "t2" and aff.quantite_affectee == 2
+        assert (await db.outils.find_one({"id": outil.id}))["quantite_disponible"] == 1
+        eq = await server.create_equipement(server.Equipement(nom="Traceur", quantite_stock=2), TECH)
+        # Le technicien voit le stock, même ce qui ne lui est pas affecté
+        assert [e.nom for e in await server.get_equipements(TECH)] == ["Traceur"]
+        await server.affecter_equipement(eq.id, server.AffectationEquipementCreate(technicien_id="t1", quantite=1), TECH)
+        assert (await db.equipements.find_one({"id": eq.id}))["quantite_disponible"] == 1
+    asyncio.run(scenario())
+
+
+def test_routes_affectation_ouvertes_au_technicien():
+    from tests.test_droits import verifier
+    for chemin in ("/api/outils/x/affecter", "/api/equipements/x/affecter", "/api/techniciens"):
+        assert verifier(server.technicien_manager_admin(), chemin, {"role": "technicien"}) is True

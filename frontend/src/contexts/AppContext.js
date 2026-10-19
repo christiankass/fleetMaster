@@ -304,8 +304,8 @@ export const AppProvider = ({ children }) => {
  apiCall('GET', '/api/stats'),
  apiCall('GET', '/api/taux-change'),
  siRole(null, '/api/categories', 'services'),
- // Admin/support voient tous les utilisateurs ; le manager a seulement besoin des techniciens
- ['admin', 'support'].includes(user?.role) ? apiCall('GET', '/api/users') : siRole(GESTION, '/api/techniciens', ['missions', 'tools']),
+ // Admin/support voient tous les utilisateurs ; manager et technicien ont seulement besoin des techniciens
+ ['admin', 'support'].includes(user?.role) ? apiCall('GET', '/api/users') : siRole([...GESTION, 'technicien'], '/api/techniciens', ['missions', 'tools']),
  siRole(FINANCE, '/api/paiements?limit=1000', 'paiements'),
  siRole(GESTION, '/api/devis', 'factures'),
  siRole(GESTION, '/api/proformas', 'factures'),
