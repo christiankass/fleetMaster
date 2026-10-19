@@ -5,6 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { messageErreur } from '../../services/messageErreur';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { peutAgir } from '../../constants/droits';
+import { tauxDeLaFacture } from '../../services/taux';
 
 const FacturesSection = () => {
  const confirmer = useConfirm();
@@ -36,7 +37,8 @@ const FacturesSection = () => {
  setFactures,
  setDevis,
  setProformas,
- showNotification
+ showNotification,
+ tauxChange
  } = useApp();
 
  // Filtrage des factures
@@ -68,7 +70,7 @@ const FacturesSection = () => {
  const reste = Math.max(0, (facture.total_ttc_usd || 0) - (facture.montant_paye_usd || 0));
  setPaiementForm({
  facture_id: facture.id, devise: facture.devise === 'FC' ? 'FC' : 'USD',
- montant: facture.devise === 'FC' ? Math.round(reste * 2800) : Math.round(reste * 100) / 100,
+ montant: facture.devise === 'FC' ? Math.round(reste * tauxDeLaFacture(facture, tauxChange)) : Math.round(reste * 100) / 100,
  methode_paiement: 'especes', date_paiement: new Date().toISOString().slice(0, 10),
  reference_transaction: '', notes: ''
  });

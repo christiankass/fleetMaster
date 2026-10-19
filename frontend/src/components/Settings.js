@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { BookOpen, User, Settings as SettingsIcon, Package, Database, Rocket, Save, Check, Users, Wrench, FolderOpen, Eye, Clipboard, Image, EyeOff, AlertTriangle, Building2, ShieldAlert, Lock, ShieldCheck, Edit, Briefcase, Landmark, BarChart3, Headphones, Languages, Camera } from 'lucide-react';
 import axios from 'axios';
 import UsersSection from './sections/UsersSection';
+import TauxChangeParametres from './TauxChangeParametres';
 import { getAccessToken } from '../services/authStorage';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -326,6 +327,16 @@ const handleLogoUpload = async (e) => {
  >
  Entreprise
  </button>
+ <button
+ onClick={() => setActiveTab('taux')}
+ className={`pb-4 px-4 font-medium text-sm transition-colors ${
+ activeTab === 'taux'
+ ? 'border-b-2 border-slate-900 text-slate-900 '
+ : 'text-gray-500 hover:text-gray-700 '
+ }`}
+ >
+ Taux de change
+ </button>
           <button
             onClick={() => setActiveTab('utilisateurs')}
             className={`pb-4 px-4 font-medium text-sm transition-colors ${
@@ -522,6 +533,8 @@ const handleLogoUpload = async (e) => {
  )}
 
       {/* Onglet Utilisateurs & Sessions */}
+      {activeTab === 'taux' && currentUserRole === 'admin' && <TauxChangeParametres />}
+
       {activeTab === 'utilisateurs' && currentUserRole === 'admin' && (
         <UsersSection />
       )}
