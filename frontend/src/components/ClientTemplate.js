@@ -8,6 +8,11 @@ const ClientTemplate = ({ client, entreprise }) => {
  return date.toISOString().split('T')[0];
  };
 
+ // Les anciennes lignes « véhicule » restées vides n'apparaissent pas sur la fiche
+ const vehicules = (client?.vehicules || []).filter(v =>
+ ['marque', 'modele', 'plaque', 'numero_chassis'].some(champ => (v?.[champ] || '').trim())
+ );
+
  return (
  <div className="client-template" style={{
  width: '210mm',
@@ -52,7 +57,7 @@ const ClientTemplate = ({ client, entreprise }) => {
  </div>
 
  {/* Véhicules - Format tableau comme facture */}
- {client?.vehicules && client.vehicules.length > 0 && (
+ {vehicules.length > 0 && (
  <div>
  <div style={{ fontSize: '14pt', fontWeight: 'bold', color: '#002654', marginBottom: '10px' }}>
  Véhicules du client
@@ -74,7 +79,7 @@ const ClientTemplate = ({ client, entreprise }) => {
  </tr>
  </thead>
  <tbody>
- {client.vehicules.map((vehicule, index) => (
+ {vehicules.map((vehicule, index) => (
  <tr key={index} style={{ borderBottom: '1px solid #cccccc' }}>
  <td style={{ padding: '10px 8px', textAlign: 'center', borderRight: '1px solid #cccccc' }}>{index + 1}</td>
  <td style={{ padding: '10px 8px', borderRight: '1px solid #cccccc' }}>{vehicule.marque || 'N/A'}</td>

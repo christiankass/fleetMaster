@@ -153,7 +153,7 @@ const ClientModal = () => {
  <button title="Supprimer" aria-label="Supprimer" type="button" onClick={() => removeVehicule(index)} className="text-red-500 hover:text-red-700"><Trash2 size={16} aria-hidden="true" /></button>
  )}
  </div>
- <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+ <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
  <select
  value={vehicule.marque}
  onChange={(e) => updateVehicule(index, 'marque', e.target.value)}
@@ -167,6 +167,13 @@ const ClientModal = () => {
  placeholder="Modèle"
  value={vehicule.modele}
  onChange={(e) => updateVehicule(index, 'modele', e.target.value)}
+ className="px-3 py-2 border border-gray-300 rounded-lg "
+ />
+ <input
+ type="text"
+ placeholder="N° de châssis"
+ value={vehicule.numero_chassis || ''}
+ onChange={(e) => updateVehicule(index, 'numero_chassis', e.target.value)}
  className="px-3 py-2 border border-gray-300 rounded-lg "
  />
  <input
