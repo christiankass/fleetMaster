@@ -79,9 +79,11 @@ const ToolsSection = () => {
 
  // Raccourci « Outil » de l'accueil : ouvrir le formulaire une fois la rubrique affichée
  useEffect(() => {
- if (actionEnAttente !== 'nouvel-outil') return;
+ if (actionEnAttente !== 'nouvel-outil' && actionEnAttente !== 'nouvel-equipement') return;
+ const action = actionEnAttente;
  setActionEnAttente(null);
- if (peutEnregistrer) nouvelOutil();
+ if (!peutEnregistrer) return;
+ if (action === 'nouvel-outil') nouvelOutil(); else nouvelEquipement();
  }, [actionEnAttente]); // eslint-disable-line react-hooks/exhaustive-deps
 
  const rechargerTout = async () => {
@@ -185,6 +187,14 @@ const ToolsSection = () => {
  setShowOutilModal(true);
  };
 
+ const nouvelEquipement = () => {
+ closeAllModals();
+ setSelectedOutilTab('equipements');
+ setEditingEquipement(null);
+ setEquipementForm(FORM_EQUIPEMENT);
+ setShowEquipementModal(true);
+ };
+
  const handleEditEquipement = (equipement) => {
  setEditingEquipement(equipement);
  setEquipementForm(remplirFormulaire(FORM_EQUIPEMENT, equipement));
@@ -251,11 +261,11 @@ const ToolsSection = () => {
  >
  <Wrench size={16} aria-hidden="true" /> {estTechnicien ? 'Enregistrer un outil' : 'Nouvel Outil'}
  </button>)}
- {peutGerer && (<button
- onClick={() => { closeAllModals(); setShowEquipementModal(true); }}
+ {peutEnregistrer && (<button
+ onClick={nouvelEquipement}
  className="btn-action"
  >
- <Package size={16} aria-hidden="true" /> Nouvel Équipement
+ <Package size={16} aria-hidden="true" /> {estTechnicien ? 'Enregistrer un équipement' : 'Nouvel Équipement'}
  </button>)}
  </div>
  </div>
@@ -327,6 +337,7 @@ const ToolsSection = () => {
  <tr key={equipement.id} className="hover:bg-gray-50 ">
  <td className="px-6 py-4 whitespace-nowrap">
  <div className="text-sm font-medium text-gray-900 ">{equipement.nom}</div>
+ {equipement.enregistre_par && <div className="text-xs text-gray-500">Enregistré par {equipement.enregistre_par}</div>}
  <div className="text-sm text-gray-500 ">N°: {equipement.numero_serie || '—'}</div>
  </td>
  <td className={td}>{[equipement.marque, equipement.modele].filter(Boolean).join(' ') || '—'}</td>

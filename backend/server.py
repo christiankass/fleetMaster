@@ -1295,6 +1295,7 @@ class Equipement(BaseModel):
     technicien_id: Optional[str] = None
     technicien_nom: Optional[str] = None
     date_affectation: Optional[datetime] = None
+    enregistre_par: Optional[str] = None  # technicien qui l'a enregistré sur le terrain
     date_creation: Optional[datetime] = None
     date_modification: Optional[datetime] = None
 
@@ -5502,8 +5503,14 @@ async def get_equipement_by_id(equipement_id: str, current_user: dict = Depends(
     return Equipement(**equipement)
 
 @app.post("/api/equipements", response_model=Equipement)
-async def create_equipement(equipement: Equipement, current_user: dict = Depends(manager_and_admin())):
-    """Créer un nouvel équipement"""
+async def create_equipement(equipement: Equipement, current_user: dict = Depends(technicien_manager_admin())):
+    """Enregistrer un équipement - Technicien (sur le terrain), Manager et Admin"""
+    equipement.nom = equipement.nom.strip()
+    if not equipement.nom:
+        raise HTTPException(status_code=400, detail="Saisissez le nom de l'équipement")
+    equipement.enregistre_par = None
+    if current_user.get("role") == "technicien":
+        equipement.enregistre_par = _nom_technicien(current_user) or current_user.get("email")
     equipement.id = str(uuid.uuid4())
     equipement.technicien_id = equipement.technicien_nom = equipement.date_affectation = None
     equipement.quantite_stock = max(0, equipement.quantite_stock or 0)
@@ -5525,7 +5532,7 @@ async def update_equipement(equipement_id: str, equipement_data: Equipement, cur
     """Mettre à jour un équipement"""
     # Le stock et l'affectation changent uniquement par approvisionnement, affectation ou retour
     equipement_dict = equipement_data.dict(exclude={'id', 'date_creation', 'technicien_id', 'technicien_nom', 'date_affectation',
-                                                     'quantite_stock', 'quantite_disponible'})
+                                                     'quantite_stock', 'quantite_disponible', 'enregistre_par'})
     equipement_dict['date_modification'] = datetime.now()
     
     result = await db.equipements.update_one(

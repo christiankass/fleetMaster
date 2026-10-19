@@ -89,6 +89,7 @@ def test_routes_ouvertes_au_technicien():
     assert verifier(server.technicien_manager_admin(), "/api/missions", {"role": "technicien"}) is True
     assert verifier(server.technicien_manager_admin(), "/api/simcards", {"role": "technicien"}) is True
     assert verifier(server.technicien_manager_admin(), "/api/outils", {"role": "technicien"}) is True
+    assert verifier(server.technicien_manager_admin(), "/api/equipements", {"role": "technicien"}) is True
 
 
 def test_technicien_enregistre_un_chauffeur_une_seule_fois(db):
@@ -114,4 +115,19 @@ def test_technicien_enregistre_un_outil(db):
         assert e.value.status_code == 400
         # Le manager n'apparaît pas comme « enregistré par »
         assert (await server.create_outil(server.OutilCreate(nom="Multimètre"), {"email": "m@x.y", "role": "manager"})).enregistre_par is None
+    asyncio.run(scenario())
+
+
+def test_technicien_enregistre_un_equipement(db):
+    async def scenario():
+        eq = await server.create_equipement(server.Equipement(nom=" Traceur GPS ", quantite_stock=3), TECH)
+        assert eq.nom == "Traceur GPS"
+        assert eq.enregistre_par == "David Kanda"
+        assert eq.quantite_disponible == 3 and eq.technicien_id is None
+        with pytest.raises(server.HTTPException) as e:
+            await server.create_equipement(server.Equipement(nom=" "), TECH)
+        assert e.value.status_code == 400
+        # Une modification par le manager garde « enregistré par »
+        await server.update_equipement(eq.id, server.Equipement(nom="Traceur GPS 4G"), {"email": "m@x.y", "role": "manager"})
+        assert (await db.equipements.find_one({"id": eq.id}))["enregistre_par"] == "David Kanda"
     asyncio.run(scenario())
