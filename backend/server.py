@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel as _PydanticBaseModel, EmailStr, Field, model_validator
-from typing import List, Optional, Dict, Any, Union, get_args
+from typing import List, Optional, Dict, Any, Union, Literal, get_args
 from datetime import date, datetime, timedelta
 import uuid
 import os
@@ -1136,6 +1136,8 @@ class Mission(BaseModel):
     province: str
     pays: str
     nombre_jours: int
+    # « mission » ou « installation » : chacune a sa rubrique (même collection, champ absent = mission)
+    type_intervention: Literal["mission", "installation"] = "mission"
     installation: Optional[str] = None
     equipement: Optional[str] = None
     vehicule: Optional[str] = None
@@ -8022,6 +8024,7 @@ async def create_mission(mission: Mission, current_user: dict = Depends(technici
     """Créer une nouvelle mission - Manager et Admin ; un technicien planifie ses propres installations"""
     if current_user.get("role") == "technicien":
         mission.technicien_id = current_user.get("id")
+        mission.type_intervention = "installation"
         mission.statut = "planifiee"
         mission.rapports_installation = []
         mission.rapport_installation = mission.rapport_mission = None

@@ -162,7 +162,8 @@ const AppContent = () => {
  case 'services': return <ServicesSection />;
  case 'factures': return <FacturesSection />;
  case 'paiements': return <PaiementsSection />;
- case 'missions': return <MissionsSection />;
+ case 'missions': return <MissionsSection type="mission" />;
+ case 'installations': return <MissionsSection type="installation" />;
  case 'sales': return <SalesSection />;
  case 'tools': return <ToolsSection />;
     case 'simcards': return <SimCardsSection />;

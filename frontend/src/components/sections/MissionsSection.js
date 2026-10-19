@@ -8,7 +8,9 @@ import { messageErreur } from '../../services/messageErreur';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { peutAgir } from '../../constants/droits';
 
-const MissionsSection = () => {
+// Une seule rubrique pour deux listes : les missions et les installations (champ type_intervention)
+const MissionsSection = ({ type = 'mission' }) => {
+ const estInstallation = type === 'installation';
  const confirmer = useConfirm();
  const { user: utilisateurConnecte } = useAuth();
  const peutGerer = peutAgir(utilisateurConnecte, ['admin', 'manager'], 'missions');
@@ -30,6 +32,7 @@ const MissionsSection = () => {
  setActionEnAttente
  } = useApp();
  const estTechnicien = utilisateurConnecte?.role === 'technicien';
+ const liste = (Array.isArray(missions) ? missions : []).filter(m => (m.type_intervention || 'mission') === type);
 
  const [missionInstallation, setMissionInstallation] = useState(null);
  const [missionFinale, setMissionFinale] = useState(null);
@@ -56,18 +59,24 @@ const MissionsSection = () => {
  }
  };
 
- const planifierInstallation = () => {
+ const nouvelle = (typeIntervention) => {
  closeAllModals();
  setEditingMission(null);
  resetMissionForm();
+ setMissionForm(f => ({ ...f, type_intervention: typeIntervention }));
  setShowMissionModal(true);
  };
+ const planifierInstallation = () => nouvelle('installation');
 
  // Raccourci « Rapport » de l'accueil : ouvrir le rapport une fois la rubrique affichée
  useEffect(() => {
- if (actionEnAttente !== 'rapport-installation') return;
+ if (actionEnAttente === 'rapport-installation') {
  setActionEnAttente(null);
  ouvrirRapportInstallation();
+ } else if (actionEnAttente === 'nouvelle-installation') {
+ setActionEnAttente(null);
+ planifierInstallation();
+ }
  }, [actionEnAttente]); // eslint-disable-line react-hooks/exhaustive-deps
 
  const remplacerMission = (misAJour) => {
@@ -133,12 +142,12 @@ const MissionsSection = () => {
  };
 
  const handleDeleteMission = async (mission) => {
- if (await confirmer({ titre: 'Supprimer cette mission ?', message: 'Cette action est définitive.' })) {
+ if (await confirmer({ titre: estInstallation ? 'Supprimer cette installation ?' : 'Supprimer cette mission ?', message: 'Cette action est définitive.' })) {
  try {
  await apiCall('DELETE', `/api/missions/${mission.id}`);
  const response = await apiCall('GET', '/api/missions');
  setMissions(response.data || []);
- showNotification('Mission supprimée avec succès', 'success');
+ showNotification(estInstallation ? 'Installation supprimée' : 'Mission supprimée avec succès', 'success');
  } catch (error) {
  console.error('Erreur lors de la suppression de la mission:', error);
  showNotification(messageErreur(error, 'Erreur lors de la suppression de la mission'), 'error');
@@ -149,23 +158,19 @@ const MissionsSection = () => {
  return (
  <div className="space-y-6">
  <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
- <h3 className="titre-page">{estTechnicien ? 'Mes missions et installations' : 'Gestion des Missions'}</h3>
- {estTechnicien && (
+ <h3 className="titre-page">
+ {estInstallation ? (estTechnicien ? 'Mes installations' : 'Gestion des installations') : (estTechnicien ? 'Mes missions' : 'Gestion des Missions')}
+ </h3>
+ {estTechnicien && estInstallation && (
  <div className="flex flex-wrap gap-2">
  <button onClick={planifierInstallation} className="btn-action"><CalendarPlus size={16} aria-hidden="true" /> Planifier une installation</button>
  <button onClick={ouvrirRapportInstallation} className="btn-action"><ClipboardPen size={16} aria-hidden="true" /> Rapport d'installation</button>
  </div>
  )}
- {peutGerer && (<button 
- onClick={() => {
- closeAllModals();
- setEditingMission(null);
- resetMissionForm();
- setShowMissionModal(true);
- }}
- className="btn-action"
- >
- <Target size={16} aria-hidden="true" /> Nouvelle mission
+ {peutGerer && (<button onClick={() => nouvelle(type)} className="btn-action">
+ {estInstallation
+ ? <><CalendarPlus size={16} aria-hidden="true" /> Nouvelle installation</>
+ : <><Target size={16} aria-hidden="true" /> Nouvelle mission</>}
  </button>)}
  </div>
 
@@ -184,7 +189,7 @@ const MissionsSection = () => {
  </tr>
  </thead>
  <tbody className="bg-white divide-y divide-gray-200 ">
- {Array.isArray(missions) && missions.map((mission) => (
+ {liste.map((mission) => (
  <tr key={mission.id} className="hover:bg-gray-50 ">
  <td className="px-6 py-4 whitespace-nowrap">
  <div className="text-sm font-medium text-gray-900 ">{mission.titre}</div>
@@ -255,9 +260,9 @@ const MissionsSection = () => {
  </td>
  </tr>
  ))}
- {(!Array.isArray(missions) || missions.length === 0) && (
+ {liste.length === 0 && (
  <tr>
- <td colSpan="6" className="px-6 py-4 text-center text-gray-500 ">Aucune mission enregistrée</td>
+ <td colSpan="6" className="px-6 py-4 text-center text-gray-500 ">{estInstallation ? 'Aucune installation enregistrée' : 'Aucune mission enregistrée'}</td>
  </tr>
  )}
  </tbody>

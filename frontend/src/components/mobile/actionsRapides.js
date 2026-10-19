@@ -28,8 +28,8 @@ export const getActionsRapides = (app) => {
     },
     // Raccourcis du technicien : planifier une installation, enregistrer une SIM, un chauffeur, un outil ou un équipement, rapport d'installation
     {
-      id: 'installation', section: 'missions', label: 'Planifier une installation', court: 'Installation', Icone: CalendarPlus, technicien: true,
-      lancer: () => { closeAllModals(); setEditingMission(null); resetMissionForm(); setShowMissionModal(true); },
+      id: 'installation', section: 'installations', label: 'Planifier une installation', court: 'Installation', Icone: CalendarPlus, technicien: true,
+      lancer: () => { closeAllModals(); setActiveSection('installations'); setActionEnAttente('nouvelle-installation'); },
     },
     {
       id: 'sim', section: 'simcards', label: 'Enregistrer une carte SIM', court: 'SIM', Icone: Cpu, technicien: true,
@@ -48,8 +48,8 @@ export const getActionsRapides = (app) => {
       lancer: () => { closeAllModals(); setActiveSection('tools'); setActionEnAttente('nouvel-equipement'); },
     },
     {
-      id: 'rapport', section: 'missions', label: "Rapport d'installation", court: 'Rapport', Icone: ClipboardPen, technicien: true,
-      lancer: () => { closeAllModals(); setActiveSection('missions'); setActionEnAttente('rapport-installation'); },
+      id: 'rapport', section: 'installations', label: "Rapport d'installation", court: 'Rapport', Icone: ClipboardPen, technicien: true,
+      lancer: () => { closeAllModals(); setActiveSection('installations'); setActionEnAttente('rapport-installation'); },
     },
     {
       id: 'paiement', section: 'paiements', label: 'Encaisser un paiement', court: 'Paiement', Icone: CreditCard,

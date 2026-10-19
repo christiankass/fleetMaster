@@ -23,6 +23,7 @@ const MissionModal = () => {
  // Le technicien planifie ses propres installations : il est le technicien assigné, le statut suit les rapports
  const estTechnicien = user?.role === 'technicien';
  const techniciens = users?.filter(u => u.role === 'technicien') || [];
+ const estInstallation = estTechnicien || missionForm.type_intervention === 'installation';
 
  // Nombre de jours calculé à partir des dates (bornes incluses), modifiable ensuite
  const majDates = (changement) => {
@@ -56,18 +57,34 @@ const MissionModal = () => {
  <ModalWrapper
  isOpen={showMissionModal}
  onClose={handleClose}
- title={estTechnicien ? (editingMission ? "Reprogrammer l'installation" : 'Planifier une installation') : (editingMission ? 'Modifier la mission' : 'Nouvelle mission')}
- subtitle={estTechnicien ? 'Client, lieu, dates et véhicule à équiper' : 'Planifier une intervention technique'}
- icon={estTechnicien ? <CalendarPlus size={20} aria-hidden="true" /> : <Target size={20} aria-hidden="true" />}
+ title={estTechnicien ? (editingMission ? "Reprogrammer l'installation" : 'Planifier une installation')
+ : estInstallation ? (editingMission ? "Modifier l'installation" : 'Nouvelle installation')
+ : (editingMission ? 'Modifier la mission' : 'Nouvelle mission')}
+ subtitle={estInstallation ? 'Client, lieu, dates et véhicule à équiper' : 'Planifier une intervention technique'}
+ icon={estInstallation ? <CalendarPlus size={20} aria-hidden="true" /> : <Target size={20} aria-hidden="true" />}
  iconBg=" bg-slate-500 "
  maxWidth="max-w-4xl"
  >
  <form onSubmit={saveMission} className="space-y-6">
+ {!estTechnicien && (
  <div className="space-y-2">
- <label className="block text-sm font-medium text-gray-700 ">{estTechnicien ? "Titre de l'installation *" : 'Titre de la mission *'}</label>
+ <span className="block text-sm font-medium text-gray-700 ">Type</span>
+ <div className="grid grid-cols-2 gap-2">
+ {[['mission', 'Mission'], ['installation', 'Installation']].map(([valeur, libelle]) => (
+ <label key={valeur} className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm cursor-pointer ${(missionForm.type_intervention || 'mission') === valeur ? 'border-slate-900 bg-slate-50 font-semibold text-slate-900' : 'border-gray-300 text-gray-700'}`}>
+ <input type="radio" name="type_intervention" value={valeur} checked={(missionForm.type_intervention || 'mission') === valeur}
+ onChange={() => setMissionForm({ ...missionForm, type_intervention: valeur })} className="sr-only" />
+ {libelle}
+ </label>
+ ))}
+ </div>
+ </div>
+ )}
+ <div className="space-y-2">
+ <label className="block text-sm font-medium text-gray-700 ">{estInstallation ? "Titre de l'installation *" : 'Titre de la mission *'}</label>
  <input
  type="text"
- placeholder={estTechnicien ? 'Ex. : Installation traceurs flotte Kinshasa' : undefined}
+ placeholder={estInstallation ? 'Ex. : Installation traceurs flotte Kinshasa' : undefined}
  value={missionForm.titre}
  onChange={(e) => setMissionForm({...missionForm, titre: e.target.value})}
  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-slate-900 focus:border-slate-900 "

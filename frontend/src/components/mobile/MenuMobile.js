@@ -16,7 +16,7 @@ const ICONES = {
 const GROUPES = [
   { titre: 'Ventes', ids: ['factures', 'paiements', 'sales', 'services'] },
   { titre: 'Clients et flotte', ids: ['clients', 'chauffeurs', 'simcards'] },
-  { titre: 'Terrain', ids: ['missions', 'tools'] },
+  { titre: 'Terrain', ids: ['missions', 'installations', 'tools'] },
   { titre: 'Gestion', ids: ['caisse', 'reports', 'settings', 'sessions'] },
 ];
 
