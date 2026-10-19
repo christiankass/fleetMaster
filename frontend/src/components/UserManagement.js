@@ -3,6 +3,7 @@ import { User, Settings, Check, Users, CheckCircle, Wrench, Mail, XCircle, Alert
 import { useAuth } from '../contexts/AuthContext';
 import { useApp } from '../contexts/AppContext';
 import axios from 'axios';
+import DemandesMotDePasse from './DemandesMotDePasse';
 import { messageErreur } from '../services/messageErreur';
 import { useConfirm } from '../contexts/ConfirmContext';
 import { MODULES_DROITS, aLeDroit, aLaGestion, aUneGestion, cleGestion, accesParRole, gestionParRole, droitsDifferentsDuRole } from '../constants/droits';
@@ -280,6 +281,8 @@ const UserManagement = () => {
  {notification.message}
  </div>
  )}
+
+ <DemandesMotDePasse />
 
  {/* Liste des utilisateurs */}
  <div className="bg-white rounded-xl shadow-lg overflow-hidden border border-gray-200 hover:shadow-xl transition-all duration-300">

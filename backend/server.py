@@ -15,6 +15,9 @@ from bson import ObjectId
 from passlib.context import CryptContext
 from jose import jwt, JWTError
 import secrets
+import hashlib
+import smtplib
+from email.message import EmailMessage
 
 
 def _accepte_texte(annotation) -> bool:
@@ -1893,6 +1896,9 @@ async def _utilisateur_du_jeton(credentials: HTTPAuthorizationCredentials):
             )
         
         payload = decode_token(token)
+        # Un ancien jeton de réinitialisation ne vaut pas connexion
+        if payload is not None and payload.get("type") == "password_reset":
+            payload = None
         
         if payload is None:
             raise HTTPException(
@@ -2759,54 +2765,135 @@ async def delete_user(
     
     return {"message": "Utilisateur supprimé avec succès"}
 
+# ===== Mot de passe oublié =====
+# Un lien à usage unique (1 heure) envoyé par e-mail quand le serveur d'envoi est configuré (variables SMTP_*).
+# Sans serveur d'envoi, la demande est transmise aux administrateurs, qui donnent un mot de passe provisoire.
+DUREE_LIEN_REINITIALISATION = timedelta(hours=1)
+DELAI_ENTRE_DEMANDES = timedelta(minutes=2)
+
+def _hacher_jeton(jeton: str) -> str:
+    return hashlib.sha256(jeton.encode()).hexdigest()
+
+def envoi_email_configure() -> bool:
+    return bool(os.environ.get("SMTP_HOST") and os.environ.get("SMTP_FROM"))
+
+def _envoyer_email(destinataire: str, sujet: str, texte: str):
+    """Envoie un e-mail texte par le serveur SMTP configuré (port 465 : SSL, sinon STARTTLS si possible)."""
+    message = EmailMessage()
+    message["From"] = os.environ["SMTP_FROM"]
+    message["To"] = destinataire
+    message["Subject"] = sujet
+    message.set_content(texte)
+    hote, port = os.environ["SMTP_HOST"], int(os.environ.get("SMTP_PORT") or 587)
+    utilisateur, mot_de_passe = os.environ.get("SMTP_USER"), os.environ.get("SMTP_PASSWORD")
+    if port == 465:
+        serveur = smtplib.SMTP_SSL(hote, port, timeout=20)
+    else:
+        serveur = smtplib.SMTP(hote, port, timeout=20)
+        serveur.ehlo()
+        if serveur.has_extn("starttls"):
+            serveur.starttls()
+            serveur.ehlo()
+    with serveur:
+        if utilisateur:
+            serveur.login(utilisateur, mot_de_passe or "")
+        serveur.send_message(message)
+
+def _adresse_application(request: Request) -> str:
+    return (os.environ.get("APP_URL") or request.headers.get("origin") or str(request.base_url)).rstrip("/")
+
+def _verifier_nouveau_mot_de_passe(mot_de_passe: str, email: str):
+    if len(mot_de_passe or "") < 6:
+        raise HTTPException(status_code=400, detail="Le nouveau mot de passe doit contenir au moins 6 caractères")
+    if mot_de_passe_trop_simple(mot_de_passe, email):
+        raise HTTPException(status_code=400, detail="Ce mot de passe est trop simple, choisissez-en un autre")
+
+async def _remplacer_mot_de_passe(email: str, mot_de_passe: str, provisoire: bool):
+    """Nouveau mot de passe ; les sessions ouvertes avec l'ancien sont fermées."""
+    await db.users.update_one({"email": email}, {"$set": {
+        "hashed_password": hash_password(mot_de_passe), "doit_changer_mot_de_passe": provisoire}})
+    await db.sessions.update_many({"user_email": email}, {"$set": {"is_revoked": True}})
+
 @app.post("/api/auth/reset-password")
-async def reset_password_request(reset_data: PasswordReset):
-    """Demande de réinitialisation de mot de passe"""
-    user = await get_user_by_email(reset_data.email)
-    if not user:
-        # Pour des raisons de sécurité, on ne révèle pas si l'email existe
-        return {"message": "Si l'email existe, un lien de réinitialisation a été envoyé"}
-    
-    # Créer un token de réinitialisation (valide 1 heure)
-    reset_token = create_access_token(
-        data={"sub": user["email"], "type": "password_reset"},
-        expires_delta=timedelta(hours=1)
-    )
-    
-    # En production, vous enverriez cet email. Ici on le retourne pour demo
-    print(f"🔐 Token de réinitialisation pour {reset_data.email}: {reset_token}")
-    
-    return {"message": "Si l'email existe, un lien de réinitialisation a été envoyé"}
+async def reset_password_request(reset_data: PasswordReset, request: Request):
+    """Mot de passe oublié : lien par e-mail, ou demande transmise aux administrateurs.
+    La réponse est la même que le compte existe ou non."""
+    mode = "email" if envoi_email_configure() else "admin"
+    reponse = {"mode": mode, "message": (
+        "Si ce compte existe, un lien de réinitialisation vient d'être envoyé à cette adresse e-mail (valable 1 heure)."
+        if mode == "email" else
+        "Si ce compte existe, votre demande a été transmise à un administrateur, qui vous donnera un mot de passe provisoire.")}
+    user = await get_user_by_email(reset_data.email.strip())
+    if not user or not user.get("is_active", True):
+        return reponse
+    maintenant = datetime.now()
+    # Une demande toutes les deux minutes au plus par compte
+    if await db.reinitialisations_mdp.find_one({"email": user["email"], "date_demande": {"$gt": maintenant - DELAI_ENTRE_DEMANDES}}):
+        return reponse
+    jeton = secrets.token_urlsafe(32)
+    demande = {
+        "id": str(uuid.uuid4()), "email": user["email"], "nom": _nom_technicien(user), "role": user.get("role"),
+        "jeton_hash": _hacher_jeton(jeton), "date_demande": maintenant,
+        "expire": maintenant + DUREE_LIEN_REINITIALISATION, "statut": "en_attente", "mode": mode,
+    }
+    await db.reinitialisations_mdp.insert_one(demande)
+    if mode == "email":
+        lien = f"{_adresse_application(request)}/?reinitialisation={jeton}"
+        try:
+            await asyncio.to_thread(_envoyer_email, user["email"], "FleetMaster : réinitialisation du mot de passe",
+                f"Bonjour {demande['nom'] or ''},\n\n"
+                f"Pour choisir un nouveau mot de passe, ouvrez ce lien (valable 1 heure, une seule fois) :\n{lien}\n\n"
+                "Si vous n'avez rien demandé, ignorez ce message : votre mot de passe reste inchangé.\n")
+        except Exception as erreur:
+            # L'envoi a échoué : la demande reste visible des administrateurs
+            print(f"Envoi de l'e-mail de réinitialisation impossible pour {user['email']}: {erreur}")
+            await db.reinitialisations_mdp.update_one({"id": demande["id"]}, {"$set": {"mode": "admin", "erreur_envoi": str(erreur)[:200]}})
+    return reponse
 
 @app.post("/api/auth/reset-password/confirm")
 async def reset_password_confirm(reset_data: PasswordResetConfirm):
-    """Confirmer la réinitialisation de mot de passe"""
-    payload = decode_token(reset_data.token)
-    
-    if not payload or payload.get("type") != "password_reset":
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Token de réinitialisation invalide ou expiré"
-        )
-    
-    email = payload.get("sub")
-    user = await get_user_by_email(email)
-    
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Token de réinitialisation invalide"
-        )
-    
-    # Mettre à jour le mot de passe
-    hashed_password = hash_password(reset_data.new_password)
-    await db.users.update_one(
-        {"email": email},
-        {"$set": {"hashed_password": hashed_password,
-                  "doit_changer_mot_de_passe": mot_de_passe_trop_simple(reset_data.new_password, email)}}
-    )
-    
-    return {"message": "Mot de passe réinitialisé avec succès"}
+    """Nouveau mot de passe choisi depuis le lien reçu par e-mail (usage unique)"""
+    demande = await db.reinitialisations_mdp.find_one({"jeton_hash": _hacher_jeton(reset_data.token or ""), "statut": "en_attente"})
+    if not demande or demande["expire"] < datetime.now():
+        raise HTTPException(status_code=400, detail="Ce lien n'est plus valable : refaites une demande depuis la page de connexion")
+    _verifier_nouveau_mot_de_passe(reset_data.new_password, demande["email"])
+    await _remplacer_mot_de_passe(demande["email"], reset_data.new_password, provisoire=False)
+    # Le lien ne sert qu'une fois ; les autres demandes du compte sont closes aussi
+    await db.reinitialisations_mdp.update_many({"email": demande["email"], "statut": "en_attente"},
+                                              {"$set": {"statut": "traitee", "date_traitement": datetime.now(), "traitee_par": "lien e-mail"}})
+    return {"message": "Mot de passe réinitialisé : vous pouvez vous connecter"}
+
+@app.get("/api/auth/demandes-reinitialisation")
+async def demandes_reinitialisation(current_user: dict = Depends(check_permissions(["admin"]))):
+    """Demandes « mot de passe oublié » en attente d'un administrateur (une par compte, 7 derniers jours)"""
+    demandes = {}
+    curseur = db.reinitialisations_mdp.find({"statut": "en_attente", "date_demande": {"$gt": datetime.now() - timedelta(days=7)}})
+    async for d in curseur.sort("date_demande", -1):
+        if d["email"] not in demandes:
+            demandes[d["email"]] = {k: d.get(k) for k in ("id", "email", "nom", "role", "date_demande", "mode", "erreur_envoi")}
+    return list(demandes.values())
+
+@app.post("/api/auth/demandes-reinitialisation/{demande_id}/traiter")
+async def traiter_demande_reinitialisation(demande_id: str, current_user: dict = Depends(check_permissions(["admin"]))):
+    """L'administrateur donne un mot de passe provisoire (affiché une fois), à changer à la prochaine connexion"""
+    demande = await db.reinitialisations_mdp.find_one({"id": demande_id, "statut": "en_attente"})
+    if not demande or not await get_user_by_email(demande["email"]):
+        raise HTTPException(status_code=404, detail="Demande introuvable ou déjà traitée")
+    provisoire = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789") for _ in range(10))
+    await _remplacer_mot_de_passe(demande["email"], provisoire, provisoire=True)
+    await db.reinitialisations_mdp.update_many({"email": demande["email"], "statut": "en_attente"}, {"$set": {
+        "statut": "traitee", "date_traitement": datetime.now(), "traitee_par": current_user.get("email")}})
+    return {"email": demande["email"], "nom": demande.get("nom"), "mot_de_passe_provisoire": provisoire}
+
+@app.delete("/api/auth/demandes-reinitialisation/{demande_id}")
+async def ignorer_demande_reinitialisation(demande_id: str, current_user: dict = Depends(check_permissions(["admin"]))):
+    """Ignorer une demande (le mot de passe ne change pas)"""
+    demande = await db.reinitialisations_mdp.find_one({"id": demande_id})
+    if not demande:
+        raise HTTPException(status_code=404, detail="Demande introuvable")
+    await db.reinitialisations_mdp.update_many({"email": demande["email"], "statut": "en_attente"}, {"$set": {
+        "statut": "ignoree", "date_traitement": datetime.now(), "traitee_par": current_user.get("email")}})
+    return {"message": "Demande ignorée"}
 
 # Routes Taux de change
 @app.get("/api/taux-change", response_model=TauxChange)

@@ -7,6 +7,7 @@ import CalendarWidget from '../widgets/CalendarWidget';
 import AccueilMobile from '../mobile/AccueilMobile';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { getActionsRapides } from '../mobile/actionsRapides';
+import DemandesMotDePasse from '../DemandesMotDePasse';
 
 
 const Dashboard = () => {
@@ -40,6 +41,7 @@ const Dashboard = () => {
  return (
  <div className="space-y-6">
  <AccueilMobile />
+ <DemandesMotDePasse />
 
 
  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
