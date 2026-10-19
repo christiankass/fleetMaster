@@ -6,12 +6,17 @@ import { Users, Package, FileText, DollarSign, FilePlus, Wrench, BarChart3, Cale
 import CalendarWidget from '../widgets/CalendarWidget';
 import AccueilMobile from '../mobile/AccueilMobile';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { getActionsRapides } from '../mobile/actionsRapides';
+import DemandesMotDePasse from '../DemandesMotDePasse';
 
 
 const Dashboard = () => {
  const confirmer = useConfirm();
  const { t } = useLanguage();
  const { user } = useAuth();
+ const app = useApp();
+ // Boutons du technicien : planifier une installation, enregistrer une SIM, rapport d'installation
+ const actionsTechnicien = getActionsRapides(app).filter(a => a.technicien);
  const {
  stats,
  clients,
@@ -31,11 +36,12 @@ const Dashboard = () => {
  setShowOutilModal,
  setSelectedMissionDetails,
  setShowMissionDetailsModal
- } = useApp();
+ } = app;
 
  return (
  <div className="space-y-6">
  <AccueilMobile />
+ <DemandesMotDePasse />
 
 
  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -200,6 +206,14 @@ const Dashboard = () => {
  <Target size={20} className="mr-2" aria-hidden="true" />
  Mes Missions
  </h3>
+ {/* Sur téléphone, ces boutons sont déjà dans les raccourcis de l'accueil */}
+ <div className="hidden lg:grid lg:grid-cols-3 gap-3 mb-6">
+ {actionsTechnicien.map(({ id, label, Icone, lancer }) => (
+ <button key={id} onClick={lancer} className="btn-action justify-center">
+ <Icone size={16} aria-hidden="true" /> {label}
+ </button>
+ ))}
+ </div>
  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
  <div className="bg-white border border-gray-300 rounded-lg p-4">
  <div className="text-gray-700 text-sm font-medium opacity-90">Total</div>

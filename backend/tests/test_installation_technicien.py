@@ -1,0 +1,90 @@
+"""Le technicien planifie ses installations, les reprogramme et enregistre des cartes SIM."""
+import asyncio
+
+import pytest
+from mongomock_motor import AsyncMongoMockClient
+
+import server
+
+TECH = {"id": "t1", "email": "t1@x.y", "nom": "Kanda", "prenom": "David", "role": "technicien"}
+
+
+@pytest.fixture
+def db(monkeypatch):
+    base = AsyncMongoMockClient()["billing_app_test"]
+    monkeypatch.setattr(server, "db", base)
+    return base
+
+
+async def _techniciens(db):
+    await db.users.insert_one(dict(TECH))
+    await db.users.insert_one({"id": "t2", "email": "t2@x.y", "nom": "Nzeza", "role": "technicien"})
+
+
+def _mission(**champs):
+    return server.Mission(**{"titre": "Installation", "province": "Kinshasa", "pays": "RDC", "nombre_jours": 2, **champs})
+
+
+def test_technicien_planifie_une_installation_pour_lui_meme(db):
+    async def scenario():
+        await _techniciens(db)
+        mission = await server.create_mission(
+            _mission(technicien_id="t2", statut="terminee", rapports_installation=[{"id": "x"}]), TECH)
+        assert mission.technicien_id == "t1"
+        assert mission.technicien_nom
+        assert mission.statut == "planifiee"
+        assert mission.rapports_installation == []
+    asyncio.run(scenario())
+
+
+def test_manager_garde_le_technicien_choisi(db):
+    async def scenario():
+        await _techniciens(db)
+        mission = await server.create_mission(_mission(technicien_id="t2"), {"id": "m1", "role": "manager"})
+        assert mission.technicien_id == "t2"
+    asyncio.run(scenario())
+
+
+def test_technicien_reprogramme_sa_mission_sans_toucher_statut_ni_rapports(db):
+    async def scenario():
+        await _techniciens(db)
+        await db.missions.insert_one({"id": "m1", "titre": "Avant", "province": "Kinshasa", "pays": "RDC", "nombre_jours": 1,
+                                      "technicien_id": "t1", "statut": "en_cours", "rapports_installation": [{"id": "r1"}]})
+        maj = await server.update_mission("m1", _mission(titre="Après", nombre_jours=3, technicien_id="t2",
+                                                         statut="terminee", rapports_installation=[]), TECH)
+        assert maj.titre == "Après" and maj.nombre_jours == 3
+        assert maj.technicien_id == "t1" and maj.statut == "en_cours"
+        assert maj.rapports_installation == [{"id": "r1"}]
+    asyncio.run(scenario())
+
+
+def test_technicien_ne_reprogramme_ni_mission_d_un_autre_ni_mission_cloturee(db):
+    async def scenario():
+        await db.missions.insert_one({"id": "a", "titre": "A", "province": "K", "pays": "RDC", "nombre_jours": 1, "technicien_id": "t2"})
+        await db.missions.insert_one({"id": "b", "titre": "B", "province": "K", "pays": "RDC", "nombre_jours": 1,
+                                      "technicien_id": "t1", "statut": "terminee"})
+        with pytest.raises(server.HTTPException) as e:
+            await server.update_mission("a", _mission(), TECH)
+        assert e.value.status_code == 403
+        with pytest.raises(server.HTTPException) as e:
+            await server.update_mission("b", _mission(), TECH)
+        assert e.value.status_code == 400
+    asyncio.run(scenario())
+
+
+def test_technicien_enregistre_une_sim_une_seule_fois(db):
+    async def scenario():
+        sim = await server.create_simcard(server.SimCard(numero=" +243810000000 ", operateur="Vodacom"), TECH)
+        assert sim.numero == "+243810000000"
+        assert sim.enregistre_par == "David Kanda"
+        assert sim.statut == "Actif" and not sim.vehicule_affecte
+        with pytest.raises(server.HTTPException) as e:
+            await server.create_simcard(server.SimCard(numero="+243810000000", operateur="Airtel"), TECH)
+        assert e.value.status_code == 400
+    asyncio.run(scenario())
+
+
+def test_routes_ouvertes_au_technicien():
+    from tests.test_droits import verifier
+    assert verifier(server.technicien_manager_admin(), "/api/missions", {"role": "technicien"}) is True
+    assert verifier(server.technicien_manager_admin(), "/api/simcards", {"role": "technicien"}) is True

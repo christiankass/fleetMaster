@@ -57,6 +57,9 @@ export const AppProvider = ({ children }) => {
 
  // ===== ÉTATS DE NAVIGATION =====
  const [activeSection, setActiveSection] = useState('dashboard');
+ // Action demandée depuis un raccourci (ex. « rapport » pour Missions, « nouvelle » pour Cartes SIM),
+ // exécutée par la rubrique une fois affichée
+ const [actionEnAttente, setActionEnAttente] = useState(null);
  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -1325,7 +1328,7 @@ export const AppProvider = ({ children }) => {
  devis, setDevis, proformas, setProformas, missions, setMissions, opportunites, setOpportunites,
  mesOutils, setMesOutils, outils, setOutils, equipements, setEquipements,
  categories, setCategories, users, setUsers, simcards, setSimcards, chauffeurs, setChauffeurs, stats, setStats,
- missionStats, setMissionStats,
+ missionStats, setMissionStats, actionEnAttente, setActionEnAttente,
  loading, setLoading, entrepriseSettings, setEntrepriseSettings,
 
  // Navigation
