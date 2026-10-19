@@ -23,7 +23,7 @@ const MissionModal = () => {
  // Le technicien planifie ses propres installations : il est le technicien assigné, le statut suit les rapports
  const estTechnicien = user?.role === 'technicien';
  const techniciens = users?.filter(u => u.role === 'technicien') || [];
- const estInstallation = estTechnicien || missionForm.type_intervention === 'installation';
+ const estInstallation = missionForm.type_intervention === 'installation';
 
  // Nombre de jours calculé à partir des dates (bornes incluses), modifiable ensuite
  const majDates = (changement) => {
@@ -57,7 +57,8 @@ const MissionModal = () => {
  <ModalWrapper
  isOpen={showMissionModal}
  onClose={handleClose}
- title={estTechnicien ? (editingMission ? "Reprogrammer l'installation" : 'Planifier une installation')
+ title={estTechnicien
+ ? (estInstallation ? (editingMission ? "Reprogrammer l'installation" : 'Planifier une installation') : (editingMission ? 'Reprogrammer la mission' : 'Planifier une mission'))
  : estInstallation ? (editingMission ? "Modifier l'installation" : 'Nouvelle installation')
  : (editingMission ? 'Modifier la mission' : 'Nouvelle mission')}
  subtitle={estInstallation ? 'Client, lieu, dates et véhicule à équiper' : 'Planifier une intervention technique'}
@@ -207,7 +208,7 @@ const MissionModal = () => {
 
  <div className="flex justify-end space-x-3 pt-4 border-t border-gray-200 ">
  <button type="button" onClick={handleClose} className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 ">Annuler</button>
- <button type="submit" className="px-4 py-2 bg-slate-500 text-white rounded-lg hover:bg-slate-900"> {editingMission ? 'Mettre à jour' : estTechnicien ? "Planifier l'installation" : 'Enregistrer'}</button>
+ <button type="submit" className="px-4 py-2 bg-slate-500 text-white rounded-lg hover:bg-slate-900"> {editingMission ? 'Mettre à jour' : estTechnicien ? (estInstallation ? "Planifier l'installation" : 'Planifier la mission') : 'Enregistrer'}</button>
  </div>
  </form>
  </ModalWrapper>

@@ -8021,10 +8021,9 @@ async def get_mission_by_id(mission_id: str, current_user: dict = Depends(manage
 
 @app.post("/api/missions", response_model=Mission)
 async def create_mission(mission: Mission, current_user: dict = Depends(technicien_manager_admin())):
-    """Créer une nouvelle mission - Manager et Admin ; un technicien planifie ses propres installations"""
+    """Créer une mission ou une installation - Manager et Admin ; un technicien planifie les siennes"""
     if current_user.get("role") == "technicien":
         mission.technicien_id = current_user.get("id")
-        mission.type_intervention = "installation"
         mission.statut = "planifiee"
         mission.rapports_installation = []
         mission.rapport_installation = mission.rapport_mission = None

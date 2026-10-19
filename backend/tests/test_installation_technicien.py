@@ -29,7 +29,8 @@ def test_technicien_planifie_une_installation_pour_lui_meme(db):
     async def scenario():
         await _techniciens(db)
         mission = await server.create_mission(
-            _mission(technicien_id="t2", statut="terminee", rapports_installation=[{"id": "x"}]), TECH)
+            _mission(technicien_id="t2", statut="terminee", rapports_installation=[{"id": "x"}],
+                     type_intervention="installation"), TECH)
         assert mission.technicien_id == "t1"
         assert mission.technicien_nom
         assert mission.type_intervention == "installation"
@@ -152,4 +153,15 @@ def test_technicien_ne_change_pas_le_type_en_reprogrammant(db):
                                       "technicien_id": "t1", "type_intervention": "installation"})
         maj = await server.update_mission("m1", _mission(type_intervention="mission"), TECH)
         assert maj.type_intervention == "installation"
+    asyncio.run(scenario())
+
+
+def test_technicien_planifie_une_mission_et_la_cloture(db, monkeypatch):
+    async def scenario():
+        await _techniciens(db)
+        mission = await server.create_mission(_mission(technicien_id="t2", date_debut="2026-01-05", date_fin="2026-01-06"), TECH)
+        assert mission.type_intervention == "mission"
+        assert mission.technicien_id == "t1" and mission.statut == "planifiee"
+        maj = await server.enregistrer_rapport_mission(mission.id, server.RapportMissionFinal(rapport_mission="Audit fait"), TECH)
+        assert maj.statut == "terminee" and maj.rapport_mission == "Audit fait"
     asyncio.run(scenario())
