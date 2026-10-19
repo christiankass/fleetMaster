@@ -229,6 +229,69 @@ TAUX_CHANGE = {
     "FC_TO_USD": 1.0 / 2800.0
 }
 
+
+def _appliquer_taux(taux: float):
+    """Met à jour le taux en mémoire, utilisé par tous les calculs USD <-> FC"""
+    TAUX_CHANGE["USD_TO_FC"] = float(taux)
+    TAUX_CHANGE["FC_TO_USD"] = 1.0 / float(taux)
+
+
+async def _taux_actif():
+    """Dernier taux enregistré (le plus récent l'emporte), None si aucun"""
+    taux = await db.taux_change.find_one({"actif": True}, sort=[("date_creation", -1)])
+    if not taux:
+        taux = await db.taux_change.find_one({}, sort=[("date_creation", -1)])
+    if taux and float(taux.get("taux") or 0) > 0:
+        return taux
+    return None
+
+
+async def charger_taux_change():
+    """Recharge le taux enregistré en base : sans cela, le serveur repart à 2800 à chaque redémarrage"""
+    taux = await _taux_actif()
+    if taux:
+        _appliquer_taux(taux["taux"])
+    return TAUX_CHANGE["USD_TO_FC"]
+
+
+async def enregistrer_taux_change(nouveau_taux, current_user: dict) -> dict:
+    """Seul endroit qui change le taux : contrôle, historique en base, puis mise à jour des calculs"""
+    try:
+        nouveau_taux = round(float(nouveau_taux), 4)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="Saisissez un taux de change valide")
+    if not 1 <= nouveau_taux <= 1_000_000:
+        raise HTTPException(status_code=400, detail="Le taux doit être un nombre de francs pour 1 USD (par exemple 2850)")
+    ancien_taux = await charger_taux_change()
+    await db.taux_change.update_many({"actif": True}, {"$set": {"actif": False}})
+    # Prix FC calculés automatiquement à l'ancien taux : on les recalcule ; un prix FC saisi à la main ne bouge pas
+    async for service in db.services.find({"prix_usd": {"$gt": 0}, "prix_fc": {"$ne": None}}):
+        prix_usd = float(service.get("prix_usd") or 0)
+        if abs(float(service["prix_fc"]) - round(prix_usd * ancien_taux, 2)) <= 0.01:
+            await db.services.update_one({"_id": service["_id"]},
+                                         {"$set": {"prix_fc": round(prix_usd * nouveau_taux, 2)}})
+    taux = {
+        "id": str(uuid.uuid4()),
+        "devise_base": "USD",
+        "devise_cible": "FC",
+        "taux": nouveau_taux,
+        "date_creation": datetime.now(),
+        "actif": True,
+        "modifie_par": current_user.get("email"),
+    }
+    await db.taux_change.insert_one(dict(taux))
+    _appliquer_taux(nouveau_taux)
+    return taux
+
+
+def taux_de_la_facture(facture: dict) -> float:
+    """Taux utilisé à la création de la facture : ses montants FC ne bougent pas si le taux change ensuite"""
+    usd = float(facture.get("total_ttc_usd") or 0)
+    fc = float(facture.get("total_ttc_fc") or 0)
+    if usd > 0 and fc > 0:
+        return fc / usd
+    return TAUX_CHANGE["USD_TO_FC"]
+
 # ============================================================================
 # FONCTIONS DE CONVERSION DE SCHÉMA (Compatibilité ancien/nouveau format)
 # ============================================================================
@@ -1826,6 +1889,7 @@ async def initialiser_donnees_de_base():
     """Crée les plans Basic/Standard/Premium s'ils n'existent pas encore"""
     await init_subscription_plans()
     await db.sessions.create_index("token")
+    await charger_taux_change()
 
 # Authentication helper functions
 def hash_password(password: str) -> str:
@@ -2146,9 +2210,11 @@ async def init_demo_data_safe():
         if existing_taux == 0:
             taux_change = {
                 "id": str(uuid.uuid4()),
+                "devise_base": "USD",
+                "devise_cible": "FC",
                 "taux": 2800.0,
                 "date_creation": datetime.now(),
-                "date_modification": datetime.now()
+                "actif": True
             }
             await db.taux_change.insert_one(taux_change)
             print("✅ Taux de change initialisé")
@@ -2899,50 +2965,35 @@ async def ignorer_demande_reinitialisation(demande_id: str, current_user: dict =
     return {"message": "Demande ignorée"}
 
 # Routes Taux de change
+class TauxChangeMiseAJour(BaseModel):
+    taux: float
+
+
 @app.get("/api/taux-change", response_model=TauxChange)
 async def get_taux_change():
-    taux = await db.taux_change.find_one({"actif": True}, sort=[("date_creation", -1)])
+    taux = await _taux_actif()
     if not taux:
-        # Créer un taux par défaut
-        nouveau_taux = {
-            "id": str(uuid.uuid4()),
-            "devise_base": "USD",
-            "devise_cible": "FC",
-            "taux": 2800.0,
-            "date_creation": datetime.now(),
-            "actif": True
-        }
-        await db.taux_change.insert_one(nouveau_taux)
-        taux = nouveau_taux
-    
-    taux["id"] = str(taux["_id"]) if "_id" in taux else taux.get("id")
-    if "_id" in taux:
-        del taux["_id"]
+        return TauxChange(taux=TAUX_CHANGE["USD_TO_FC"])
+    # Garde le calcul aligné sur la base (autre processus, modification depuis un autre serveur)
+    _appliquer_taux(taux["taux"])
+    taux = dict(taux)
+    taux["id"] = taux.get("id") or str(taux.get("_id"))
+    taux.pop("_id", None)
     return TauxChange(**taux)
 
+
 @app.put("/api/taux-change", response_model=TauxChange)
-async def update_taux_change(nouveau_taux: float, current_user: dict = Depends(admin_support())):
-    """Mettre à jour le taux de change - Admin et Support uniquement"""
-    # Désactiver l'ancien taux
-    await db.taux_change.update_many({"actif": True}, {"$set": {"actif": False}})
-    
-    # Créer le nouveau taux
-    taux = {
-        "id": str(uuid.uuid4()),
-        "devise_base": "USD",
-        "devise_cible": "FC",
-        "taux": nouveau_taux,
-        "date_creation": datetime.now(),
-        "actif": True
-    }
-    
-    await db.taux_change.insert_one(taux)
-    
-    # Mettre à jour le cache
-    TAUX_CHANGE["USD_TO_FC"] = nouveau_taux
-    TAUX_CHANGE["FC_TO_USD"] = 1.0 / nouveau_taux
-    
-    return TauxChange(**taux)
+async def update_taux_change(donnees: TauxChangeMiseAJour, current_user: dict = Depends(admin_support())):
+    """Mettre à jour le taux de change (francs pour 1 USD) - Admin et Support uniquement"""
+    return TauxChange(**await enregistrer_taux_change(donnees.taux, current_user))
+
+
+@app.get("/api/taux-change/historique")
+async def historique_taux_change(current_user: dict = Depends(admin_support())):
+    """Les 20 derniers taux enregistrés, du plus récent au plus ancien"""
+    lignes = await db.taux_change.find({}, {"_id": 0}).sort("date_creation", -1).to_list(20)
+    return [{"taux": l.get("taux"), "date_creation": l.get("date_creation"), "modifie_par": l.get("modifie_par"),
+             "actif": l.get("actif", False)} for l in lignes]
 
 
 # ==========================================
@@ -3630,13 +3681,15 @@ async def enregistrer_paiement(donnees: PaiementCreate, current_user: dict = Dep
         raise HTTPException(status_code=400, detail="Le montant doit être supérieur à zéro")
 
     devise = (donnees.devise or "USD").upper()
+    # Une facture garde le taux du jour de sa création : payer son reste en FC la solde exactement
+    taux = taux_de_la_facture(facture)
     if devise == "FC":
         montant_fc = round(donnees.montant, 2)
-        montant_usd = round(donnees.montant * TAUX_CHANGE["FC_TO_USD"], 2)
+        montant_usd = round(donnees.montant / taux, 2)
     else:
         devise = "USD"
         montant_usd = round(donnees.montant, 2)
-        montant_fc = round(donnees.montant * TAUX_CHANGE["USD_TO_FC"], 2)
+        montant_fc = round(donnees.montant * taux, 2)
 
     deja_paye = float(facture.get("montant_paye_usd") or 0)
     reste = round(float(facture.get("total_ttc_usd") or 0) - deja_paye, 2)
@@ -5162,20 +5215,7 @@ async def get_parametres(current_user: dict = Depends(admin_support())):
 async def update_taux_change_parametres(taux_data: dict, current_user: dict = Depends(admin_support())):
     """Mettre à jour le taux de change - Support seulement"""
     try:
-        nouveau_taux = taux_data.get("taux")
-        if not nouveau_taux or nouveau_taux <= 0:
-            raise HTTPException(status_code=400, detail="Taux de change invalide")
-        
-        # Mettre à jour le taux global
-        TAUX_CHANGE["USD_TO_FC"] = float(nouveau_taux)
-        TAUX_CHANGE["FC_TO_USD"] = 1.0 / float(nouveau_taux)
-        
-        # Enregistrer l'historique (optionnel)
-        await db.taux_change_history.insert_one({
-            "taux": float(nouveau_taux),
-            "date_modification": datetime.utcnow(),
-            "modifie_par": current_user.get("email")
-        })
+        nouveau_taux = (await enregistrer_taux_change(taux_data.get("taux"), current_user))["taux"]
         
         return {
             "message": "Taux de change mis à jour avec succès",
@@ -5183,6 +5223,8 @@ async def update_taux_change_parametres(taux_data: dict, current_user: dict = De
             "date_modification": datetime.utcnow()
         }
     
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Erreur lors de la mise à jour du taux: {str(e)}")
 

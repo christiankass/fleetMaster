@@ -7,6 +7,7 @@ import axios from 'axios';
 import { getAccessToken } from '../services/authStorage';
 import { messageErreur } from '../services/messageErreur';
 import { aLeDroit, estModuleDroit, peutLire } from '../constants/droits';
+import { TAUX_PAR_DEFAUT } from '../services/taux';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
@@ -60,6 +61,8 @@ export const AppProvider = ({ children }) => {
  // Action demandée depuis un raccourci (ex. « rapport » pour Missions, « nouvelle » pour Cartes SIM),
  // exécutée par la rubrique une fois affichée
  const [actionEnAttente, setActionEnAttente] = useState(null);
+ // Taux de change USD -> FC configuré par l'admin (Paramètres > Taux de change)
+ const [tauxChange, setTauxChange] = useState(TAUX_PAR_DEFAUT);
  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -322,9 +325,7 @@ export const AppProvider = ({ children }) => {
  if (servicesRes.status === 'fulfilled') setServices(servicesRes.value.data || []);
  if (facturesRes.status === 'fulfilled') setFactures(facturesRes.value.data || []);
  if (statsRes.status === 'fulfilled') setStats(statsRes.value.data || {});
- if (tauxRes.status === 'fulfilled') {
- const taux = tauxRes.value.data;
- }
+ if (tauxRes.status === 'fulfilled' && tauxRes.value.data?.taux > 0) setTauxChange(tauxRes.value.data.taux);
  if (categoriesRes.status === 'fulfilled') setCategories(categoriesRes.value.data || categoriesRes.value || []);
  if (usersRes.status === 'fulfilled') setUsers(usersRes.value.data || []);
  if (paiementsRes.status === 'fulfilled') {
@@ -1328,7 +1329,7 @@ export const AppProvider = ({ children }) => {
  devis, setDevis, proformas, setProformas, missions, setMissions, opportunites, setOpportunites,
  mesOutils, setMesOutils, outils, setOutils, equipements, setEquipements,
  categories, setCategories, users, setUsers, simcards, setSimcards, chauffeurs, setChauffeurs, stats, setStats,
- missionStats, setMissionStats, actionEnAttente, setActionEnAttente,
+ missionStats, setMissionStats, actionEnAttente, setActionEnAttente, tauxChange, setTauxChange,
  loading, setLoading, entrepriseSettings, setEntrepriseSettings,
 
  // Navigation

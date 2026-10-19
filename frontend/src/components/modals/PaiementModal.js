@@ -2,6 +2,7 @@ import React from 'react';
 import ModalWrapper from './ModalWrapper';
 import { useApp } from '../../contexts/AppContext';
 import { CreditCard } from 'lucide-react';
+import { tauxDeLaFacture } from '../../services/taux';
 
 export const METHODES_PAIEMENT = {
  especes: 'Espèces',
@@ -11,8 +12,6 @@ export const METHODES_PAIEMENT = {
  cheque: 'Chèque'
 };
 
-const TAUX_USD_FC = 2800;
-
 const PaiementModal = () => {
  const {
  showPaiementModal,
@@ -20,7 +19,8 @@ const PaiementModal = () => {
  paiementForm,
  setPaiementForm,
  savePaiement,
- factures
+ factures,
+ tauxChange
  } = useApp();
 
  if (!showPaiementModal) return null;
@@ -29,6 +29,7 @@ const PaiementModal = () => {
  const total = facture?.total_ttc_usd || 0;
  const dejaPaye = facture?.montant_paye_usd || 0;
  const reste = Math.max(0, Math.round((total - dejaPaye) * 100) / 100);
+ const TAUX_USD_FC = tauxDeLaFacture(facture, tauxChange);
  const inputClass = "w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-green-500 focus:border-slate-900 ";
 
  const handleClose = () => setShowPaiementModal(false);
@@ -37,7 +38,7 @@ const PaiementModal = () => {
  const f = facturesOuvertes.find(x => x.id === id);
  const resteFacture = f ? Math.max(0, (f.total_ttc_usd || 0) - (f.montant_paye_usd || 0)) : '';
  const enFC = f?.devise === 'FC';
- setPaiementForm({ ...paiementForm, facture_id: id, devise: enFC ? 'FC' : 'USD', montant: f ? (enFC ? Math.round(resteFacture * TAUX_USD_FC) : Math.round(resteFacture * 100) / 100) : '' });
+ setPaiementForm({ ...paiementForm, facture_id: id, devise: enFC ? 'FC' : 'USD', montant: f ? (enFC ? Math.round(resteFacture * tauxDeLaFacture(f, tauxChange)) : Math.round(resteFacture * 100) / 100) : '' });
  };
  const changer = (champ, valeur) => setPaiementForm({ ...paiementForm, [champ]: valeur });
 
