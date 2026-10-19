@@ -24,6 +24,10 @@ const AccueilMobile = () => {
   const actions = filtrerActions(getActionsRapides(app), navigation, canAccessSection, user);
   const voitFinances = canAccessSection(navigation.find((n) => n.id === 'paiements') || { id: 'paiements', roles: ['admin'] });
   const peutCreerMission = peutAgir(user, ['admin', 'manager'], 'missions');
+  // Le technicien planifie ses propres installations
+  const creation = peutCreerMission
+    ? { libelle: 'Nouvelle mission', lancer: actions.find((a) => a.id === 'mission')?.lancer }
+    : { libelle: 'Planifier une installation', lancer: actions.find((a) => a.id === 'installation')?.lancer };
 
   const chiffres = useMemo(() => {
     const debutMois = new Date();
@@ -105,11 +109,11 @@ const AccueilMobile = () => {
               ? 'Aucune mission planifiée ou en cours.'
               : `${chiffres.enCours} mission${chiffres.enCours > 1 ? 's' : ''} planifiée${chiffres.enCours > 1 ? 's' : ''} ou en cours.`}
           </p>
-          <div className={`mt-4 grid gap-3 ${peutCreerMission ? 'grid-cols-2' : 'grid-cols-1'}`}>
+          <div className={`mt-4 grid gap-3 ${creation.lancer ? 'grid-cols-2' : 'grid-cols-1'}`}>
             <button onClick={() => setActiveSection('missions')} className="btn-rond">Voir les missions</button>
-            {peutCreerMission && (
-              <button onClick={actions.find((a) => a.id === 'mission')?.lancer} className="btn-rond btn-rond-plein">
-                Nouvelle mission
+            {creation.lancer && (
+              <button onClick={creation.lancer} className="btn-rond btn-rond-plein">
+                {creation.libelle}
               </button>
             )}
           </div>

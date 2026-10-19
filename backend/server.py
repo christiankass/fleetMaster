@@ -779,6 +779,7 @@ class SimCard(BaseModel):
     date_activation: Optional[str] = None
     vehicule_affecte: Optional[str] = None
     notes: Optional[str] = None
+    enregistre_par: Optional[str] = None  # technicien qui l'a enregistrée sur le terrain
 
 class Chauffeur(BaseModel):
     id: Optional[str] = None
@@ -2866,7 +2867,15 @@ async def get_simcards(current_user: dict = Depends(all_authenticated())):
     return simcards
 
 @app.post("/api/simcards", response_model=SimCard)
-async def create_simcard(simcard: SimCard, current_user: dict = Depends(manager_and_admin())):
+async def create_simcard(simcard: SimCard, current_user: dict = Depends(technicien_manager_admin())):
+    """Enregistrer une carte SIM - Technicien (sur le terrain), Manager et Admin"""
+    simcard.numero = simcard.numero.strip()
+    if not simcard.numero:
+        raise HTTPException(status_code=400, detail="Saisissez le numéro de la carte SIM")
+    if await db.simcards.find_one({"numero": simcard.numero}):
+        raise HTTPException(status_code=400, detail="Cette carte SIM est déjà enregistrée")
+    if current_user.get("role") == "technicien":
+        simcard.enregistre_par = _nom_technicien(current_user) or current_user.get("email")
     sim_dict = simcard.model_dump(by_alias=True, exclude={"id"})
     result = await db.simcards.insert_one(sim_dict)
     sim_dict.pop("_id", None)
@@ -7856,8 +7865,13 @@ async def get_mission_by_id(mission_id: str, current_user: dict = Depends(manage
     return Mission(**mission)
 
 @app.post("/api/missions", response_model=Mission)
-async def create_mission(mission: Mission, current_user: dict = Depends(manager_and_admin())):
-    """Créer une nouvelle mission - Manager et Admin"""
+async def create_mission(mission: Mission, current_user: dict = Depends(technicien_manager_admin())):
+    """Créer une nouvelle mission - Manager et Admin ; un technicien planifie ses propres installations"""
+    if current_user.get("role") == "technicien":
+        mission.technicien_id = current_user.get("id")
+        mission.statut = "planifiee"
+        mission.rapports_installation = []
+        mission.rapport_installation = mission.rapport_mission = None
     technicien = await _exiger_technicien(mission.technicien_id)
     mission.technicien_nom = _nom_technicien(technicien)
     mission.technicien_email = technicien.get("email")
@@ -7869,9 +7883,20 @@ async def create_mission(mission: Mission, current_user: dict = Depends(manager_
     
     return mission
 
+# Ce qu'un technicien peut reprogrammer sur sa propre mission (pas le statut, ni les rapports)
+CHAMPS_PLANIFICATION = ("titre", "province", "pays", "nombre_jours", "installation", "equipement", "vehicule",
+                        "date_debut", "date_fin", "client_id", "client_nom", "description", "outils_assignes")
+
 @app.put("/api/missions/{mission_id}", response_model=Mission)
-async def update_mission(mission_id: str, mission_data: Mission, current_user: dict = Depends(manager_and_admin())):
-    """Mettre à jour une mission - Manager et Admin"""
+async def update_mission(mission_id: str, mission_data: Mission, current_user: dict = Depends(technicien_manager_admin())):
+    """Mettre à jour une mission - Manager et Admin ; un technicien reprogramme ses missions non clôturées"""
+    if current_user.get("role") == "technicien":
+        mission = await _mission_pour_rapport(mission_id, current_user)
+        if mission.get("statut") in ("terminee", "annulee"):
+            raise HTTPException(status_code=400, detail="La mission est clôturée : elle ne peut plus être reprogrammée")
+        champs = mission_data.model_dump(include=set(CHAMPS_PLANIFICATION))
+        await db.missions.update_one({"_id": mission["_id"]}, {"$set": champs})
+        return await _mission_a_jour(mission)
     technicien = await _exiger_technicien(mission_data.technicien_id)
     mission_data.technicien_nom = _nom_technicien(technicien)
     mission_data.technicien_email = technicien.get("email")

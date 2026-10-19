@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
@@ -10,8 +10,13 @@ const SimCardsSection = () => {
  const { user: utilisateurConnecte } = useAuth();
  const estAdmin = ['admin'].includes(utilisateurConnecte?.role);
  const peutGerer = peutAgir(utilisateurConnecte, ['admin', 'manager'], 'simcards');
-  const { simcards, simcardForm, setSimcardForm, saveSimcard, deleteSimcard, editingSimcard, setEditingSimcard } = useApp();
+ // Le technicien enregistre les cartes SIM reçues sur le terrain (la modification reste à la gestion)
+ const estTechnicien = utilisateurConnecte?.role === 'technicien';
+ const peutEnregistrer = peutGerer || estTechnicien;
+  const { simcards, simcardForm, setSimcardForm, saveSimcard, deleteSimcard, editingSimcard, setEditingSimcard, actionEnAttente, setActionEnAttente } = useApp();
   const [showForm, setShowForm] = useState(false);
+  // Champs réservés à la gestion : le statut, et le véhicule (rempli par le rapport d'installation)
+  const formulaireComplet = peutGerer || !!editingSimcard;
 
   const handleEdit = (sim) => {
     setEditingSimcard(sim);
@@ -25,6 +30,13 @@ const SimCardsSection = () => {
     setShowForm(true);
   };
 
+  // Raccourci « SIM » de l'accueil : ouvrir le formulaire une fois la rubrique affichée
+  useEffect(() => {
+    if (actionEnAttente !== 'nouvelle-sim') return;
+    setActionEnAttente(null);
+    if (peutEnregistrer) handleAddNew();
+  }, [actionEnAttente]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     const success = await saveSimcard(e);
@@ -35,12 +47,15 @@ const SimCardsSection = () => {
     <div className="p-0 sm:p-6">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
         <h2 className="titre-page">Gestion des Cartes SIM</h2>
-        {peutGerer && (<button onClick={handleAddNew} className="btn-action"><Cpu size={16} aria-hidden="true" /> Nouvelle SIM</button>)}
+        {peutEnregistrer && (<button onClick={handleAddNew} className="btn-action"><Cpu size={16} aria-hidden="true" /> {estTechnicien ? 'Enregistrer une SIM' : 'Nouvelle SIM'}</button>)}
       </div>
 
       {showForm && (
         <div className="bg-white p-6 rounded-lg shadow-md mb-6">
-          <h3 className="text-lg font-semibold mb-4">{editingSimcard ? 'Modifier la carte SIM' : 'Ajouter une carte SIM'}</h3>
+          <h3 className="text-lg font-semibold mb-4">{editingSimcard ? 'Modifier la carte SIM' : estTechnicien ? 'Enregistrer une carte SIM' : 'Ajouter une carte SIM'}</h3>
+          {!formulaireComplet && (
+            <p className="text-sm text-gray-500 mb-4">La carte sera disponible dans vos rapports d'installation : le véhicule y sera rattaché à l'installation.</p>
+          )}
           <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Numéro de téléphone</label>
@@ -59,14 +74,14 @@ const SimCardsSection = () => {
               <label className="block text-sm font-medium text-gray-700 mb-1">Numéro de Puce / CCID</label>
               <input type="text" value={simcardForm.numero_puce_ccid} onChange={e => setSimcardForm({...simcardForm, numero_puce_ccid: e.target.value})} className="w-full p-2 border rounded" />
             </div>
-            <div>
+            {formulaireComplet && (<div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Statut</label>
               <select value={simcardForm.statut} onChange={e => setSimcardForm({...simcardForm, statut: e.target.value})} className="w-full p-2 border rounded">
                 <option value="Actif">Actif</option>
                 <option value="Inactif">Inactif</option>
                 <option value="Suspendu">Suspendu</option>
               </select>
-            </div>
+            </div>)}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Forfait (Data)</label>
               <input type="text" value={simcardForm.forfait} onChange={e => setSimcardForm({...simcardForm, forfait: e.target.value})} className="w-full p-2 border rounded" placeholder="Ex: 5Go / mois" />
@@ -75,10 +90,10 @@ const SimCardsSection = () => {
               <label className="block text-sm font-medium text-gray-700 mb-1">Date d'activation</label>
               <input type="date" value={simcardForm.date_activation} onChange={e => setSimcardForm({...simcardForm, date_activation: e.target.value})} className="w-full p-2 border rounded" />
             </div>
-            <div>
+            {formulaireComplet && (<div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Véhicule Affecté (Plaque)</label>
-              <input type="text" value={simcardForm.vehicule_affecte} onChange={e => setSimcardForm({...simcardForm, vehicule_affecte: e.target.value})} className="w-full p-2 border rounded" />
-            </div>
+              <input type="text" value={simcardForm.vehicule_affecte || ''} onChange={e => setSimcardForm({...simcardForm, vehicule_affecte: e.target.value})} className="w-full p-2 border rounded" />
+            </div>)}
             <div className="md:col-span-2 lg:col-span-3">
               <label className="block text-sm font-medium text-gray-700 mb-1">Notes</label>
               <textarea value={simcardForm.notes} onChange={e => setSimcardForm({...simcardForm, notes: e.target.value})} className="w-full p-2 border rounded" rows="2"></textarea>
@@ -108,7 +123,10 @@ const SimCardsSection = () => {
               <tr><td colSpan="6" className="px-6 py-4 text-center text-gray-500">Aucune carte SIM trouvée.</td></tr>
             ) : simcards.map((sim) => (
               <tr key={sim.id} className="hover:bg-gray-50">
-                <td className="px-6 py-4 whitespace-nowrap">{sim.numero}</td>
+                <td className="px-6 py-4 whitespace-nowrap">
+                  {sim.numero}
+                  {sim.enregistre_par && <div className="text-xs text-gray-500">Enregistrée par {sim.enregistre_par}</div>}
+                </td>
                 <td className="px-6 py-4 whitespace-nowrap"><span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">{sim.operateur}</span></td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{sim.numero_puce_ccid || '-'}</td>
                 <td className="px-6 py-4 whitespace-nowrap">

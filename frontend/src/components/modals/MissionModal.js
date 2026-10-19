@@ -1,7 +1,8 @@
 import React from 'react';
 import ModalWrapper from './ModalWrapper';
 import { useApp } from '../../contexts/AppContext';
-import { Target } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
+import { Target, CalendarPlus } from 'lucide-react';
 
 const MissionModal = () => {
  const {
@@ -18,6 +19,9 @@ const MissionModal = () => {
  saveMission
  } = useApp();
 
+ const { user } = useAuth();
+ // Le technicien planifie ses propres installations : il est le technicien assigné, le statut suit les rapports
+ const estTechnicien = user?.role === 'technicien';
  const techniciens = users?.filter(u => u.role === 'technicien') || [];
 
  // Nombre de jours calculé à partir des dates (bornes incluses), modifiable ensuite
@@ -52,17 +56,18 @@ const MissionModal = () => {
  <ModalWrapper
  isOpen={showMissionModal}
  onClose={handleClose}
- title={editingMission ? 'Modifier la mission' : 'Nouvelle mission'}
- subtitle="Planifier une intervention technique"
- icon={<Target size={20} aria-hidden="true" />}
+ title={estTechnicien ? (editingMission ? "Reprogrammer l'installation" : 'Planifier une installation') : (editingMission ? 'Modifier la mission' : 'Nouvelle mission')}
+ subtitle={estTechnicien ? 'Client, lieu, dates et véhicule à équiper' : 'Planifier une intervention technique'}
+ icon={estTechnicien ? <CalendarPlus size={20} aria-hidden="true" /> : <Target size={20} aria-hidden="true" />}
  iconBg=" bg-slate-500 "
  maxWidth="max-w-4xl"
  >
  <form onSubmit={saveMission} className="space-y-6">
  <div className="space-y-2">
- <label className="block text-sm font-medium text-gray-700 ">Titre de la mission *</label>
+ <label className="block text-sm font-medium text-gray-700 ">{estTechnicien ? "Titre de l'installation *" : 'Titre de la mission *'}</label>
  <input
  type="text"
+ placeholder={estTechnicien ? 'Ex. : Installation traceurs flotte Kinshasa' : undefined}
  value={missionForm.titre}
  onChange={(e) => setMissionForm({...missionForm, titre: e.target.value})}
  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-slate-900 focus:border-slate-900 "
@@ -87,6 +92,12 @@ const MissionModal = () => {
  ))}
  </select>
  </div>
+ {estTechnicien ? (
+ <div className="space-y-2">
+ <label className="block text-sm font-medium text-gray-700 ">Technicien</label>
+ <p className="px-3 py-2 border border-gray-200 bg-gray-50 rounded-lg text-gray-700">{`${user?.prenom || ''} ${user?.nom || ''}`.trim() || user?.email} (moi)</p>
+ </div>
+ ) : (
  <div className="space-y-2">
  <label className="block text-sm font-medium text-gray-700 ">Technicien assigné *</label>
  <select
@@ -107,6 +118,7 @@ const MissionModal = () => {
  <p className="text-xs text-red-600">Aucun technicien enregistré : créez un utilisateur avec le rôle « Technicien » (Paramètres, onglet « Utilisateurs &amp; Sessions ») pour pouvoir lui soumettre la mission.</p>
  )}
  </div>
+ )}
  </div>
 
  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -135,6 +147,18 @@ const MissionModal = () => {
  </div>
  </div>
 
+ <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+ <div className="space-y-2">
+ <label className="block text-sm font-medium text-gray-700 ">Installation prévue</label>
+ <input type="text" value={missionForm.installation || ''} onChange={(e) => setMissionForm({...missionForm, installation: e.target.value})} className="w-full px-3 py-2 border border-gray-300 rounded-lg " placeholder="Ex. : 5 traceurs GPS + coupe-moteur" />
+ </div>
+ <div className="space-y-2">
+ <label className="block text-sm font-medium text-gray-700 ">Véhicule(s) à équiper</label>
+ <input type="text" value={missionForm.vehicule || ''} onChange={(e) => setMissionForm({...missionForm, vehicule: e.target.value})} className="w-full px-3 py-2 border border-gray-300 rounded-lg " placeholder="Ex. : Toyota Hilux 1234AB01" />
+ </div>
+ </div>
+
+ {!estTechnicien && (
  <div className="space-y-2">
  <label className="block text-sm font-medium text-gray-700 ">Statut</label>
  <select value={missionForm.statut} onChange={(e) => setMissionForm({...missionForm, statut: e.target.value})} className="w-full px-3 py-2 border border-gray-300 rounded-lg ">
@@ -143,6 +167,7 @@ const MissionModal = () => {
  <option value="terminee"> Terminée</option>
  </select>
  </div>
+ )}
 
  {mesOutils && mesOutils.length > 0 && (
  <div className="space-y-2">
@@ -165,7 +190,7 @@ const MissionModal = () => {
 
  <div className="flex justify-end space-x-3 pt-4 border-t border-gray-200 ">
  <button type="button" onClick={handleClose} className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 ">Annuler</button>
- <button type="submit" className="px-4 py-2 bg-slate-500 text-white rounded-lg hover:bg-slate-900"> {editingMission ? 'Mettre à jour' : 'Enregistrer'}</button>
+ <button type="submit" className="px-4 py-2 bg-slate-500 text-white rounded-lg hover:bg-slate-900"> {editingMission ? 'Mettre à jour' : estTechnicien ? "Planifier l'installation" : 'Enregistrer'}</button>
  </div>
  </form>
  </ModalWrapper>

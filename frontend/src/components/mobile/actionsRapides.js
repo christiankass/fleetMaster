@@ -1,4 +1,4 @@
-import { FilePlus, UserPlus, Target, CreditCard } from 'lucide-react';
+import { FilePlus, UserPlus, Target, CreditCard, CalendarPlus, Cpu, ClipboardPen } from 'lucide-react';
 import { peutAgir } from '../../constants/droits';
 
 // Raccourcis de création partagés par l'accueil et le bouton central du téléphone.
@@ -7,7 +7,7 @@ export const getActionsRapides = (app) => {
   const {
     setActiveSection, setSelectedFactureTab, setShowFactureModal, closeAllModals,
     resetClientForm, setShowClientModal, setEditingMission, resetMissionForm,
-    setShowMissionModal, setPaiementForm, setShowPaiementModal,
+    setShowMissionModal, setPaiementForm, setShowPaiementModal, setActionEnAttente,
   } = app;
   return [
     {
@@ -25,6 +25,19 @@ export const getActionsRapides = (app) => {
     {
       id: 'mission', section: 'missions', label: 'Nouvelle mission', court: 'Mission', Icone: Target, gestion: true,
       lancer: () => { closeAllModals(); setEditingMission(null); resetMissionForm(); setShowMissionModal(true); },
+    },
+    // Raccourcis du technicien : planifier une installation, enregistrer une SIM, rapport d'installation
+    {
+      id: 'installation', section: 'missions', label: 'Planifier une installation', court: 'Installation', Icone: CalendarPlus, technicien: true,
+      lancer: () => { closeAllModals(); setEditingMission(null); resetMissionForm(); setShowMissionModal(true); },
+    },
+    {
+      id: 'sim', section: 'simcards', label: 'Enregistrer une carte SIM', court: 'SIM', Icone: Cpu, technicien: true,
+      lancer: () => { closeAllModals(); setActiveSection('simcards'); setActionEnAttente('nouvelle-sim'); },
+    },
+    {
+      id: 'rapport', section: 'missions', label: "Rapport d'installation", court: 'Rapport', Icone: ClipboardPen, technicien: true,
+      lancer: () => { closeAllModals(); setActiveSection('missions'); setActionEnAttente('rapport-installation'); },
     },
     {
       id: 'paiement', section: 'paiements', label: 'Encaisser un paiement', court: 'Paiement', Icone: CreditCard,
@@ -46,5 +59,6 @@ export const filtrerActions = (actions, navigation, canAccessSection, user) =>
     if (!rubrique || !canAccessSection(rubrique)) return false;
     if (a.id === 'client' && !peutAgir(user, ['admin', 'manager', 'comptable'], 'clients')) return false;
     if (a.gestion && !peutAgir(user, ['admin', 'manager'], a.section)) return false;
+    if (a.technicien && user?.role !== 'technicien') return false;
     return true;
   });
