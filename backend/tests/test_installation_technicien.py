@@ -88,3 +88,15 @@ def test_routes_ouvertes_au_technicien():
     from tests.test_droits import verifier
     assert verifier(server.technicien_manager_admin(), "/api/missions", {"role": "technicien"}) is True
     assert verifier(server.technicien_manager_admin(), "/api/simcards", {"role": "technicien"}) is True
+
+
+def test_technicien_enregistre_un_chauffeur_une_seule_fois(db):
+    async def scenario():
+        chauff = await server.create_chauffeur(
+            server.Chauffeur(nom="Mbuyi", prenom="Jean", numero_puce_demarrage=" 01A2B3C4 "), TECH)
+        assert chauff.numero_puce_demarrage == "01A2B3C4"
+        assert chauff.enregistre_par == "David Kanda"
+        with pytest.raises(server.HTTPException) as e:
+            await server.create_chauffeur(server.Chauffeur(nom="X", prenom="Y", numero_puce_demarrage="01A2B3C4"), TECH)
+        assert e.value.status_code == 400
+    asyncio.run(scenario())
