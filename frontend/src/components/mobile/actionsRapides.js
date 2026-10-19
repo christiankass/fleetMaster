@@ -1,4 +1,4 @@
-import { FilePlus, UserPlus, Target, CreditCard, CalendarPlus, Cpu, ClipboardPen, BadgeInfo, Wrench } from 'lucide-react';
+import { FilePlus, UserPlus, Target, CreditCard, CalendarPlus, Cpu, ClipboardPen, BadgeInfo, Wrench, Package } from 'lucide-react';
 import { peutAgir } from '../../constants/droits';
 
 // Raccourcis de création partagés par l'accueil et le bouton central du téléphone.
@@ -26,7 +26,7 @@ export const getActionsRapides = (app) => {
       id: 'mission', section: 'missions', label: 'Nouvelle mission', court: 'Mission', Icone: Target, gestion: true,
       lancer: () => { closeAllModals(); setEditingMission(null); resetMissionForm(); setShowMissionModal(true); },
     },
-    // Raccourcis du technicien : planifier une installation, enregistrer une SIM, un chauffeur ou un outil, rapport d'installation
+    // Raccourcis du technicien : planifier une installation, enregistrer une SIM, un chauffeur, un outil ou un équipement, rapport d'installation
     {
       id: 'installation', section: 'missions', label: 'Planifier une installation', court: 'Installation', Icone: CalendarPlus, technicien: true,
       lancer: () => { closeAllModals(); setEditingMission(null); resetMissionForm(); setShowMissionModal(true); },
@@ -42,6 +42,10 @@ export const getActionsRapides = (app) => {
     {
       id: 'outil', section: 'tools', label: 'Enregistrer un outil', court: 'Outil', Icone: Wrench, technicien: true,
       lancer: () => { closeAllModals(); setActiveSection('tools'); setActionEnAttente('nouvel-outil'); },
+    },
+    {
+      id: 'equipement', section: 'tools', label: 'Enregistrer un équipement', court: 'Équipement', Icone: Package, technicien: true,
+      lancer: () => { closeAllModals(); setActiveSection('tools'); setActionEnAttente('nouvel-equipement'); },
     },
     {
       id: 'rapport', section: 'missions', label: "Rapport d'installation", court: 'Rapport', Icone: ClipboardPen, technicien: true,

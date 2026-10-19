@@ -88,7 +88,7 @@ const AccueilMobile = () => {
             </div>
           )}
           {actions.length > 0 && (
-            <div className={`grid ${actions.length === 5 ? 'grid-cols-5' : 'grid-cols-4'} gap-1 px-2 py-4`}>
+            <div className={`grid ${actions.length === 6 ? 'grid-cols-3' : actions.length === 5 ? 'grid-cols-5' : 'grid-cols-4'} gap-1 px-2 py-4`}>
               {actions.map(({ id, court, Icone, lancer }) => (
                 <button key={id} onClick={lancer} className="flex flex-col items-center gap-2 rounded-xl py-1">
                   <span className="icone-ronde"><Icone size={22} aria-hidden="true" /></span>
