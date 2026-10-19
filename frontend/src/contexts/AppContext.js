@@ -157,7 +157,7 @@ export const AppProvider = ({ children }) => {
  const [missionForm, setMissionForm] = useState({
  titre: '', province: '', pays: '', nombre_jours: 1, installation: '', equipement: '',
  vehicule: '', moto: '', rapport_installation: '', rapport_mission: '', outil_installation: '',
- autres: '', client_id: '', technicien_id: '', statut: 'planifiee', outils_assignes: [],
+ autres: '', client_id: '', technicien_id: '', statut: 'planifiee', outils_assignes: [], type_intervention: 'mission',
  date_debut: '', date_fin: '', description: ''
  });
  const [paiementForm, setPaiementForm] = useState({
@@ -702,7 +702,8 @@ export const AppProvider = ({ children }) => {
  setShowMissionModal(false);
  resetMissionForm();
  setEditingMission(null);
- showNotification(editingMission ? 'Mission modifiée avec succès' : 'Mission créée avec succès');
+ const libelle = missionForm.type_intervention === 'installation' ? 'Installation' : 'Mission';
+ showNotification(`${libelle} ${editingMission ? 'modifiée' : 'enregistrée'} avec succès`);
  return true;
  } catch (error) {
  console.error('Erreur sauvegarde mission:', error);
@@ -1160,7 +1161,8 @@ export const AppProvider = ({ children }) => {
 
  const canAccessSection = useCallback((section) => {
  // Les modules ont des droits cochables par personne, en plus du rôle
- if (estModuleDroit(section.id)) return aLeDroit(user, section.id);
+ const module = section.module || section.id;
+ if (estModuleDroit(module)) return aLeDroit(user, module);
  if (!section.roles || section.roles.length === 0) return true;
  return section.roles.includes(user?.role);
  }, [user]);

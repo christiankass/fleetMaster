@@ -32,6 +32,7 @@ def test_technicien_planifie_une_installation_pour_lui_meme(db):
             _mission(technicien_id="t2", statut="terminee", rapports_installation=[{"id": "x"}]), TECH)
         assert mission.technicien_id == "t1"
         assert mission.technicien_nom
+        assert mission.type_intervention == "installation"
         assert mission.statut == "planifiee"
         assert mission.rapports_installation == []
     asyncio.run(scenario())
@@ -42,6 +43,9 @@ def test_manager_garde_le_technicien_choisi(db):
         await _techniciens(db)
         mission = await server.create_mission(_mission(technicien_id="t2"), {"id": "m1", "role": "manager"})
         assert mission.technicien_id == "t2"
+        assert mission.type_intervention == "mission"
+        inst = await server.create_mission(_mission(technicien_id="t2", type_intervention="installation"), {"id": "m1", "role": "manager"})
+        assert inst.type_intervention == "installation"
     asyncio.run(scenario())
 
 
@@ -130,4 +134,22 @@ def test_technicien_enregistre_un_equipement(db):
         # Une modification par le manager garde « enregistré par »
         await server.update_equipement(eq.id, server.Equipement(nom="Traceur GPS 4G"), {"email": "m@x.y", "role": "manager"})
         assert (await db.equipements.find_one({"id": eq.id}))["enregistre_par"] == "David Kanda"
+    asyncio.run(scenario())
+
+
+def test_ancienne_mission_sans_type_reste_une_mission(db):
+    async def scenario():
+        await db.missions.insert_one({"id": "old", "titre": "Ancienne", "province": "K", "pays": "RDC", "nombre_jours": 1})
+        missions = await server.get_missions({"id": "a", "role": "admin", "email": "a@x.y"})
+        assert [m.type_intervention for m in missions] == ["mission"]
+    asyncio.run(scenario())
+
+
+def test_technicien_ne_change_pas_le_type_en_reprogrammant(db):
+    async def scenario():
+        await _techniciens(db)
+        await db.missions.insert_one({"id": "m1", "titre": "A", "province": "K", "pays": "RDC", "nombre_jours": 1,
+                                      "technicien_id": "t1", "type_intervention": "installation"})
+        maj = await server.update_mission("m1", _mission(type_intervention="mission"), TECH)
+        assert maj.type_intervention == "installation"
     asyncio.run(scenario())

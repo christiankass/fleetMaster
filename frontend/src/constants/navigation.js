@@ -6,6 +6,7 @@ import {
  Settings, 
  FileText, 
  Target, 
+ CalendarCheck, 
  CreditCard, 
  CircleDollarSign, 
  ClipboardList, 
@@ -29,6 +30,8 @@ export const getNavigationItems = (t) => [
  { id: 'factures', label: t('nav.invoices'), icon: <FileText size={20} />, roles: ['admin', 'manager', 'comptable'] },
  { id: 'paiements', label: 'Paiements', icon: <CreditCard size={20} />, roles: ['admin', 'manager', 'comptable'] },
  { id: 'missions', label: 'Missions', icon: <Target size={20} />, roles: [] },
+ // Mêmes droits que les missions (module « missions »)
+ { id: 'installations', label: 'Installations', icon: <CalendarCheck size={20} />, roles: [], module: 'missions' },
  { id: 'sales', label: t('nav.sales'), icon: <CircleDollarSign size={20} />, roles: ['admin', 'manager'] },
  { id: 'caisse', label: 'Caisse', icon: <Wallet size={20} />, roles: ['admin', 'manager', 'comptable'] },
   { id: 'tools', label: t('nav.tools'), icon: <Wrench size={20} />, roles: ['admin', 'manager', 'technicien'] },
