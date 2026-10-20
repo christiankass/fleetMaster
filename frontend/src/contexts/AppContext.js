@@ -9,6 +9,9 @@ import { messageErreur } from '../services/messageErreur';
 import { aLeDroit, estModuleDroit, peutLire } from '../constants/droits';
 import { TAUX_PAR_DEFAUT } from '../services/taux';
 
+// Rappel des renouvellements d'abonnement : une fois par session
+let rappelRenouvellementFait = false;
+
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
 // Création du context
@@ -333,7 +336,16 @@ export const AppProvider = ({ children }) => {
  setPaiements(paiementsData?.paiements || (Array.isArray(paiementsData) ? paiementsData : []));
  }
  if (devisRes.status === 'fulfilled') setDevis(devisRes.value.data || []);
- if (proformasRes.status === 'fulfilled') setProformas(proformasRes.value.data || []);
+ if (proformasRes.status === 'fulfilled') {
+ setProformas(proformasRes.value.data || []);
+ // Proformas de renouvellement préparés automatiquement : un rappel par session
+ const aRenouveler = (proformasRes.value.data || []).filter(p => p.renouvellement && p.statut === 'brouillon');
+ if (aRenouveler.length > 0 && !rappelRenouvellementFait) {
+ rappelRenouvellementFait = true;
+ addNotification('warning', 'Abonnements à renouveler',
+ `${aRenouveler.length} proforma${aRenouveler.length > 1 ? 's' : ''} de renouvellement à valider dans Factures, onglet Proformas.`);
+ }
+ }
  if (missionsRes.status === 'fulfilled') {
  const missionsData = missionsRes.value.data || [];
  setMissions(missionsData);
@@ -380,7 +392,7 @@ export const AppProvider = ({ children }) => {
  } finally {
  setLoading(false);
  }
- }, [user, apiCall, showNotification, t]);
+ }, [user, apiCall, showNotification, addNotification, t]);
 
  // ===== RESET FORMULAIRES =====
  const resetClientForm = useCallback(() => {
