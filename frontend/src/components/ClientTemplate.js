@@ -8,10 +8,16 @@ const ClientTemplate = ({ client, entreprise }) => {
  return date.toISOString().split('T')[0];
  };
 
- // Les anciennes lignes « véhicule » restées vides n'apparaissent pas sur la fiche
- const vehicules = (client?.vehicules || []).filter(v =>
- ['marque', 'modele', 'plaque', 'numero_chassis'].some(champ => (v?.[champ] || '').trim())
- );
+ // Même contenu que « Détails du client » : tous les véhicules, même ceux sans marque ni modèle
+ const vehicules = Array.isArray(client?.vehicules) ? client.vehicules : [];
+ const forfaitsActifs = vehicules.filter(v => v?.formule).length;
+ const nomComplet = [client?.prenom, client?.nom, client?.postnom].filter(Boolean).join(' ');
+ const adresse = [client?.adresse, [client?.ville, client?.pays].filter(Boolean).join(' - ')].filter(Boolean).join(', ');
+ const valeur = (v) => (v && String(v).trim()) || '—';
+
+ const cellLabel = { padding: '7px 10px', fontWeight: 'bold', backgroundColor: '#f2f2f2', border: '1px solid #cccccc', width: '22%', fontSize: '10pt' };
+ const cellValeur = { padding: '7px 10px', border: '1px solid #cccccc', fontSize: '10pt', wordBreak: 'break-word' };
+ const titreSection = { fontSize: '14pt', fontWeight: 'bold', color: '#002654', marginBottom: '10px' };
 
  return (
  <div className="client-template" style={{
@@ -23,7 +29,9 @@ const ClientTemplate = ({ client, entreprise }) => {
  fontFamily: 'Arial, Helvetica, sans-serif',
  fontSize: '11pt',
  color: '#000',
- position: 'relative'
+ position: 'relative',
+ display: 'flex',
+ flexDirection: 'column'
  }}>
  {/* En-tête - EXACT comme facture */}
  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '30px' }}>
@@ -39,28 +47,41 @@ const ClientTemplate = ({ client, entreprise }) => {
  </div>
  </div>
 
- {/* Titre - EXACT comme facture */}
- <div style={{ marginBottom: '20px' }}>
- <div style={{ fontSize: '24pt', fontWeight: 'bold', color: '#002654', marginBottom: '10px' }}>
+ {/* Titre */}
+ <div style={{ fontSize: '24pt', fontWeight: 'bold', color: '#002654', marginBottom: '16px' }}>
  FICHE CLIENT
  </div>
- <div style={{ marginBottom: '8px' }}>
- <span style={{ fontWeight: 'bold' }}>Date d'inscription : </span>
- <span>{formatDate(client?.date_creation)}</span>
- </div>
- <div style={{ marginBottom: '20px' }}>
- <span style={{ fontWeight: 'bold' }}>Email : </span>
- <span>{client?.email || 'N/A'}</span>
- <span style={{ marginLeft: '20px', fontWeight: 'bold' }}>Téléphone : </span>
- <span>{client?.telephone || 'N/A'}</span>
- </div>
- </div>
+
+ {/* Informations personnelles et parc automobile (comme « Détails du client ») */}
+ <div style={titreSection}>Informations du client</div>
+ <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '20px' }}>
+ <tbody>
+ <tr>
+ <td style={cellLabel}>Nom complet</td><td style={cellValeur}>{valeur(nomComplet)}</td>
+ <td style={cellLabel}>Date d'inscription</td><td style={cellValeur}>{valeur(formatDate(client?.date_creation))}</td>
+ </tr>
+ <tr>
+ <td style={cellLabel}>Email</td><td style={cellValeur}>{valeur(client?.email)}</td>
+ <td style={cellLabel}>Téléphone</td><td style={cellValeur}>{valeur(client?.telephone)}</td>
+ </tr>
+ <tr>
+ <td style={cellLabel}>Adresse</td><td style={cellValeur} colSpan={3}>{valeur(adresse)}</td>
+ </tr>
+ <tr>
+ <td style={cellLabel}>Nombre de véhicules</td><td style={{ ...cellValeur, fontWeight: 'bold' }}>{vehicules.length}</td>
+ <td style={cellLabel}>Forfaits actifs</td><td style={{ ...cellValeur, fontWeight: 'bold' }}>{forfaitsActifs}</td>
+ </tr>
+ <tr>
+ <td style={cellLabel}>Statut client</td><td style={cellValeur} colSpan={3}>Actif</td>
+ </tr>
+ </tbody>
+ </table>
 
  {/* Véhicules - Format tableau comme facture */}
  {vehicules.length > 0 && (
  <div>
- <div style={{ fontSize: '14pt', fontWeight: 'bold', color: '#002654', marginBottom: '10px' }}>
- Véhicules du client
+ <div style={titreSection}>
+ Détail des véhicules
  </div>
  <table style={{
  width: '100%',
@@ -82,11 +103,11 @@ const ClientTemplate = ({ client, entreprise }) => {
  {vehicules.map((vehicule, index) => (
  <tr key={index} style={{ borderBottom: '1px solid #cccccc' }}>
  <td style={{ padding: '10px 8px', textAlign: 'center', borderRight: '1px solid #cccccc' }}>{index + 1}</td>
- <td style={{ padding: '10px 8px', borderRight: '1px solid #cccccc' }}>{vehicule.marque || 'N/A'}</td>
- <td style={{ padding: '10px 8px', borderRight: '1px solid #cccccc' }}>{vehicule.modele || 'N/A'}</td>
- <td style={{ padding: '10px 8px', fontWeight: 'bold', borderRight: '1px solid #cccccc' }}>{vehicule.plaque || 'N/A'}</td>
- <td style={{ padding: '10px 8px', fontSize: '9pt', color: '#666', borderRight: '1px solid #cccccc' }}>{vehicule.numero_chassis || 'N/A'}</td>
- <td style={{ padding: '10px 8px', textAlign: 'center', fontWeight: 'bold' }}>{vehicule.formule || 'Basic'}</td>
+ <td style={{ padding: '10px 8px', borderRight: '1px solid #cccccc' }}>{valeur(vehicule.marque)}</td>
+ <td style={{ padding: '10px 8px', borderRight: '1px solid #cccccc' }}>{valeur(vehicule.modele)}</td>
+ <td style={{ padding: '10px 8px', fontWeight: 'bold', borderRight: '1px solid #cccccc' }}>{valeur(vehicule.plaque)}</td>
+ <td style={{ padding: '10px 8px', fontSize: '9pt', color: '#666', borderRight: '1px solid #cccccc' }}>{valeur(vehicule.numero_chassis)}</td>
+ <td style={{ padding: '10px 8px', textAlign: 'center', fontWeight: 'bold' }}>{valeur(vehicule.formule)}</td>
  </tr>
  ))}
  </tbody>
@@ -106,10 +127,7 @@ const ClientTemplate = ({ client, entreprise }) => {
 
  {/* Footer - EXACT comme facture */}
  <div style={{
- position: 'absolute',
- bottom: '30px',
- left: '40px',
- right: '40px',
+ marginTop: 'auto',
  borderTop: '2px solid #002654',
  paddingTop: '20px',
  fontSize: '9pt',
@@ -139,7 +157,7 @@ const ClientTemplate = ({ client, entreprise }) => {
  </div>
  </div>
 
- <style>{`@media print { .client-template { width: 210mm; height: 297mm; margin: 0; padding: 30px 40px; } body { margin: 0; padding: 0; } }`}</style>
+ <style>{`@media print { .client-template { width: 210mm; min-height: 297mm; margin: 0; padding: 30px 40px; } body { margin: 0; padding: 0; } }`}</style>
  </div>
  );
 };
