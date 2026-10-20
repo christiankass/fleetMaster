@@ -13,10 +13,25 @@ const estIOS = () =>
   /iphone|ipad|ipod/i.test(window.navigator.userAgent) ||
   (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
 
-let etat = { peutInstaller: false, ios: false, installee: false };
+const estMobile = () => /android|iphone|ipad|ipod|mobile/i.test(window.navigator.userAgent) || estIOS();
+
+// Navigateur à guider pas à pas quand le bouton « Installer » n'est pas proposé
+const aideManuelle = () => {
+  const ua = window.navigator.userAgent;
+  if (estIOS()) {
+    if (/CriOS/i.test(ua)) return 'ios-chrome';
+    if (/FxiOS|EdgiOS|OPiOS/i.test(ua)) return 'ios-autre';
+    return 'ios-safari';
+  }
+  if (estMobile()) return /SamsungBrowser/i.test(ua) ? 'samsung' : 'android';
+  return null;
+};
+
+let etat = { peutInstaller: false, aide: null, installee: false };
 
 const calculer = () => {
-  etat = { peutInstaller: !!invite, ios: estIOS() && !estAutonome(), installee: estAutonome() };
+  const installee = estAutonome();
+  etat = { peutInstaller: !!invite, aide: installee || invite ? null : aideManuelle(), installee };
   abonnes.forEach((f) => f());
 };
 
