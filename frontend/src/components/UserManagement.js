@@ -256,20 +256,21 @@ const UserManagement = () => {
  }
 
  return (
- <div className="space-y-6">
- <div className="flex items-center justify-between">
- <div className="flex items-center space-x-4 mb-6">
- <div className="bg-white border-2 border-gray-300 p-3 rounded-xl">
+ <div className="space-y-4 sm:space-y-6">
+ <div className="flex items-center justify-between gap-3">
+ <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+ <div className="hidden sm:block bg-white border-2 border-gray-300 p-3 rounded-xl">
  <Users className="w-8 h-8 text-slate-800" />
  </div>
  <h2 className="titre-page">Gestion des utilisateurs</h2>
  </div>
  <button
  onClick={() => setShowModal(true)}
- className="bg-white border-2 border-gray-300 text-gray-800 px-6 py-3 rounded-xl font-semibold hover:border-gray-400 hover:shadow-md transition-all duration-300 flex items-center space-x-2"
+ className="shrink-0 bg-white border-2 border-gray-300 text-gray-800 px-3 py-2 sm:px-6 sm:py-3 rounded-xl font-semibold hover:border-gray-400 hover:shadow-md transition-all duration-300 flex items-center gap-2 whitespace-nowrap"
  >
- <span><UserPlus className="w-5 h-5" aria-hidden="true" /></span>
- <span>Nouvel utilisateur</span>
+ <UserPlus className="w-5 h-5" aria-hidden="true" />
+ <span className="sm:hidden">Ajouter</span>
+ <span className="hidden sm:inline">Nouvel utilisateur</span>
  </button>
  </div>
 
@@ -297,7 +298,55 @@ const UserManagement = () => {
  <div className="text-gray-500 text-lg">Aucun utilisateur trouvé. Créez votre premier utilisateur !</div>
  </div>
  ) : (
- <div className="overflow-x-auto">
+ <>
+ {/* Téléphone : une fiche compacte par utilisateur */}
+ <ul className="sm:hidden divide-y divide-gray-200">
+ {users.map((userItem) => (
+ <li key={userItem.id} className="p-3">
+ <div className="flex items-center gap-3">
+ <div className={`h-10 w-10 shrink-0 rounded-full flex items-center justify-center ${getRoleAvatarBg(userItem.role)} overflow-hidden text-gray-700 font-bold`}>
+ {userItem.avatar_url ? (<img src={`${userItem.avatar_url}`} alt="Avatar" className="w-full h-full object-cover" />) : (getRoleEmoji(userItem.role))}
+ </div>
+ <div className="min-w-0 flex-1">
+ <p className="font-semibold text-gray-900 truncate">{userItem.prenom} {userItem.nom}</p>
+ <p className="text-sm text-gray-600 truncate">{userItem.email}</p>
+ </div>
+ </div>
+ <div className="mt-2 flex flex-wrap items-center gap-2">
+ {getRoleBadge(userItem.role)}
+ <span className="px-3 py-1 text-xs font-semibold rounded-full bg-white border border-gray-300 text-gray-800">
+ {userItem.is_active ? <><CheckCircle className="inline w-4 h-4 mr-1" /> Actif</> : <><XCircle className="inline w-4 h-4 mr-1" /> Inactif</>}
+ </span>
+ {userItem.role !== 'admin' && Object.keys(droitsDifferentsDuRole(userItem.role, userItem.permissions)).length > 0 && (
+ <span className="text-xs text-amber-700">Droits personnalisés</span>
+ )}
+ </div>
+ <div className="mt-2 flex items-center justify-between gap-2">
+ <span className="text-xs text-gray-500">
+ Connexion : {userItem.derniere_connexion ? new Date(userItem.derniere_connexion).toLocaleDateString('fr-FR') : 'jamais'}
+ </span>
+ <div className="flex gap-2">
+ <button
+ onClick={() => handleEdit(userItem)}
+ className="bg-white border border-gray-300 text-gray-800 px-3 py-1.5 rounded-lg font-semibold hover:border-gray-400 text-xs"
+ >
+ Modifier
+ </button>
+ {userItem.id !== user.id && (
+ <button
+ onClick={() => handleDelete(userItem.id)}
+ className="bg-white border border-gray-300 text-gray-800 px-3 py-1.5 rounded-lg font-semibold hover:border-gray-400 text-xs"
+ >
+ Supprimer
+ </button>
+ )}
+ </div>
+ </div>
+ </li>
+ ))}
+ </ul>
+
+ <div className="hidden sm:block overflow-x-auto">
  <table className="tableau-fiches w-full">
  <thead className="bg-gray-50 ">
  <tr>
@@ -361,6 +410,7 @@ const UserManagement = () => {
  </tbody>
  </table>
  </div>
+ </>
  )}
  </div>
 

@@ -28,7 +28,7 @@ const Header = () => {
  } = useApp();
 
  const navigationItems = getNavigationItems(t);
- const { peutInstaller, ios } = useInstallation();
+ const { peutInstaller, aide } = useInstallation();
 
  return (
  <header className="bg-white/80 backdrop-blur-md shadow-sm border-b border-slate-200/50 px-4 lg:px-6 py-4 mobile-header-compact flex-shrink-0 sticky top-0 z-30">
@@ -86,7 +86,7 @@ const Header = () => {
  
 
  {/* Bouton installer l'application (écran d'accueil) */}
- {(peutInstaller || ios) && (
+ {(peutInstaller || aide) && (
  <button
  onClick={() => window.dispatchEvent(new Event(EVENEMENT_INSTALLER))}
  className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"

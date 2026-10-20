@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Download, Share, SquarePlus, X } from 'lucide-react';
+import { Download, EllipsisVertical, Menu, Share, SquarePlus, X } from 'lucide-react';
 import { useInstallation, lancerInstallation } from '../services/installation';
 
 const CLE_MASQUEE = 'installation_masquee';
@@ -9,9 +9,20 @@ const lireMasquee = () => {
   try { return localStorage.getItem(CLE_MASQUEE) === '1'; } catch { return false; }
 };
 
+const icone = (Icone, label) => <Icone size={14} className="inline -mt-0.5" aria-label={label} />;
+
+// Étapes à suivre quand le navigateur ne propose pas lui-même l'installation
+const ETAPES = {
+  'ios-safari': <>Dans Safari, touchez {icone(Share, 'Partager')} <strong>Partager</strong>, puis {icone(SquarePlus)} <strong>Sur l'écran d'accueil</strong>.</>,
+  'ios-chrome': <>Dans Chrome, touchez {icone(Share, 'Partager')} <strong>Partager</strong> en haut à droite de la barre d'adresse, puis {icone(SquarePlus)} <strong>Ajouter à l'écran d'accueil</strong>. Si vous ne le voyez pas, ouvrez ce site dans Safari.</>,
+  'ios-autre': <>Touchez {icone(Share, 'Partager')} <strong>Partager</strong>, puis {icone(SquarePlus)} <strong>Sur l'écran d'accueil</strong>. Si vous ne le voyez pas, ouvrez ce site dans Safari.</>,
+  android: <>Dans Chrome, touchez le menu {icone(EllipsisVertical, 'Menu')} en haut à droite, puis <strong>Installer l'application</strong> ou <strong>Ajouter à l'écran d'accueil</strong>.</>,
+  samsung: <>Touchez le menu {icone(Menu, 'Menu')} en bas, puis <strong>Ajouter la page à</strong> et <strong>Écran d'accueil</strong>.</>,
+};
+
 // Bandeau proposant d'ajouter l'application à l'écran d'accueil
 const InstallationApp = () => {
-  const { peutInstaller, ios, installee } = useInstallation();
+  const { peutInstaller, aide, installee } = useInstallation();
   const [masquee, setMasquee] = useState(lireMasquee);
   const [ouverte, setOuverte] = useState(false);
 
@@ -21,7 +32,7 @@ const InstallationApp = () => {
     return () => window.removeEventListener(EVENEMENT_INSTALLER, ouvrir);
   }, []);
 
-  if (installee || !(peutInstaller || ios) || (masquee && !ouverte)) return null;
+  if (installee || !(peutInstaller || aide) || (masquee && !ouverte)) return null;
 
   const fermer = () => {
     setOuverte(false);
@@ -39,13 +50,10 @@ const InstallationApp = () => {
         <img src="/icons/icon-192.png" alt="" className="w-12 h-12 rounded-xl border border-slate-100 flex-shrink-0" />
         <div className="flex-1 min-w-0">
           <p className="font-semibold text-slate-900">Installer FleetMaster</p>
-          {ios && !peutInstaller ? (
-            <p className="text-sm text-slate-600 mt-1">
-              Dans Safari, touchez <Share size={14} className="inline -mt-0.5" aria-label="Partager" /> <strong>Partager</strong>,
-              puis <SquarePlus size={14} className="inline -mt-0.5" aria-hidden="true" /> <strong>Sur l'écran d'accueil</strong>.
-            </p>
-          ) : (
+          {peutInstaller ? (
             <p className="text-sm text-slate-600 mt-1">Ajoutez l'application à votre écran d'accueil pour l'ouvrir comme une vraie application.</p>
+          ) : (
+            <p className="text-sm text-slate-600 mt-1">{ETAPES[aide]}</p>
           )}
         </div>
         <button onClick={fermer} className="p-1 text-slate-400 hover:text-slate-600 rounded-lg" title="Fermer" aria-label="Fermer">
