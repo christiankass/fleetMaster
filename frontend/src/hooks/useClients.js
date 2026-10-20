@@ -40,7 +40,7 @@ export const useClients = ({
  savedClient = { ...editingClient, ...clientForm };
  } else {
  const vehiculesWithFormules = clientForm.vehicules?.filter(v => 
- v.formule && v.formule !== '' && v.marque && v.modele
+ v.formule && v.formule !== '' && ((v.marque && v.modele) || v.date_reabonnement)
  ) || [];
  
  if (vehiculesWithFormules.length > 0) {
