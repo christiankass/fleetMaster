@@ -1,7 +1,7 @@
 import React from 'react';
 import LogoEntreprise from './LogoEntreprise';
 
-const ClientTemplate = ({ client, entreprise }) => {
+const ClientTemplate = ({ client, entreprise, abonnements = [], factures = [] }) => {
  const formatDate = (dateString) => {
  if (!dateString) return '';
  const date = new Date(dateString);
@@ -18,6 +18,25 @@ const ClientTemplate = ({ client, entreprise }) => {
  const cellLabel = { padding: '7px 10px', fontWeight: 'bold', backgroundColor: '#f2f2f2', border: '1px solid #cccccc', width: '22%', fontSize: '10pt' };
  const cellValeur = { padding: '7px 10px', border: '1px solid #cccccc', fontSize: '10pt', wordBreak: 'break-word' };
  const titreSection = { fontSize: '14pt', fontWeight: 'bold', color: '#002654', marginBottom: '10px' };
+ const th = { padding: '7px 6px', textAlign: 'left', fontWeight: 'bold', border: '1px solid #cccccc', fontSize: '9pt', backgroundColor: '#e6e6e6' };
+ const td = { padding: '7px 6px', border: '1px solid #cccccc', fontSize: '9pt' };
+ const usd = (n) => `${Number(n || 0).toFixed(2)} $`;
+
+ // Abonnement de chaque véhicule (l'actif en priorité), relié par l'index du véhicule
+ const abonnementDu = (index) => {
+ const duVehicule = (abonnements || []).filter(a => a.vehicle_index === index);
+ return duVehicule.find(a => a.status === 'active') || duVehicule[0];
+ };
+ const STATUTS_ABONNEMENT = { active: 'Actif', suspended: 'Suspendu', cancelled: 'Annulé', expired: 'Expiré' };
+
+ // Factures du client (hors devis et proformas, hors factures annulées)
+ const facturesClient = (factures || []).filter(f => {
+ const numero = f.numero || f.numero_facture || '';
+ return !numero.startsWith('DEVIS') && !numero.startsWith('PRO') && f.statut !== 'annulee';
+ });
+ const STATUTS_FACTURE = { brouillon: 'Brouillon', envoyee: 'Envoyée', partiellement_payee: 'Partiellement payée', payee: 'Payée' };
+ const totalFactures = facturesClient.reduce((t, f) => t + (f.total_ttc_usd || 0), 0);
+ const totalPaye = facturesClient.reduce((t, f) => t + (f.montant_paye_usd || 0), 0);
 
  return (
  <div className="client-template" style={{
@@ -77,42 +96,84 @@ const ClientTemplate = ({ client, entreprise }) => {
  </tbody>
  </table>
 
- {/* Véhicules - Format tableau comme facture */}
+ {/* Véhicules et leur abonnement */}
  {vehicules.length > 0 && (
  <div>
- <div style={titreSection}>
- Détail des véhicules
- </div>
- <table style={{
- width: '100%',
- borderCollapse: 'collapse',
- marginBottom: '20px',
- border: '1px solid #cccccc'
- }}>
+ <div style={titreSection}>Détail des véhicules et abonnements</div>
+ <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '20px' }}>
  <thead>
- <tr style={{ backgroundColor: '#e6e6e6' }}>
- <th style={{ padding: '10px 8px', textAlign: 'center', fontWeight: 'bold', width: '40px', borderRight: '1px solid #cccccc', borderBottom: '1px solid #cccccc', fontSize: '10pt' }}>#</th>
- <th style={{ padding: '10px 8px', textAlign: 'left', fontWeight: 'bold', borderRight: '1px solid #cccccc', borderBottom: '1px solid #cccccc', fontSize: '10pt' }}>Marque</th>
- <th style={{ padding: '10px 8px', textAlign: 'left', fontWeight: 'bold', borderRight: '1px solid #cccccc', borderBottom: '1px solid #cccccc', fontSize: '10pt' }}>Modèle</th>
- <th style={{ padding: '10px 8px', textAlign: 'left', fontWeight: 'bold', borderRight: '1px solid #cccccc', borderBottom: '1px solid #cccccc', fontSize: '10pt' }}>Plaque</th>
- <th style={{ padding: '10px 8px', textAlign: 'left', fontWeight: 'bold', borderRight: '1px solid #cccccc', borderBottom: '1px solid #cccccc', fontSize: '10pt' }}>Châssis</th>
- <th style={{ padding: '10px 8px', textAlign: 'center', fontWeight: 'bold', borderBottom: '1px solid #cccccc', fontSize: '10pt' }}>Formule</th>
+ <tr>
+ <th style={{ ...th, textAlign: 'center', width: '24px' }}>#</th>
+ <th style={th}>Marque</th>
+ <th style={th}>Modèle</th>
+ <th style={th}>Plaque</th>
+ <th style={th}>Châssis</th>
+ <th style={th}>Formule</th>
+ <th style={{ ...th, textAlign: 'right' }}>Prix</th>
+ <th style={th}>Début</th>
+ <th style={th}>Fin</th>
+ <th style={th}>Statut</th>
  </tr>
  </thead>
  <tbody>
- {vehicules.map((vehicule, index) => (
- <tr key={index} style={{ borderBottom: '1px solid #cccccc' }}>
- <td style={{ padding: '10px 8px', textAlign: 'center', borderRight: '1px solid #cccccc' }}>{index + 1}</td>
- <td style={{ padding: '10px 8px', borderRight: '1px solid #cccccc' }}>{valeur(vehicule.marque)}</td>
- <td style={{ padding: '10px 8px', borderRight: '1px solid #cccccc' }}>{valeur(vehicule.modele)}</td>
- <td style={{ padding: '10px 8px', fontWeight: 'bold', borderRight: '1px solid #cccccc' }}>{valeur(vehicule.plaque)}</td>
- <td style={{ padding: '10px 8px', fontSize: '9pt', color: '#666', borderRight: '1px solid #cccccc' }}>{valeur(vehicule.numero_chassis)}</td>
- <td style={{ padding: '10px 8px', textAlign: 'center', fontWeight: 'bold' }}>{valeur(vehicule.formule)}</td>
+ {vehicules.map((vehicule, index) => {
+ const abonnement = abonnementDu(index);
+ return (
+ <tr key={index} style={{ breakInside: 'avoid' }}>
+ <td style={{ ...td, textAlign: 'center' }}>{index + 1}</td>
+ <td style={td}>{valeur(vehicule.marque)}</td>
+ <td style={td}>{valeur(vehicule.modele)}</td>
+ <td style={{ ...td, fontWeight: 'bold' }}>{valeur(vehicule.plaque)}</td>
+ <td style={{ ...td, color: '#666' }}>{valeur(vehicule.numero_chassis)}</td>
+ <td style={{ ...td, fontWeight: 'bold' }}>{valeur(abonnement?.plan_name || vehicule.formule)}</td>
+ <td style={{ ...td, textAlign: 'right' }}>{abonnement ? usd(abonnement.price_usd) : '—'}</td>
+ <td style={td}>{valeur(formatDate(abonnement?.start_date))}</td>
+ <td style={td}>{valeur(formatDate(abonnement?.end_date))}</td>
+ <td style={td}>{abonnement ? (STATUTS_ABONNEMENT[abonnement.status] || abonnement.status) : 'Sans abonnement'}</td>
  </tr>
- ))}
+ );
+ })}
  </tbody>
  </table>
  </div>
+ )}
+
+ {/* Factures du client */}
+ <div style={titreSection}>Factures</div>
+ {facturesClient.length === 0 ? (
+ <div style={{ marginBottom: '20px', fontSize: '10pt', color: '#666' }}>Aucune facture pour ce client.</div>
+ ) : (
+ <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '20px' }}>
+ <thead>
+ <tr>
+ <th style={th}>N°</th>
+ <th style={th}>Date</th>
+ <th style={{ ...th, textAlign: 'right' }}>Montant TTC</th>
+ <th style={{ ...th, textAlign: 'right' }}>Payé</th>
+ <th style={{ ...th, textAlign: 'right' }}>Reste à payer</th>
+ <th style={th}>Statut</th>
+ </tr>
+ </thead>
+ <tbody>
+ {facturesClient.map(f => (
+ <tr key={f.id || f.numero}>
+ <td style={{ ...td, fontWeight: 'bold' }}>{valeur(f.numero || f.numero_facture)}</td>
+ <td style={td}>{valeur(formatDate(f.date_emission || f.date_creation))}</td>
+ <td style={{ ...td, textAlign: 'right' }}>{usd(f.total_ttc_usd)}</td>
+ <td style={{ ...td, textAlign: 'right' }}>{usd(f.montant_paye_usd)}</td>
+ <td style={{ ...td, textAlign: 'right' }}>{usd(Math.max(0, (f.total_ttc_usd || 0) - (f.montant_paye_usd || 0)))}</td>
+ <td style={td}>{STATUTS_FACTURE[f.statut] || valeur(f.statut)}</td>
+ </tr>
+ ))}
+ <tr style={{ fontWeight: 'bold', backgroundColor: '#f2f2f2' }}>
+ <td style={td} colSpan={2}>Total</td>
+ <td style={{ ...td, textAlign: 'right' }}>{usd(totalFactures)}</td>
+ <td style={{ ...td, textAlign: 'right' }}>{usd(totalPaye)}</td>
+ <td style={{ ...td, textAlign: 'right' }}>{usd(Math.max(0, totalFactures - totalPaye))}</td>
+ <td style={td}></td>
+ </tr>
+ </tbody>
+ </table>
  )}
 
  {/* Notes */}
@@ -128,6 +189,7 @@ const ClientTemplate = ({ client, entreprise }) => {
  {/* Footer - EXACT comme facture */}
  <div style={{
  marginTop: 'auto',
+ breakInside: 'avoid',
  borderTop: '2px solid #002654',
  paddingTop: '20px',
  fontSize: '9pt',
