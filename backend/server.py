@@ -1736,7 +1736,7 @@ async def get_subscription_plan_by_name(name: str) -> Optional[dict]:
             del plan["_id"]
     return plan
 
-async def create_proforma_invoice_for_subscriptions(client_id: str, vehicle_subscriptions: List[dict]) -> Optional[str]:
+async def create_proforma_invoice_for_subscriptions(client_id: str, vehicle_subscriptions: List[dict], notes: str = "Proforma généré automatiquement pour abonnements véhicules") -> Optional[str]:
     """Crée une facture proforma pour les abonnements de véhicules"""
     if not vehicle_subscriptions:
         return None
@@ -1815,11 +1815,55 @@ async def create_proforma_invoice_for_subscriptions(client_id: str, vehicle_subs
         validite_jours=30,
         date_creation=datetime.now(),
         date_expiration=calculer_date_expiration(30),
-        notes="Proforma généré automatiquement pour abonnements véhicules"
+        notes=notes
     )
     await db.proformas.insert_one(proforma.model_dump())
 
     return proforma.id
+
+# Renouvellement : un proforma est préparé autant de jours avant la fin de l'abonnement
+JOURS_AVANT_ECHEANCE = 15
+
+async def generer_proformas_renouvellement(maintenant: Optional[datetime] = None) -> List[str]:
+    """Prépare un proforma par client pour ses abonnements actifs en renouvellement automatique
+    qui arrivent à échéance. Chaque échéance n'est traitée qu'une fois. Retourne les ids des proformas."""
+    maintenant = maintenant or datetime.now()
+    limite = maintenant + timedelta(days=JOURS_AVANT_ECHEANCE)
+    par_client: Dict[str, List[dict]] = {}
+    async for abonnement in db.vehicle_subscriptions.find({
+        "status": "active", "auto_renewal": {"$ne": False}, "end_date": {"$lte": limite},
+    }):
+        if abonnement.get("renouvellement_pour") == abonnement["end_date"]:
+            continue
+        par_client.setdefault(abonnement["client_id"], []).append(abonnement)
+
+    proformas = []
+    for client_id, abonnements in par_client.items():
+        if not await db.clients.find_one({"id": client_id}):
+            continue
+        echeance = min(a["end_date"] for a in abonnements)
+        proforma_id = await create_proforma_invoice_for_subscriptions(
+            client_id, abonnements, notes=f"Renouvellement d'abonnement (échéance du {echeance:%d/%m/%Y})"
+        )
+        if not proforma_id:
+            continue
+        await db.proformas.update_one({"id": proforma_id}, {"$set": {"renouvellement": True}})
+        for a in abonnements:
+            await db.vehicle_subscriptions.update_one({"_id": a["_id"]}, {"$set": {
+                "renouvellement_pour": a["end_date"], "proforma_renouvellement_id": proforma_id,
+                "last_invoice_id": proforma_id, "date_modified": datetime.now(),
+            }})
+        proformas.append(proforma_id)
+    return proformas
+
+async def boucle_renouvellements():
+    """Vérifie les échéances au démarrage puis toutes les 6 heures"""
+    while True:
+        try:
+            await generer_proformas_renouvellement()
+        except Exception as e:
+            print(f"⚠️ Renouvellements d'abonnements : {e}")
+        await asyncio.sleep(6 * 3600)
 
 async def init_subscription_plans():
     """Initialise les plans d'abonnement par défaut"""
@@ -1894,6 +1938,7 @@ async def initialiser_donnees_de_base():
     await init_subscription_plans()
     await db.sessions.create_index("token")
     await charger_taux_change()
+    asyncio.create_task(boucle_renouvellements())
 
 # Authentication helper functions
 def hash_password(password: str) -> str:
@@ -4407,6 +4452,14 @@ async def convertir_proforma_facture(proforma_id: str, current_user: dict = Depe
     await db.proformas.update_one({"_id": proforma["_id"]}, {"$set": {"statut": "convertie", "facture_id": facture.id}})
     # Abonnements de véhicules facturés par ce proforma : ils pointent désormais vers la facture
     ids_proforma = [i for i in (proforma.get("id"), str(proforma["_id"])) if i]
+    # Proforma de renouvellement facturé : chaque abonnement repart pour une période depuis son échéance
+    async for abonnement in db.vehicle_subscriptions.find({"proforma_renouvellement_id": {"$in": ids_proforma}}):
+        plan = await get_subscription_plan_by_id(abonnement["plan_id"]) or {}
+        debut = abonnement["end_date"]
+        await db.vehicle_subscriptions.update_one({"_id": abonnement["_id"]}, {
+            "$set": {"start_date": debut, "end_date": calculate_subscription_end_date(debut, plan.get("billing_cycle", "annual"))},
+            "$unset": {"proforma_renouvellement_id": ""},
+        })
     await db.vehicle_subscriptions.update_many({"last_invoice_id": {"$in": ids_proforma}}, {"$set": {"last_invoice_id": facture.id}})
     
     return {"message": "Proforma converti en facture", "facture_id": facture.id, "facture_numero": facture.numero}
