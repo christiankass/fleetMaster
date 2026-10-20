@@ -17,13 +17,15 @@ const ClientDetailsModal = ({
  }
  };
 
+ // Sur téléphone, la fenêtre prend toute la hauteur de la zone visible (hauteur définie) :
+ // Safari ignore sinon la limite de hauteur d'une colonne flex et la fenêtre déborde de l'écran
  return (
  <div 
  className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-2 sm:p-4"
  onClick={onClose}
  >
  <div 
- className="bg-white rounded-2xl shadow-2xl border border-slate-100 w-full max-w-4xl max-h-[92vh] sm:max-h-[90vh] flex flex-col overflow-hidden"
+ className="bg-white rounded-2xl shadow-2xl border border-slate-100 w-full max-w-4xl h-full sm:h-auto sm:max-h-[90vh] flex flex-col overflow-hidden"
  onClick={(e) => e.stopPropagation()}
  >
  <div className="p-3 sm:p-6 border-b border-gray-200 flex justify-between items-center sm:items-start gap-3 shrink-0">
@@ -50,7 +52,7 @@ const ClientDetailsModal = ({
  </div>
  </div>
  
- <div className="p-3 sm:p-6 overflow-y-auto flex-1 min-h-0 text-sm sm:text-base">
+ <div className="p-3 sm:p-6 overflow-y-auto overscroll-contain flex-1 min-h-0 text-sm sm:text-base">
  <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-6">
  {/* Informations personnelles */}
  <div className="bg-gray-50 rounded-lg p-3 sm:p-4">
