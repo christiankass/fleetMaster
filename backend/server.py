@@ -863,6 +863,8 @@ class Vehicule(BaseModel):
     numero_chassis: Optional[str] = None
     plaque: Optional[str] = None
     formule: str = "Basic"  # Basic, Standard, Premium
+    # Client déjà abonné avant FleetMaster : date du prochain réabonnement, sans facture maintenant
+    date_reabonnement: Optional[datetime] = None
 
 class Client(BaseModel):
     id: Optional[str] = None
@@ -3135,6 +3137,7 @@ async def update_client(client_id: str, client: Client, current_user: dict = Dep
     # Ne pas écraser l'identifiant ni la date de création d'origine
     client_dict = client.model_dump(exclude={"id", "date_creation"})
     client.id = client_id
+    avant = await db.clients.find_one({"$or": [{"id": client_id}, {"_id": client_id}]}) or {}
     
     # Chercher par id ou _id
     result = await db.clients.update_one(
@@ -3159,7 +3162,7 @@ async def update_client(client_id: str, client: Client, current_user: dict = Dep
     # Véhicules ajoutés (ou formule choisie) : abonnement + proforma, comme à la création du client
     existant = await db.clients.find_one({"$or": [{"id": client_id}, {"_id": client_id}]})
     if existant and existant.get("id"):
-        await creer_abonnements_et_proforma(existant["id"], client.vehicules)
+        await creer_abonnements_et_proforma(existant["id"], client.vehicules, avant.get("vehicules"))
 
     return client
 
@@ -7893,23 +7896,42 @@ async def generate_proforma_for_client(
         "subscriptions_count": len(subscriptions)
     }
 
-async def creer_abonnements_et_proforma(client_id: str, vehicules) -> tuple:
+async def creer_abonnements_et_proforma(client_id: str, vehicules, anciens_vehicules=None) -> tuple:
     """Crée un abonnement pour chaque véhicule ayant une formule et pas encore d'abonnement actif,
-    puis un proforma regroupant ces abonnements. Retourne (abonnements créés, id du proforma)."""
+    puis un proforma regroupant ces abonnements. Un véhicule avec une date de réabonnement
+    (client déjà abonné) n'est pas facturé maintenant. Retourne (abonnements créés, id du proforma)."""
     subscriptions_created = []
+    a_facturer = []
     for vehicle_index, vehicule in enumerate(vehicules or []):
         formule = vehicule.get("formule") if isinstance(vehicule, dict) else getattr(vehicule, "formule", None)
         if not formule:
             continue
+        reabonnement = vehicule.get("date_reabonnement") if isinstance(vehicule, dict) else getattr(vehicule, "date_reabonnement", None)
+        if isinstance(reabonnement, str):
+            reabonnement = datetime.fromisoformat(reabonnement)
         deja_abonne = await db.vehicle_subscriptions.find_one(
             {"client_id": client_id, "vehicle_index": vehicle_index, "status": "active"}
         )
         if deja_abonne:
+            # Date de réabonnement saisie ou changée après coup : l'abonnement en cours s'arrête à cette date
+            anciens = anciens_vehicules or []
+            ancienne = anciens[vehicle_index].get("date_reabonnement") if vehicle_index < len(anciens) and isinstance(anciens[vehicle_index], dict) else None
+            if reabonnement and reabonnement != ancienne:
+                await db.vehicle_subscriptions.update_one(
+                    {"_id": deja_abonne["_id"]},
+                    {"$set": {"end_date": reabonnement, "date_modified": datetime.now()}}
+                )
             continue
         plan = await get_subscription_plan_by_name(formule)
         if not plan:
             continue
-        start_date = datetime.now()
+        if reabonnement:
+            # Abonnement déjà payé hors FleetMaster : il court jusqu'à la date de réabonnement
+            end_date = reabonnement
+            start_date = end_date - (calculate_subscription_end_date(end_date, plan["billing_cycle"]) - end_date)
+        else:
+            start_date = datetime.now()
+            end_date = calculate_subscription_end_date(start_date, plan["billing_cycle"])
         new_subscription = VehicleSubscription(
             id=str(uuid.uuid4()),
             client_id=client_id,
@@ -7919,7 +7941,7 @@ async def creer_abonnements_et_proforma(client_id: str, vehicules) -> tuple:
             price_usd=plan["price_usd"],
             price_fc=plan.get("price_fc", convertir_devise(plan["price_usd"], "USD", "FC")),
             start_date=start_date,
-            end_date=calculate_subscription_end_date(start_date, plan["billing_cycle"]),
+            end_date=end_date,
             status="active",
             auto_renewal=True,
             date_created=datetime.now(),
@@ -7928,11 +7950,13 @@ async def creer_abonnements_et_proforma(client_id: str, vehicules) -> tuple:
         subscription_dict = new_subscription.model_dump()
         await db.vehicle_subscriptions.insert_one(subscription_dict)
         subscriptions_created.append(subscription_dict)
+        if not reabonnement:
+            a_facturer.append(subscription_dict)
 
     proforma_id = None
-    if subscriptions_created:
-        proforma_id = await create_proforma_invoice_for_subscriptions(client_id, subscriptions_created)
-        for subscription in subscriptions_created:
+    if a_facturer:
+        proforma_id = await create_proforma_invoice_for_subscriptions(client_id, a_facturer)
+        for subscription in a_facturer:
             await db.vehicle_subscriptions.update_one(
                 {"id": subscription["id"]},
                 {"$set": {"last_invoice_id": proforma_id, "date_modified": datetime.now()}}
