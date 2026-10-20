@@ -96,6 +96,14 @@ code {
     height: 100dvh;
 }
 
+/* Fenêtres (détails, aperçus d'impression…) : sur téléphone, « vh » compte aussi la zone
+   cachée derrière les barres du navigateur ; la hauteur visible (dvh) garde la fenêtre entière à l'écran */
+@supports (height: 100dvh) {
+    .max-h-\[90vh\] { max-height: 90dvh; }
+    .max-h-\[92vh\] { max-height: 92dvh; }
+    .max-h-\[95vh\] { max-height: 95dvh; }
+}
+
 /* Champs date sur iPhone : Safari ignore la largeur des champs date sans ce réglage */
 input[type="date"],
 input[type="time"],
