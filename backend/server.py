@@ -864,15 +864,6 @@ class Vehicule(BaseModel):
     plaque: Optional[str] = None
     formule: str = "Basic"  # Basic, Standard, Premium
 
-def _vehicule_vide(v) -> bool:
-    """Ligne « véhicule » laissée vide dans le formulaire (ni marque, ni modèle, ni plaque, ni châssis)."""
-    return not any((getattr(v, champ, None) or "").strip() for champ in ("marque", "modele", "plaque", "numero_chassis"))
-
-def _sans_vehicules_vides(vehicules, a_partir_de: int = 0) -> list:
-    """Retire les véhicules vides à partir de l'index donné. Les véhicules déjà enregistrés
-    (index < a_partir_de) restent en place : les abonnements les désignent par leur index."""
-    return [v for i, v in enumerate(vehicules or []) if i < a_partir_de or not _vehicule_vide(v)]
-
 class Client(BaseModel):
     id: Optional[str] = None
     nom: str
@@ -3135,16 +3126,12 @@ async def create_client(client: Client, current_user: dict = Depends(comptable_m
     """Créer un client - Comptable, Manager et Admin"""
     client.id = str(uuid.uuid4())
     client.date_creation = datetime.now()
-    client.vehicules = _sans_vehicules_vides(client.vehicules)
     client_dict = client.model_dump()
     await db.clients.insert_one(client_dict)
     return client
 
 @app.put("/api/clients/{client_id}", response_model=Client)
 async def update_client(client_id: str, client: Client, current_user: dict = Depends(manager_and_admin())):
-    # Les lignes véhicule laissées vides ne sont pas enregistrées (elles s'affichaient « N/A » sur la fiche)
-    avant = await db.clients.find_one({"$or": [{"id": client_id}, {"_id": client_id}]}, {"vehicules": 1})
-    client.vehicules = _sans_vehicules_vides(client.vehicules, len((avant or {}).get("vehicules") or []))
     # Ne pas écraser l'identifiant ni la date de création d'origine
     client_dict = client.model_dump(exclude={"id", "date_creation"})
     client.id = client_id
@@ -7961,7 +7948,6 @@ async def create_client_with_proforma(
     # Créer le client
     client.id = str(uuid.uuid4())
     client.date_creation = datetime.now()
-    client.vehicules = _sans_vehicules_vides(client.vehicules)
     client_dict = client.model_dump()
     await db.clients.insert_one(client_dict)
     
