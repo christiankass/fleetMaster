@@ -3,7 +3,7 @@ import ClientTemplate from './ClientTemplate';
 import ApercuA4 from './ApercuA4';
 import { Printer } from 'lucide-react';
 
-const PrintableClient = ({ client, entreprise, onClose }) => {
+const PrintableClient = ({ client, entreprise, abonnements, factures, onClose }) => {
  const handlePrint = () => {
  window.print();
  };
@@ -47,6 +47,8 @@ const PrintableClient = ({ client, entreprise, onClose }) => {
  <ClientTemplate
  client={client}
  entreprise={entrepriseInfo}
+ abonnements={abonnements}
+ factures={factures}
  />
  </ApercuA4>
  </div>

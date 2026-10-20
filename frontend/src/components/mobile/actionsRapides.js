@@ -26,9 +26,9 @@ export const getActionsRapides = (app) => {
       id: 'mission', section: 'missions', label: 'Nouvelle mission', court: 'Mission', Icone: Target, gestion: true,
       lancer: () => { closeAllModals(); setEditingMission(null); resetMissionForm(); setShowMissionModal(true); },
     },
-    // Raccourcis du technicien : planifier une installation, enregistrer une SIM, un chauffeur, un outil ou un équipement, rapport d'installation
+    // Raccourcis du technicien (l'installation aussi pour l'admin et le manager) : planifier une installation, enregistrer une SIM, un chauffeur, un outil ou un équipement, rapport d'installation
     {
-      id: 'installation', section: 'installations', label: 'Planifier une installation', court: 'Installation', Icone: CalendarPlus, technicien: true,
+      id: 'installation', section: 'installations', label: 'Planifier une installation', court: 'Installation', Icone: CalendarPlus, technicien: true, aussiGestion: true,
       lancer: () => { closeAllModals(); setActiveSection('installations'); setActionEnAttente('nouvelle-installation'); },
     },
     {
@@ -71,6 +71,7 @@ export const filtrerActions = (actions, navigation, canAccessSection, user) =>
     if (!rubrique || !canAccessSection(rubrique)) return false;
     if (a.id === 'client' && !peutAgir(user, ['admin', 'manager', 'comptable'], 'clients')) return false;
     if (a.gestion && !peutAgir(user, ['admin', 'manager'], a.section)) return false;
-    if (a.technicien && user?.role !== 'technicien') return false;
+    if (a.technicien && user?.role !== 'technicien'
+      && !(a.aussiGestion && peutAgir(user, ['admin', 'manager'], a.section))) return false;
     return true;
   });

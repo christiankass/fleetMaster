@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import PrintableInvoice from './PrintableInvoice';
 import PrintableClient from './PrintableClient';
 import PrintableMission from './PrintableMission';
@@ -25,6 +25,9 @@ const PrintModals = () => {
  printClient,
  setShowPrintClientModal,
  setPrintClient,
+ factures,
+ clientSubscriptions,
+ fetchClientSubscriptions,
  // Mission
  showPrintMissionModal,
  printMission,
@@ -41,6 +44,12 @@ const PrintModals = () => {
  setShowPrintEquipementModal,
  setPrintEquipement
  } = useApp();
+
+ // La fiche client affiche les abonnements : les charger à l'ouverture
+ const idClientImprime = showPrintClientModal ? printClient?.id : null;
+ useEffect(() => {
+ if (idClientImprime) fetchClientSubscriptions(idClientImprime);
+ }, [idClientImprime, fetchClientSubscriptions]);
 
  return (
  <>
@@ -63,6 +72,8 @@ const PrintModals = () => {
  <PrintableClient
  client={printClient}
  entreprise={entrepriseSettings}
+ abonnements={clientSubscriptions?.[printClient.id]?.subscriptions || []}
+ factures={(factures || []).filter(f => f.client_id === printClient.id)}
  onClose={() => {
  setShowPrintClientModal(false);
  setPrintClient(null);
