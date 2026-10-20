@@ -17,6 +17,7 @@ const Dashboard = () => {
  const app = useApp();
  // Boutons du technicien : planifier une installation, enregistrer une SIM ou un chauffeur, rapport d'installation
  const actionsTechnicien = getActionsRapides(app).filter(a => a.technicien);
+ const estTechnicien = user?.role === 'technicien';
  const {
  stats,
  clients,
@@ -44,7 +45,7 @@ const Dashboard = () => {
  <DemandesMotDePasse />
 
 
- <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+ <div className={`grid grid-cols-1 gap-6 ${estTechnicien ? '' : 'lg:grid-cols-2'}`}>
   {/* Calendrier des Rappels */}
   <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
   <h3 className="text-lg font-bold text-gray-900 mb-6 flex items-center">
@@ -112,7 +113,8 @@ const Dashboard = () => {
   </div>
   </div>
 
-  {/* Raccourcis Actions Rapides (sur téléphone, ils sont dans l'accueil) */}
+  {/* Raccourcis Actions Rapides (sur téléphone, ils sont dans l'accueil), masqués pour le technicien */}
+ {!estTechnicien && (
  <div className="hidden lg:block bg-white rounded-2xl shadow-sm border border-slate-100 p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
  <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
  <Zap size={18} className="mr-2" aria-hidden="true" />
@@ -195,6 +197,7 @@ const Dashboard = () => {
  </button>
  </div>
  </div>
+ )}
 
  
  </div>
