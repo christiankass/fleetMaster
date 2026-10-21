@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../contexts/AppContext';
+import { useAuth } from '../../contexts/AuthContext';
+import { peutLire } from '../../constants/droits';
 import { CircleCheck, FileText, Hourglass, Wallet, ChartPie, Users, CalendarRange, LayoutDashboard, Target, Wrench, Package, Cpu } from 'lucide-react';
 import { RapportMissions, RapportInstallations, RapportCaisse, RapportOutils, RapportEquipements } from './rapports/RapportsMetier';
 
@@ -13,13 +15,16 @@ const PERIODES = {
  perso: 'Personnalisée'
 };
 
+const FINANCE = ['admin', 'manager', 'comptable'];
+
+// Chaque onglet n'apparaît qu'à qui peut lire le module correspondant (le technicien ne voit pas la caisse)
 const ONGLETS = [
- { id: 'general', libelle: "Vue d'ensemble", icone: LayoutDashboard },
- { id: 'missions', libelle: 'Missions', icone: Target },
- { id: 'installations', libelle: 'Installations', icone: Wrench },
- { id: 'caisse', libelle: 'Caisse', icone: Wallet },
- { id: 'outils', libelle: 'Outils', icone: Package },
- { id: 'equipements', libelle: 'Équipements', icone: Cpu }
+ { id: 'general', libelle: "Vue d'ensemble", icone: LayoutDashboard, roles: FINANCE, modules: ['factures', 'paiements'] },
+ { id: 'missions', libelle: 'Missions', icone: Target, roles: null, modules: 'missions' },
+ { id: 'installations', libelle: 'Installations', icone: Wrench, roles: null, modules: 'missions' },
+ { id: 'caisse', libelle: 'Caisse', icone: Wallet, roles: FINANCE, modules: 'caisse' },
+ { id: 'outils', libelle: 'Outils', icone: Package, roles: ['admin', 'manager', 'technicien'], modules: 'tools' },
+ { id: 'equipements', libelle: 'Équipements', icone: Cpu, roles: ['admin', 'manager', 'technicien'], modules: 'tools' }
 ];
 
 const liste = (valeur) => (Array.isArray(valeur) ? valeur : []);
@@ -48,7 +53,10 @@ const ReportsSection = () => {
  paiements,
  clients
  } = useApp();
- const [onglet, setOnglet] = useState('general');
+ const { user } = useAuth();
+ const onglets = ONGLETS.filter(o => peutLire(user, o.roles, o.modules));
+ const [ongletChoisi, setOnglet] = useState('general');
+ const onglet = onglets.some(o => o.id === ongletChoisi) ? ongletChoisi : onglets[0]?.id;
  const [periode, setPeriode] = useState('mois');
  const [debut, setDebut] = useState(() => bornesPeriode('mois')[0]);
  const [fin, setFin] = useState(() => bornesPeriode('mois')[1]);
@@ -133,7 +141,7 @@ const ReportsSection = () => {
  
  {/* Onglets des rapports */}
  <div className="flex gap-4 overflow-x-auto whitespace-nowrap border-b border-gray-200">
- {ONGLETS.map(({ id, libelle, icone: Icone }) => (
+ {onglets.map(({ id, libelle, icone: Icone }) => (
  <button key={id} type="button" onClick={() => setOnglet(id)}
  className={`inline-flex items-center px-4 py-2 -mb-px border-b-2 text-sm font-medium ${onglet === id ? 'border-slate-900 text-slate-900' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
  <Icone size={16} className="mr-2" aria-hidden="true" />{libelle}
