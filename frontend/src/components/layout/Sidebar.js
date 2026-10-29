@@ -21,8 +21,13 @@ const Sidebar = () => {
 
   const navigationItems = getNavigationItems(t);
 
-  const renderNavItem = (item) => {
+  const renderNavItem = (item, sombre = false) => {
     if (!canAccessSection(item)) return null;
+
+    const actif = activeSection === item.id;
+    const couleurs = sombre
+      ? (actif ? 'bg-white/15 text-white shadow-sm' : 'text-white hover:bg-white/10')
+      : (actif ? 'bg-black text-white shadow-sm' : 'text-gray-700 hover:bg-slate-200 hover:text-slate-900');
 
     return (
       <button
@@ -31,7 +36,7 @@ const Sidebar = () => {
           setActiveSection(item.id);
           setMobileMenuOpen(false);
         }}
-        className={`w-full flex items-center px-3 py-3 text-sm font-medium rounded-lg transition-all duration-200 ${activeSection === item.id ? 'bg-black text-white shadow-sm' : 'text-gray-700 hover:bg-slate-200 hover:text-slate-900'}`}
+        className={`w-full flex items-center px-3 py-3 text-sm font-medium rounded-lg transition-all duration-200 ${couleurs}`}
       >
         <span className="text-lg mr-3">{item.icon}</span>
         {!sidebarCollapsed && <span>{item.label}</span>}
@@ -60,16 +65,16 @@ const Sidebar = () => {
       </div>
 
       {/* Navigation - FIXED TOP */}
-      <div className="py-2 px-3 border-b border-slate-200">
+      <div className="py-2 px-3 bg-black">
         <nav className="space-y-1">
-          {navigationItems.filter(i => i.id === 'dashboard').map(renderNavItem)}
+          {navigationItems.filter(i => i.id === 'dashboard').map(item => renderNavItem(item, true))}
         </nav>
       </div>
 
       {/* Navigation - SCROLLABLE */}
       <div className="flex-1 py-2 overflow-y-auto">
         <nav className="space-y-1 px-3">
-          {navigationItems.filter(i => i.id !== 'dashboard').map(renderNavItem)}
+          {navigationItems.filter(i => i.id !== 'dashboard').map(item => renderNavItem(item))}
         </nav>
       </div>
 
