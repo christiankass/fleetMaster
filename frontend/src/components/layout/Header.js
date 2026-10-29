@@ -114,7 +114,7 @@ const Header = () => {
 
  {/* Dropdown des notifications */}
  {showNotifications && (
- <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-slate-100 z-50">
+ <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border-2 border-violet-400 z-50">
  <div className="p-4 border-b border-gray-200 ">
  <div className="flex justify-between items-center">
  <h3 className="text-lg font-medium text-gray-900 ">

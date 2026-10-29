@@ -102,7 +102,7 @@ const ReportsSection = () => {
  <h3 className="titre-page">Rapports et Statistiques</h3>
 
  {/* Filtres de période */}
- <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-4 flex flex-wrap items-end gap-4">
+ <div className="bg-white rounded-2xl shadow-sm border-2 border-violet-400 p-4 flex flex-wrap items-end gap-4">
  <div className="flex items-center text-slate-700 font-medium self-center">
  <CalendarRange size={20} className="mr-2" aria-hidden="true" />
  Filtrer par date
@@ -143,7 +143,7 @@ const ReportsSection = () => {
  {onglet === 'general' && (<>
  {/* Stats Cards */}
  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
- <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+ <div className="bg-white rounded-2xl shadow-sm border-2 border-violet-400 p-6">
  <div className="flex items-center">
  <div className="p-3 bg-slate-100 rounded-full">
  <FileText size={24} className="text-slate-700" aria-hidden="true" />
@@ -155,7 +155,7 @@ const ReportsSection = () => {
  </div>
  </div>
 
- <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+ <div className="bg-white rounded-2xl shadow-sm border-2 border-violet-400 p-6">
  <div className="flex items-center">
  <div className="p-3 bg-slate-100 rounded-full">
  <CircleCheck size={24} className="text-slate-700" aria-hidden="true" />
@@ -167,7 +167,7 @@ const ReportsSection = () => {
  </div>
  </div>
 
- <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+ <div className="bg-white rounded-2xl shadow-sm border-2 border-violet-400 p-6">
  <div className="flex items-center">
  <div className="p-3 bg-slate-100 rounded-full">
  <Hourglass size={24} className="text-slate-700" aria-hidden="true" />
@@ -179,7 +179,7 @@ const ReportsSection = () => {
  </div>
  </div>
 
- <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+ <div className="bg-white rounded-2xl shadow-sm border-2 border-violet-400 p-6">
  <div className="flex items-center">
  <div className="p-3 bg-slate-100 rounded-full">
  <Wallet size={24} className="text-slate-700" aria-hidden="true" />
@@ -195,7 +195,7 @@ const ReportsSection = () => {
 
  {/* Graphique de répartition */}
  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
- <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+ <div className="bg-white rounded-2xl shadow-sm border-2 border-violet-400 p-6">
  <h4 className="text-lg font-medium text-gray-900 mb-4 flex items-center"><FileText size={18} className="mr-2" aria-hidden="true" />Répartition des Factures</h4>
  <div className="space-y-4">
  <div>
@@ -219,7 +219,7 @@ const ReportsSection = () => {
  </div>
  </div>
 
- <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+ <div className="bg-white rounded-2xl shadow-sm border-2 border-violet-400 p-6">
  <h4 className="text-lg font-medium text-gray-900 mb-4 flex items-center"><Users size={18} className="mr-2" aria-hidden="true" />Statistiques Clients</h4>
  <div className="space-y-4">
  <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">

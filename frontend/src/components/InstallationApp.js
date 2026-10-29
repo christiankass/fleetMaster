@@ -45,7 +45,7 @@ const InstallationApp = () => {
   };
 
   return (
-    <div className="fixed inset-x-3 bottom-20 lg:bottom-6 lg:left-auto lg:right-6 lg:w-96 z-[60] bg-white border border-slate-200 rounded-2xl shadow-xl p-4" role="dialog" aria-label="Installer l'application">
+    <div className="fixed inset-x-3 bottom-20 lg:bottom-6 lg:left-auto lg:right-6 lg:w-96 z-[60] bg-white border-2 border-violet-400 rounded-2xl shadow-xl p-4" role="dialog" aria-label="Installer l'application">
       <div className="flex items-start gap-3">
         <img src="/icons/icon-192.png" alt="" className="w-12 h-12 rounded-xl border border-slate-100 flex-shrink-0" />
         <div className="flex-1 min-w-0">

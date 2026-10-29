@@ -64,7 +64,7 @@ export const ConfirmProvider = ({ children }) => {
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="confirmation-titre"
-            className="bg-white rounded-2xl shadow-2xl border border-slate-100 w-full max-w-md p-6"
+            className="bg-white rounded-2xl shadow-2xl border-2 border-violet-400 w-full max-w-md p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start gap-4">

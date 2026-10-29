@@ -79,7 +79,7 @@ const CaisseSection = () => {
 
       {/* Cartes Statistiques */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex flex-col justify-between">
+        <div className="bg-white rounded-2xl shadow-sm border-2 border-violet-400 p-6 flex flex-col justify-between">
           <div className="flex justify-between items-start">
             <div>
               <p className="text-sm font-medium text-slate-500">Solde Actuel</p>
@@ -127,7 +127,7 @@ const CaisseSection = () => {
       </div>
 
       {/* Liste des Transactions */}
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+      <div className="bg-white rounded-2xl shadow-sm border-2 border-violet-400 overflow-hidden flex flex-col">
         <div className="p-6 border-b border-slate-200 flex flex-col sm:flex-row justify-between items-center gap-4">
           <h3 className="text-lg font-bold text-slate-800">Historique des Opérations</h3>
           

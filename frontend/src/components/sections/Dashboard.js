@@ -110,7 +110,7 @@ const Dashboard = () => {
 
   {/* Raccourcis Actions Rapides (sur téléphone, ils sont dans l'accueil), masqués pour le technicien */}
  {!estTechnicien && (
- <div className="hidden lg:block bg-white rounded-2xl shadow-sm border border-slate-100 p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
+ <div className="hidden lg:block bg-white rounded-2xl shadow-sm border-2 border-violet-400 p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
  <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
  <Zap size={18} className="mr-2" aria-hidden="true" />
  Actions Rapides

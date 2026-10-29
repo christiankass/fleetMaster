@@ -90,7 +90,7 @@ const SubscriptionsSection = () => {
  {/* Tab Content - Overview */}
  {selectedSubscriptionTab === 'overview' && (
  <div className="space-y-6">
- <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+ <div className="bg-white rounded-2xl shadow-sm border-2 border-violet-400 p-6">
  <h4 className="text-lg font-semibold text-gray-900 mb-4">
  {t('subscriptions.currentPlan') || 'Plan actuel'}
  </h4>
@@ -155,7 +155,7 @@ const SubscriptionsSection = () => {
  </div>
 
  {/* Features */}
- <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+ <div className="bg-white rounded-2xl shadow-sm border-2 border-violet-400 p-6">
  <h4 className="text-lg font-semibold text-gray-900 mb-4">
  Fonctionnalités incluses
  </h4>
@@ -219,7 +219,7 @@ const SubscriptionsSection = () => {
 
  {/* Tab Content - History */}
  {selectedSubscriptionTab === 'history' && (
- <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+ <div className="bg-white rounded-2xl shadow-sm border-2 border-violet-400 p-6">
  <h4 className="text-lg font-semibold text-gray-900 mb-4">
  Historique des abonnements
  </h4>
@@ -258,7 +258,7 @@ const SubscriptionsSection = () => {
 
  {/* Tab Content - Management (Admin only) */}
  {selectedSubscriptionTab === 'management' && user?.role === 'admin' && (
- <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+ <div className="bg-white rounded-2xl shadow-sm border-2 border-violet-400 p-6">
  <h4 className="text-lg font-semibold text-gray-900 mb-4">
  Gestion des abonnements
  </h4>

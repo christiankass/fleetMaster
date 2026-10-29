@@ -147,7 +147,7 @@ const CalendarWidget = () => {
 
       {/* Pop-up Modale pour les détails du jour */}
       {selectedDate && (
-        <div className="absolute inset-0 z-10 bg-white rounded-xl shadow-2xl border border-slate-200 flex flex-col transform transition-all">
+        <div className="absolute inset-0 z-10 bg-white rounded-xl shadow-2xl border-2 border-violet-400 flex flex-col transform transition-all">
           <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50 rounded-t-xl">
             <h4 className="font-bold text-slate-800 flex items-center">
               <CalendarIcon className="w-4 h-4 mr-2 text-slate-500" />
