@@ -200,8 +200,8 @@ const Dashboard = () => {
  {/* Boutons du technicien (sur téléphone, ils sont déjà dans les raccourcis de l'accueil) */}
  {estTechnicien && actionsTechnicien.length > 0 && (
  <div className="hidden lg:grid lg:grid-cols-3 gap-3">
- {actionsTechnicien.map(({ id, label, Icone, lancer, couleur, survol }) => (
- <button key={id} onClick={lancer} className={`btn-action justify-center ${couleur} ${survol}`}>
+ {actionsTechnicien.map(({ id, label, Icone, lancer, couleur }) => (
+ <button key={id} onClick={lancer} className={`btn-action justify-center ${couleur}`}>
  <Icone size={16} aria-hidden="true" /> {label}
  </button>
  ))}
