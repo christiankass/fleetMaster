@@ -2,7 +2,7 @@ import React from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { Users, Package, FileText, DollarSign, FilePlus, Wrench, BarChart3, Calendar, CheckCircle, Clock, Trash2, Zap, ArrowRight, Target, MapPin, CalendarPlus } from 'lucide-react';
+import { Users, Package, FileText, DollarSign, FilePlus, Wrench, BarChart3, Calendar, CheckCircle, Clock, Trash2, Zap, ArrowRight, CalendarPlus } from 'lucide-react';
 import CalendarWidget from '../widgets/CalendarWidget';
 import AccueilMobile from '../mobile/AccueilMobile';
 import { useConfirm } from '../../contexts/ConfirmContext';
@@ -27,16 +27,11 @@ const Dashboard = () => {
  deleteRappel,
  services,
  factures,
- missions,
- mesOutils,
- missionStats,
  setActiveSection,
  setSelectedFactureTab,
  setShowFactureModal,
  setShowDevisModal,
- setShowOutilModal,
- setSelectedMissionDetails,
- setShowMissionDetailsModal
+ setShowOutilModal
  } = app;
 
  return (
@@ -202,97 +197,14 @@ const Dashboard = () => {
  
  </div>
 
- {/* Stats Missions pour les Techniciens */}
- {user && user.role === 'technicien' && (
- <div className="bg-white border-2 border-gray-300 rounded-lg shadow p-6">
- <h3 className="text-xl font-bold text-gray-800 mb-4 flex items-center">
- <Target size={20} className="mr-2" aria-hidden="true" />
- Mes Missions
- </h3>
- {/* Sur téléphone, ces boutons sont déjà dans les raccourcis de l'accueil */}
- <div className="hidden lg:grid lg:grid-cols-3 gap-3 mb-6">
+ {/* Boutons du technicien (sur téléphone, ils sont déjà dans les raccourcis de l'accueil) */}
+ {estTechnicien && actionsTechnicien.length > 0 && (
+ <div className="hidden lg:grid lg:grid-cols-3 gap-3">
  {actionsTechnicien.map(({ id, label, Icone, lancer }) => (
  <button key={id} onClick={lancer} className="btn-action justify-center">
  <Icone size={16} aria-hidden="true" /> {label}
  </button>
  ))}
- </div>
- <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
- <div className="bg-white border border-gray-300 rounded-lg p-4">
- <div className="text-gray-700 text-sm font-medium opacity-90">Total</div>
- <div className="text-gray-800 text-3xl font-bold mt-1">{missionStats.total}</div>
- </div>
- <div className="bg-white border border-gray-300 rounded-lg p-4">
- <div className="text-gray-700 text-sm font-medium opacity-90"> Planifiées</div>
- <div className="text-gray-800 text-3xl font-bold mt-1">{missionStats.planifiees}</div>
- </div>
- <div className="bg-white border border-gray-300 rounded-lg p-4">
- <div className="text-gray-700 text-sm font-medium opacity-90"> En cours</div>
- <div className="text-gray-800 text-3xl font-bold mt-1">{missionStats.en_cours}</div>
- </div>
- <div className="bg-white border border-gray-300 rounded-lg p-4">
- <div className="text-gray-700 text-sm font-medium opacity-90"> Terminées</div>
- <div className="text-gray-800 text-3xl font-bold mt-1">{missionStats.terminees}</div>
- </div>
- </div>
-
- <div className="mt-6">
- <h4 className="text-lg font-semibold text-gray-800 mb-3 flex items-center"><Target size={18} className="mr-2" aria-hidden="true" />Missions assignées</h4>
- <div className="space-y-3">
- {Array.isArray(missions) && missions.slice(0, 3).map((mission) => (
- <div key={mission.id} className="bg-white border border-gray-300 rounded-lg p-4 hover:border-gray-400 hover:shadow-md transition cursor-pointer"
- onClick={() => {
- setSelectedMissionDetails(mission);
- setShowMissionDetailsModal(true);
- }}>
- <div className="flex justify-between items-start">
- <div>
- <h5 className="text-gray-800 font-semibold">{mission.titre}</h5>
- <p className="text-gray-700 text-sm mt-1 flex items-center"><MapPin size={14} className="mr-1" aria-hidden="true" />{mission.pays}, {mission.province}</p>
- <p className="text-gray-600 text-xs mt-1">{mission.nombre_jours} jour(s)</p>
- </div>
- <span className={`px-3 py-1 rounded-full text-xs font-medium `}>
- {mission.statut === 'terminee' ? '' : mission.statut === 'en_cours' ? '' : ''}
- </span>
- </div>
- </div>
- ))}
- {(!Array.isArray(missions) || missions.length === 0) && (
- <div className="text-gray-600 text-center py-4">Aucune mission assignée</div>
- )}
- {Array.isArray(missions) && missions.length > 3 && (
- <button
- onClick={() => setActiveSection('missions')}
- className="w-full bg-white border border-gray-300 rounded-lg p-3 text-gray-800 font-medium hover:border-gray-400 hover:shadow-md transition"
- >
- Voir toutes les missions ({missions.length})
- </button>
- )}
- </div>
- </div>
-
- <div className="mt-6">
- <h4 className="text-lg font-semibold text-gray-800 mb-3 flex items-center"><Wrench size={18} className="mr-2" aria-hidden="true" />Mes outils assignés</h4>
- <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
- {Array.isArray(mesOutils) && mesOutils.map((outil) => (
- <div key={outil.id} className="bg-white border border-gray-300 rounded-lg p-4">
- <div className="flex justify-between items-start">
- <div>
- <h5 className="text-gray-800 font-semibold text-sm">{outil.nom}</h5>
- {outil.reference && <p className="text-gray-600 text-xs mt-1">Réf: {outil.reference}</p>}
- <p className="text-gray-600 text-xs mt-1">Qté: {outil.quantite_disponible || outil.quantite_stock}</p>
- </div>
- <span className={`px-2 py-1 rounded text-xs font-medium `}>
- {outil.etat}
- </span>
- </div>
- </div>
- ))}
- {(!Array.isArray(mesOutils) || mesOutils.length === 0) && (
- <div className="text-gray-600 text-center py-4 col-span-2">Aucun outil assigné</div>
- )}
- </div>
- </div>
  </div>
  )}
  </div>
