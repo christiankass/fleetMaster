@@ -51,7 +51,7 @@ const AccueilMobile = () => {
       {/* Bandeau de bienvenue */}
       <div className="accueil-bandeau px-4 pt-6 pb-20 text-white">
         <button onClick={() => setActiveSection('settings')} className="flex items-center gap-3 text-left">
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-lg font-bold text-[#14306b]">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-lg font-bold text-[#1f3591]">
             {initiales(user)}
           </span>
           <span className="min-w-0">
@@ -71,7 +71,7 @@ const AccueilMobile = () => {
               <div className="flex items-center gap-2 text-sm text-slate-700">
                 <Wallet size={18} className="text-slate-500" aria-hidden="true" />
                 <span>Encaissé ce mois</span>
-                <span className="font-semibold text-[#14306b]">USD</span>
+                <span className="font-semibold text-[#1f3591]">USD</span>
               </div>
               <div className="mt-2 flex items-center justify-between gap-3">
                 <span className={`text-2xl font-bold text-slate-900 transition ${montantVisible ? '' : 'select-none blur-md'}`}>
