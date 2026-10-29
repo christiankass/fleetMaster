@@ -99,14 +99,14 @@ export const ConfirmProvider = ({ children }) => {
                 <button
                   type="button"
                   onClick={() => fermer(false)}
-                  className="btn-action btn-gris"
+                  className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
                 >
                   {demande.libelleAnnuler}
                 </button>
                 <button
                   type="submit"
                   ref={boutonConfirmer}
-                  className={`btn-action ${demande.danger ? 'btn-rouge' : ''}`}
+                  className={`px-4 py-2 text-white rounded-lg ${demande.danger ? 'bg-red-600 hover:bg-red-700' : 'bg-slate-700 hover:bg-slate-900'}`}
                 >
                   {demande.libelleConfirmer}
                 </button>

@@ -240,13 +240,13 @@ const FacturesSection = () => {
  </button>
  {peutGerer && (<button 
  onClick={() => { closeAllModals(); setShowDevisModal(true); }}
- className="btn-action btn-ambre"
+ className="btn-action"
  >
  <ClipboardList size={16} aria-hidden="true" /> Devis
  </button>)}
  {peutGerer && (<button 
  onClick={() => { closeAllModals(); setShowProformaModal(true); }}
- className="btn-action btn-violet"
+ className="btn-action"
  >
  <Files size={16} aria-hidden="true" /> Proforma
  </button>)}

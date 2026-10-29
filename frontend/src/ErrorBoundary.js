@@ -67,7 +67,7 @@ class ErrorBoundary extends React.Component {
  <div className="flex gap-4">
  <button
  onClick={this.handleReset}
- className="btn-action"
+ className="px-4 py-2 bg-slate-900 text-white rounded hover:bg-slate-800 transition"
  >
  Recharger l'application
  </button>

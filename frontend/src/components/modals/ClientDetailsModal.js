@@ -41,7 +41,7 @@ const ClientDetailsModal = ({
  <div className="flex items-center gap-1 sm:gap-3 shrink-0">
  <button
  onClick={handlePrint}
- className="btn-action"
+ className="px-3 sm:px-4 py-2 text-sm sm:text-base whitespace-nowrap bg-slate-700 hover:bg-slate-900 text-white rounded-lg transition flex items-center gap-2"
  >
  Imprimer
  </button>

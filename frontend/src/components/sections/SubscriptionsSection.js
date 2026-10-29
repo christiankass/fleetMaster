@@ -135,7 +135,11 @@ const SubscriptionsSection = () => {
  <div className="mt-6 flex flex-wrap items-center gap-4">
  <button
  onClick={toggleAutoRenewal}
- className={`btn-action ${currentSubscription.autoRenewal ? '' : 'btn-gris'}`}
+ className={`px-4 py-2 rounded-lg transition flex items-center gap-2 ${
+ currentSubscription.autoRenewal
+ ? 'bg-slate-500 text-white hover:bg-slate-900'
+ : 'bg-gray-200 text-gray-700 hover:bg-gray-300 '
+ }`}
  >
  {currentSubscription.autoRenewal ? '' : ''}
  Renouvellement auto

@@ -258,13 +258,13 @@ const ToolsSection = () => {
  <div className="barre-actions">
  {peutEnregistrer && (<button
  onClick={nouvelOutil}
- className="btn-action btn-vert"
+ className="btn-action"
  >
  <Wrench size={16} aria-hidden="true" /> {estTechnicien ? 'Enregistrer un outil' : 'Nouvel Outil'}
  </button>)}
  {peutEnregistrer && (<button
  onClick={nouvelEquipement}
- className="btn-action btn-ambre"
+ className="btn-action"
  >
  <Package size={16} aria-hidden="true" /> {estTechnicien ? 'Enregistrer un équipement' : 'Nouvel Équipement'}
  </button>)}

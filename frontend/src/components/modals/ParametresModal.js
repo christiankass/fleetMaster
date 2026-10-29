@@ -65,7 +65,7 @@ const ParametresModal = ({
  </span>
  <button
  onClick={toggleTheme}
- className="btn-action px-3 py-1.5 transition text-sm"
+ className="px-3 py-1 bg-slate-500 text-white rounded-lg hover:bg-slate-900 transition text-sm"
  >
  {theme === 'dark' ? ' Clair' : ' Sombre'}
  </button>
@@ -84,7 +84,7 @@ const ParametresModal = ({
  </span>
  <button
  onClick={handleLanguageChange}
- className="btn-action px-3 py-1.5 transition text-sm"
+ className="px-3 py-1 bg-slate-500 text-white rounded-lg hover:bg-slate-900 transition text-sm"
  >
  {language === 'fr' ? ' English' : ' Français'}
  </button>
@@ -113,7 +113,7 @@ const ParametresModal = ({
  <div className="flex justify-end mt-6">
  <button
  onClick={onClose}
- className="btn-action btn-gris"
+ className="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors"
  >
  Fermer
  </button>

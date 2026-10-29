@@ -9,8 +9,8 @@ const champ = 'w-full px-3 py-2 border border-gray-300 rounded-lg';
 
 const Boutons = ({ onClose, envoi, desactive, icone: Icone, libelle }) => (
   <div className="flex justify-end gap-3 pt-2">
-    <button type="button" onClick={onClose} className="btn-action btn-gris">Annuler</button>
-    <button type="submit" disabled={envoi || desactive} className="btn-action disabled:opacity-50">
+    <button type="button" onClick={onClose} className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">Annuler</button>
+    <button type="submit" disabled={envoi || desactive} className="inline-flex items-center px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 disabled:opacity-50">
       <Icone size={16} className="mr-2" aria-hidden="true" />{libelle}
     </button>
   </div>

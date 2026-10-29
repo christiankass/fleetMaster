@@ -67,7 +67,7 @@ const OpportuniteDetailsModal = ({
  {onEdit && (
  <button
  onClick={() => onEdit(opportunite)}
- className="btn-action"
+ className="px-3 sm:px-4 py-2 text-sm sm:text-base whitespace-nowrap bg-slate-700 hover:bg-slate-900 text-white rounded-lg transition flex items-center gap-2"
  >
  Modifier
  </button>
