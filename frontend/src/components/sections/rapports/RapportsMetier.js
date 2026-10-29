@@ -161,7 +161,7 @@ export const RapportCaisse = ({ dansPeriode, libellePeriode }) => {
         <Carte icone={ArrowUpCircle} titre="Sorties et dépenses" valeur={usd(sorties.usd)} detail={`+ ${fc(sorties.fc)} — équivalent ${usd(sorties.equivalent)}`} />
         <Carte icone={Scale} titre="Solde de la période" valeur={usd(entrees.usd - sorties.usd)} detail={`${fc(entrees.fc - sorties.fc)} — équivalent ${usd(entrees.equivalent - sorties.equivalent)}`} />
       </div>
-      <div className="bg-white rounded-2xl shadow-sm border-2 border-violet-400 p-6">
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
         <h4 className="text-lg font-medium text-gray-900 mb-3 flex items-center"><Wallet size={18} className="mr-2" aria-hidden="true" />Dépenses par catégorie</h4>
         {depensesParCategorie.length === 0 ? (
           <p className="text-sm text-gray-500">Aucune dépense sur la période</p>

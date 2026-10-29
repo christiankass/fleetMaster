@@ -84,7 +84,7 @@ th{background:#f1f5f9}
 };
 
 export const Carte = ({ icone: Icone, titre, valeur, detail }) => (
-  <div className="bg-white rounded-2xl shadow-sm border-2 border-violet-400 p-5">
+  <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
     <div className="flex items-center">
       {Icone && (
         <div className="p-3 bg-slate-100 rounded-full">
@@ -104,7 +104,7 @@ export const Carte = ({ icone: Icone, titre, valeur, detail }) => (
 export const TableauRapport = ({ titre, nomFichier, periode, resume = [], colonnes, colonnesExport, lignes, filtres }) => {
   const { entrepriseSettings } = useApp();
   return (
-  <div className="bg-white rounded-2xl shadow-sm border-2 border-violet-400 p-6">
+  <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
     <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
       <h4 className="text-lg font-medium text-gray-900">{titre} <span className="text-sm text-gray-500 font-normal">({lignes.length})</span></h4>
       <div className="flex flex-wrap items-center gap-2">

@@ -285,7 +285,7 @@ const AppContent = () => {
  {/* Modal toutes les notifications */}
  {showAllNotifications && (
  <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
-  <div className="bg-white rounded-2xl shadow-2xl border-2 border-violet-400 w-full max-w-4xl max-h-[80vh] overflow-hidden">
+  <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[80vh] overflow-hidden">
  <div className="p-6 border-b border-gray-200 flex justify-between items-center">
  <div>
  <h2 className="text-2xl font-bold text-gray-900 flex items-center"><Bell size={22} className="mr-2" aria-hidden="true" />Toutes les notifications</h2>

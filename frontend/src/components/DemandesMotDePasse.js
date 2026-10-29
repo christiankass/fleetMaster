@@ -70,7 +70,7 @@ const DemandesMotDePasse = () => {
       </p>
 
       {provisoire && (
-        <div className="rounded-xl border-2 border-violet-400 bg-white p-4">
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
           <div className="flex items-start justify-between gap-2">
             <p className="text-sm text-slate-700">
               Mot de passe provisoire de <strong>{provisoire.nom || provisoire.email}</strong>. Donnez-le à la personne :

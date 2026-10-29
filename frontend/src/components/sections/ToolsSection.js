@@ -222,7 +222,7 @@ const ToolsSection = () => {
  );
 
  const tableauAffectations = (titre, Icone, lignes, colonnes, type) => (
- <div className="bg-white rounded-2xl shadow-sm border-2 border-violet-400 p-6">
+ <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
  <h3 className="text-lg font-medium text-gray-900 mb-4 flex items-center"><Icone size={18} className="mr-2" aria-hidden="true" />{titre}</h3>
  <div className="overflow-x-auto border rounded-lg">
  <table className="tableau-fiches min-w-full divide-y divide-gray-200 text-sm">
@@ -281,7 +281,7 @@ const ToolsSection = () => {
 
  {/* Outils */}
  {selectedOutilTab === 'outils' && (
- <div className="bg-white rounded-2xl shadow-sm border-2 border-violet-400">
+ <div className="bg-white rounded-2xl shadow-sm border border-slate-200">
  <div className="p-6">
  <div className="overflow-x-auto sm:max-h-96 lg:max-h-full sm:overflow-y-auto sm:border sm:rounded-lg">
  <table className="tableau-fiches min-w-full divide-y divide-gray-200 ">
@@ -323,7 +323,7 @@ const ToolsSection = () => {
 
  {/* Équipements */}
  {selectedOutilTab === 'equipements' && (
- <div className="bg-white rounded-2xl shadow-sm border-2 border-violet-400">
+ <div className="bg-white rounded-2xl shadow-sm border border-slate-200">
  <div className="p-6">
  <div className="overflow-x-auto sm:max-h-96 lg:max-h-full sm:overflow-y-auto sm:border sm:rounded-lg">
  <table className="tableau-fiches min-w-full divide-y divide-gray-200 ">

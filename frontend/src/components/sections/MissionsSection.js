@@ -200,7 +200,7 @@ const MissionsSection = ({ type = 'mission' }) => {
  </button>)}
  </div>
 
- <div className="bg-white rounded-2xl shadow-sm border-2 border-violet-400">
+ <div className="bg-white rounded-2xl shadow-sm border border-slate-200">
  <div className="p-6">
  <div className="overflow-x-auto sm:max-h-96 lg:max-h-full sm:overflow-y-auto sm:border sm:rounded-lg">
  <table className="tableau-fiches min-w-full divide-y divide-gray-200 ">
