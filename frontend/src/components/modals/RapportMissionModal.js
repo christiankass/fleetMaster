@@ -156,7 +156,7 @@ export const RapportInstallationModal = ({ mission, utilisateur, peutGerer, onCl
           </div>
           <p className="text-xs text-gray-500">L'équipement installé sort du stock du technicien ; la carte SIM est rattachée au véhicule.</p>
           <div className="flex justify-end">
-            <button type="submit" disabled={envoi || !donnees} className="inline-flex items-center px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 disabled:opacity-50">
+            <button type="submit" disabled={envoi || !donnees} className="btn-action disabled:opacity-50">
               <ClipboardPen size={16} className="mr-2" aria-hidden="true" />{envoi ? 'Enregistrement…' : 'Ajouter le rapport du jour'}
             </button>
           </div>
@@ -227,8 +227,8 @@ export const RapportMissionModal = ({ mission, onClose, onValider }) => {
           <p className="text-xs text-gray-500">Rapport enregistré le {new Date(mission.date_rapport).toLocaleString('fr-FR')}{mission.rapport_par ? ` par ${mission.rapport_par}` : ''}</p>
         )}
         <div className="flex justify-end gap-3 pt-2">
-          <button type="button" onClick={onClose} className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">Annuler</button>
-          <button type="submit" disabled={envoi} className="inline-flex items-center px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 disabled:opacity-50">
+          <button type="button" onClick={onClose} className="btn-action btn-gris">Annuler</button>
+          <button type="submit" disabled={envoi} className="btn-action disabled:opacity-50">
             <FileCheck2 size={16} className="mr-2" aria-hidden="true" />{envoi ? 'Enregistrement…' : 'Enregistrer et clôturer la mission'}
           </button>
         </div>

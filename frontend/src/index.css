@@ -48,7 +48,7 @@ code {
 
     /* Boutons en relief : couleur vive, bord inférieur plus foncé, ombre portée, reflet en haut */
     .btn-action {
-        @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border-0 border-b-4 border-blue-800 bg-blue-600 px-5 py-2.5 text-sm font-bold uppercase tracking-wide text-white transition hover:brightness-110 active:translate-y-0.5 active:border-b-2;
+        @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border-0 border-b-4 border-blue-800 bg-blue-600 px-5 py-2.5 text-sm font-bold uppercase tracking-wide text-white transition hover:brightness-110 active:translate-y-0.5 active:border-b-2 disabled:cursor-not-allowed disabled:opacity-50;
         background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0));
         box-shadow: 0 6px 12px rgba(15, 23, 42, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.35);
     }
@@ -68,6 +68,11 @@ code {
 
     .btn-rouge {
         @apply border-red-700 bg-red-500;
+    }
+
+    /* Annuler, Fermer : même relief, en gris */
+    .btn-gris {
+        @apply border-gray-400 bg-gray-200 text-gray-800;
     }
 
     /* Accueil et menu du téléphone */
@@ -97,7 +102,7 @@ code {
     }
 
     .btn-principal {
-        @apply inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-slate-900 px-6 py-3 text-sm font-medium text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto;
+        @apply btn-action w-full px-6 py-3 sm:w-auto;
     }
 
     .btn-action svg {

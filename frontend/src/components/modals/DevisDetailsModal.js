@@ -53,7 +53,7 @@ const DevisDetailsModal = ({
  {onConvertToProforma && devis.statut !== 'converti' && (
  <button
  onClick={() => onConvertToProforma(devis)}
- className="px-3 sm:px-4 py-2 text-sm sm:text-base whitespace-nowrap bg-slate-700 hover:bg-slate-900 text-white rounded-lg transition flex items-center gap-2"
+ className="btn-action"
  >
  Convertir en Proforma
  </button>
@@ -61,7 +61,7 @@ const DevisDetailsModal = ({
  {onPrint && (
  <button
  onClick={() => onPrint(devis)}
- className="px-3 sm:px-4 py-2 text-sm sm:text-base whitespace-nowrap bg-slate-700 hover:bg-slate-900 text-white rounded-lg transition flex items-center gap-2"
+ className="btn-action"
  >
  Imprimer
  </button>

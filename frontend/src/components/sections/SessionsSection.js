@@ -45,7 +45,7 @@ const SessionsSection = () => {
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold text-gray-800">Sessions Actives</h2>
-        <button onClick={loadSessions} className="px-4 py-2 bg-slate-800 text-white rounded hover:bg-slate-700">Actualiser</button>
+        <button onClick={loadSessions} className="btn-action">Actualiser</button>
       </div>
 
       <div className="bg-white rounded-lg shadow overflow-hidden">
