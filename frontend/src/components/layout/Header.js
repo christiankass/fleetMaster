@@ -31,7 +31,7 @@ const Header = () => {
  const { peutInstaller, aide } = useInstallation();
 
  return (
- <header className="bg-white/80 backdrop-blur-md shadow-sm border-b border-slate-200/50 px-4 lg:px-6 py-4 mobile-header-compact flex-shrink-0 sticky top-0 z-30">
+ <header className="bg-black text-white shadow-sm px-4 lg:px-6 py-4 mobile-header-compact flex-shrink-0 sticky top-0 z-30">
  <div className="flex items-center justify-between gap-2">
  <div className="flex items-center min-w-0">
 <div className="flex items-center min-w-0">
@@ -40,7 +40,7 @@ const Header = () => {
  <span className="hidden min-[420px]:inline text-2xl">
  {navigationItems.find(item => item.id === activeSection)?.icon || '📊'}
  </span>
- <h2 className="text-lg font-bold text-slate-800 truncate">
+ <h2 className="text-lg font-bold text-white truncate">
  {activeSection === 'dashboard' ? 'Accueil' : 
  activeSection === 'clients' ? 'Clients' :
  activeSection === 'services' ? 'Services' :
@@ -52,10 +52,10 @@ const Header = () => {
  
  {/* AFFICHAGE TABLETTE/PC : Titre complet */}
  <div className="hidden sm:block">
- <h2 className="text-xl lg:text-2xl font-semibold text-slate-800 tracking-tight">
+ <h2 className="text-xl lg:text-2xl font-semibold text-white tracking-tight">
  {navigationItems.find(item => item.id === activeSection)?.label || 'Tableau de bord'}
  </h2>
- <p className="text-xs lg:text-sm text-slate-400 mt-1">
+ <p className="text-xs lg:text-sm text-gray-400 mt-1">
  {new Date().toLocaleDateString('fr-FR', { 
  weekday: 'long', 
  year: 'numeric', 
@@ -70,7 +70,7 @@ const Header = () => {
  <div className="flex items-center space-x-1 sm:space-x-4 flex-shrink-0">
  {/* User info et contrôles (avatar masqué sur mobile pour laisser la place aux boutons) */}
  <div className="hidden sm:flex items-center space-x-3">
- <div className="h-9 w-9 bg-slate-800 rounded-xl flex items-center justify-center overflow-hidden ring-2 ring-slate-200">
+ <div className="h-9 w-9 bg-slate-800 rounded-xl flex items-center justify-center overflow-hidden ring-2 ring-white/20">
  {user?.avatar_url ? (
  <img src={`${user.avatar_url}`} alt="Avatar" className="w-full h-full object-cover" />
  ) : (
@@ -78,8 +78,8 @@ const Header = () => {
  )}
  </div>
  <div className="flex-1 min-w-0 hidden md:block">
- <p className="text-sm font-medium text-slate-700 truncate">{user?.nom || 'Utilisateur'}</p>
- <p className="text-xs text-slate-400 truncate capitalize">{user?.role || 'Role'}</p>
+ <p className="text-sm font-medium text-white truncate">{user?.nom || 'Utilisateur'}</p>
+ <p className="text-xs text-gray-400 truncate capitalize">{user?.role || 'Role'}</p>
  </div>
  </div>
 
@@ -89,7 +89,7 @@ const Header = () => {
  {(peutInstaller || aide) && (
  <button
  onClick={() => window.dispatchEvent(new Event(EVENEMENT_INSTALLER))}
- className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
+ className="p-2 text-gray-300 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
  title="Installer l'application"
  aria-label="Installer l'application"
  >
@@ -101,7 +101,7 @@ const Header = () => {
  <div className="relative notifications-dropdown">
  <button
  onClick={() => setShowNotifications(!showNotifications)}
- className="relative p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-all duration-200"
+ className="relative p-2 text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition-all duration-200"
  title="Notifications"
  >
  <Bell className="w-6 h-6" />
@@ -216,7 +216,7 @@ const Header = () => {
  localStorage.removeItem('user');
  logout();
  }}
- className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all duration-200"
+ className="p-2 text-gray-300 hover:text-red-400 hover:bg-white/10 rounded-xl transition-all duration-200"
  title="Déconnexion"
  >
  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
