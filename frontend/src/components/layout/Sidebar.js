@@ -31,7 +31,7 @@ const Sidebar = () => {
           setActiveSection(item.id);
           setMobileMenuOpen(false);
         }}
-        className={`w-full flex items-center px-3 py-3 text-sm font-medium rounded-lg transition-all duration-200 ${activeSection === item.id ? 'bg-slate-800 text-white shadow-sm' : 'text-gray-700 hover:bg-slate-200 hover:text-slate-900'}`}
+        className={`w-full flex items-center px-3 py-3 text-sm font-medium rounded-lg transition-all duration-200 ${activeSection === item.id ? 'bg-black text-white shadow-sm' : 'text-gray-700 hover:bg-slate-200 hover:text-slate-900'}`}
       >
         <span className="text-lg mr-3">{item.icon}</span>
         {!sidebarCollapsed && <span>{item.label}</span>}
