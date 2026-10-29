@@ -42,12 +42,12 @@ const DetailsModal = ({
  {/* Actions */}
  <div className="flex justify-end space-x-3 pt-4 border-t border-gray-200 ">
  {onPrint && (
- <button onClick={onPrint} className="px-4 py-2 bg-slate-500 text-white rounded-lg hover:bg-slate-900 flex items-center gap-2">
+ <button onClick={onPrint} className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 flex items-center gap-2">
  Imprimer
  </button>
  )}
  {onEdit && (
- <button onClick={onEdit} className="px-4 py-2 bg-slate-500 text-white rounded-lg hover:bg-slate-900 flex items-center gap-2">
+ <button onClick={onEdit} className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 flex items-center gap-2">
  Modifier
  </button>
  )}

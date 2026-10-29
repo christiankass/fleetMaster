@@ -47,7 +47,7 @@ const SimCardsSection = () => {
     <div className="p-0 sm:p-6">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
         <h2 className="titre-page">Gestion des Cartes SIM</h2>
-        {peutEnregistrer && (<button onClick={handleAddNew} className="btn-action"><Cpu size={16} aria-hidden="true" /> {estTechnicien ? 'Enregistrer une SIM' : 'Nouvelle SIM'}</button>)}
+        {peutEnregistrer && (<button onClick={handleAddNew} className="btn-action btn-violet"><Cpu size={16} aria-hidden="true" /> {estTechnicien ? 'Enregistrer une SIM' : 'Nouvelle SIM'}</button>)}
       </div>
 
       {showForm && (
