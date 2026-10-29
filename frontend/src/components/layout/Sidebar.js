@@ -26,7 +26,7 @@ const Sidebar = () => {
 
     const actif = activeSection === item.id;
     const couleurs = sombre
-      ? (actif ? 'bg-white/15 text-white shadow-sm' : 'text-white hover:bg-white/10')
+      ? 'bg-black text-white shadow-sm hover:bg-gray-900'
       : (actif ? 'bg-black text-white shadow-sm' : 'text-gray-700 hover:bg-slate-200 hover:text-slate-900');
 
     return (
@@ -65,7 +65,7 @@ const Sidebar = () => {
       </div>
 
       {/* Navigation - FIXED TOP */}
-      <div className="py-2 px-3 bg-black">
+      <div className="py-2 px-3 border-b border-slate-200">
         <nav className="space-y-1">
           {navigationItems.filter(i => i.id === 'dashboard').map(item => renderNavItem(item, true))}
         </nav>
