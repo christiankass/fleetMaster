@@ -2,10 +2,9 @@ import React, { useState } from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { peutLire } from '../../constants/droits';
-import { CircleCheck, FileText, Hourglass, Wallet, ChartPie, Users, CalendarRange, LayoutDashboard, Target, Wrench, Package, Cpu } from 'lucide-react';
+import { CircleCheck, FileText, Hourglass, Wallet, Users, CalendarRange, LayoutDashboard, Target, Wrench, Package, Cpu } from 'lucide-react';
 import { RapportMissions, RapportInstallations, RapportCaisse, RapportOutils, RapportEquipements } from './rapports/RapportsMetier';
 
-const CIRCONFERENCE = 2 * Math.PI * 80;
 const PERIODES = {
  jour: "Aujourd'hui",
  semaine: 'Cette semaine',
@@ -28,7 +27,6 @@ const ONGLETS = [
 ];
 
 const liste = (valeur) => (Array.isArray(valeur) ? valeur : []);
-const totalUsd = (docs) => docs.reduce((somme, d) => somme + (d.total_ttc_usd || 0), 0);
 const versChamp = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
 // Bornes [début, fin] (dates locales AAAA-MM-JJ, incluses) d'une période prédéfinie
@@ -48,8 +46,6 @@ const bornesPeriode = (periode) => {
 const ReportsSection = () => {
  const {
  factures,
- devis,
- proformas,
  paiements,
  clients
  } = useApp();
@@ -100,17 +96,6 @@ const ReportsSection = () => {
  const totalClients = liste(clients).length;
  const nouveauxClients = dansPeriode(clients).length;
 
- // Répartition des montants sur la période
- const montantPaye = totalUsd(facturesPeriode.filter(f => f.statut === 'payee'));
- const montantDevis = totalUsd(dansPeriode(devis).filter(d => !['accepte', 'refuse', 'expire', 'converti'].includes(d.statut)));
- const montantProformas = totalUsd(dansPeriode(proformas).filter(p => p.statut !== 'convertie'));
- const totalPeriode = montantPaye + montantDevis + montantProformas;
- const part = (montant) => (totalPeriode > 0 ? (montant / totalPeriode) * 100 : 0);
- const segments = [
- { couleur: '#10B981', pourcentage: part(montantPaye) },
- { couleur: '#F59E0B', pourcentage: part(montantDevis) },
- { couleur: '#3B82F6', pourcentage: part(montantProformas) }
- ];
 
  return (
  <div className="space-y-6">
@@ -255,78 +240,6 @@ const ReportsSection = () => {
  </div>
  
 
-  <div className="mt-8">
-  {/* Graphique Circulaire des Revenus */}
-  <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
-  <div className="flex justify-between items-center mb-6">
-  <h3 className="text-lg font-bold text-gray-900 flex items-center">
-  <ChartPie size={20} className="mr-2" aria-hidden="true" />
-  Répartition des Revenus
-  </h3>
-  </div>
-
-  <div className="flex flex-col xl:flex-row items-center justify-center gap-8">
-  <div className="relative w-48 h-48 xl:w-64 xl:h-64">
-  <svg viewBox="0 0 200 200" className="transform -rotate-90">
-  {segments.reduce((acc, seg) => {
-  acc.cercles.push(
-  <circle key={seg.couleur} cx="100" cy="100" r="80" fill="transparent" stroke={seg.couleur} strokeWidth="40"
-  strokeDasharray={`${(seg.pourcentage / 100) * CIRCONFERENCE} ${CIRCONFERENCE}`}
-  strokeDashoffset={`-${(acc.decalage / 100) * CIRCONFERENCE}`} className="transition-all duration-1000" />
-  );
-  acc.decalage += seg.pourcentage;
-  return acc;
-  }, { cercles: [], decalage: 0 }).cercles}
-  <circle cx="100" cy="100" r="60" fill="white" className="" />
-  <text x="100" y="95" textAnchor="middle" className="text-xs fill-gray-500 transform rotate-90" style={{ transformOrigin: 'center' }}>Total</text>
-  <text x="100" y="110" textAnchor="middle" className="text-lg font-bold fill-gray-900 transform rotate-90" style={{ transformOrigin: 'center' }}>${totalPeriode.toFixed(0)}</text>
-  </svg>
-  </div>
-
-  <div className="space-y-4 w-full xl:w-auto">
-  <div className="flex items-center justify-between gap-4">
-  <div className="flex items-center gap-3">
-  <div className="w-4 h-4 rounded-full bg-emerald-500"></div>
-  <div>
-  <p className="text-sm font-medium text-gray-900 ">Factures payées</p>
-  <p className="text-xs text-gray-500 ">{Math.round(part(montantPaye))}% du total</p>
-  </div>
-  </div>
-  <span className="text-sm font-bold text-gray-900 ">${montantPaye.toFixed(2)}</span>
-  </div>
-
-  <div className="flex items-center justify-between gap-4">
-  <div className="flex items-center gap-3">
-  <div className="w-4 h-4 rounded-full bg-amber-500"></div>
-  <div>
-  <p className="text-sm font-medium text-gray-900 ">Devis en attente</p>
-  <p className="text-xs text-gray-500 ">{Math.round(part(montantDevis))}% du total</p>
-  </div>
-  </div>
-  <span className="text-sm font-bold text-gray-900 ">${montantDevis.toFixed(2)}</span>
-  </div>
-
-  <div className="flex items-center justify-between gap-4">
-  <div className="flex items-center gap-3">
-  <div className="w-4 h-4 rounded-full bg-blue-500"></div>
-  <div>
-  <p className="text-sm font-medium text-gray-900 ">Proformas</p>
-  <p className="text-xs text-gray-500 ">{Math.round(part(montantProformas))}% du total</p>
-  </div>
-  </div>
-  <span className="text-sm font-bold text-gray-900 ">${montantProformas.toFixed(2)}</span>
-  </div>
-
-  <div className="pt-4 border-t border-gray-200 ">
-  <div className="flex justify-between items-center">
-  <span className="text-base font-bold text-gray-900 ">Total sur la période</span>
-  <span className="text-xl font-bold text-slate-700 ">${totalPeriode.toFixed(2)}</span>
-  </div>
-  </div>
-  </div>
-  </div>
-  </div>
-  </div>
 </div>
  </>)}
  </div>
