@@ -55,9 +55,9 @@ const BarreNavigationMobile = () => {
           >
             <h3 className="mb-5 text-center text-base font-semibold text-slate-900">Créer</h3>
             <div className={`grid ${actions.length === 6 ? 'grid-cols-3' : actions.length === 5 ? 'grid-cols-5' : 'grid-cols-4'} gap-2`}>
-              {actions.map(({ id, court, Icone, lancer }) => (
+              {actions.map(({ id, court, Icone, lancer, couleur }) => (
                 <button key={id} onClick={() => { setCreationOuverte(false); lancer(); }} className="flex flex-col items-center gap-2">
-                  <span className="icone-ronde"><Icone size={22} aria-hidden="true" /></span>
+                  <span className={`icone-ronde ${couleur}`}><Icone size={22} aria-hidden="true" /></span>
                   <span className="text-xs font-medium text-slate-700">{court}</span>
                 </button>
               ))}
