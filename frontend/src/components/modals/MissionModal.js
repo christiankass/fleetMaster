@@ -207,8 +207,8 @@ const MissionModal = () => {
  </div>
 
  <div className="flex justify-end space-x-3 pt-4 border-t border-gray-200 ">
- <button type="button" onClick={handleClose} className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 ">Annuler</button>
- <button type="submit" className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700"> {editingMission ? 'Mettre à jour' : estTechnicien ? (estInstallation ? "Planifier l'installation" : 'Planifier la mission') : 'Enregistrer'}</button>
+ <button type="button" onClick={handleClose} className="btn-action btn-gris ">Annuler</button>
+ <button type="submit" className="btn-action btn-vert"> {editingMission ? 'Mettre à jour' : estTechnicien ? (estInstallation ? "Planifier l'installation" : 'Planifier la mission') : 'Enregistrer'}</button>
  </div>
  </form>
  </ModalWrapper>

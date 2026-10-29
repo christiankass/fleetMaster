@@ -551,13 +551,13 @@ const UserManagement = () => {
  <button
  type="button"
  onClick={resetForm}
- className="px-4 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300"
+ className="btn-action btn-gris"
  >
  Annuler
  </button>
  <button
  type="submit"
- className="px-4 py-2 bg-white border-2 border-gray-300 text-gray-800 rounded-lg hover:border-gray-400 hover:shadow-md"
+ className="btn-action btn-gris"
  >
  {editingUser ? 'Modifier' : 'Créer'}
  </button>
@@ -598,11 +598,7 @@ const UserManagement = () => {
  <div className="px-6 py-4 bg-gray-50 flex justify-end">
  <button
  onClick={closeErrorModal}
- className={`px-6 py-2 rounded-lg font-semibold transition-all duration-300 transform hover:scale-105 shadow-md ${
- errorModal.type === 'warning'
- ? ' bg-slate-500 hover:bg-slate-900 text-white'
- : ' bg-red-500 hover:bg-red-600 text-white'
- }`}
+ className={`btn-action ${errorModal.type === 'warning' ? '' : 'btn-rouge'}`}
  >
  Compris
  </button>

@@ -110,7 +110,7 @@ const ChangementMotDePasseObligatoire = () => {
             </div>
 
             <button type="submit" disabled={envoi}
-              className="w-full flex justify-center py-3.5 px-4 text-sm font-semibold rounded-xl text-white bg-slate-800 hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-sm">
+              className="btn-action w-full py-3.5 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-sm">
               {envoi ? 'Enregistrement…' : 'Enregistrer et continuer'}
             </button>
           </form>
