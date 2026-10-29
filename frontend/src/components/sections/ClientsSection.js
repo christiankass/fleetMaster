@@ -106,7 +106,7 @@ const ClientsSection = () => {
  <div className="space-y-4">
  {filteredClients.map((client) => (
  <div key={client.id || client.email || Math.random()} 
- className="bg-white rounded-2xl shadow-sm border border-slate-100-sm border border-gray-200 p-4">
+ className="bg-white rounded-2xl shadow-sm border-2 border-violet-400 p-4">
  {/* Header de la card avec nom et avatar */}
  <div className="flex items-center justify-between mb-3">
  <div className="flex items-center space-x-3">
@@ -172,12 +172,12 @@ const ClientsSection = () => {
  </div>
  ))}
  {filteredClients.length === 0 && searchClients && (
- <div className="bg-white rounded-2xl shadow-sm border border-slate-100-sm border border-gray-200 p-8 text-center">
+ <div className="bg-white rounded-2xl shadow-sm border-2 border-violet-400 p-8 text-center">
  <p className="text-gray-500 ">Aucun client trouvé pour "{searchClients}"</p>
  </div>
  )}
  {filteredClients.length === 0 && !searchClients && Array.isArray(clients) && clients.length === 0 && (
- <div className="bg-white rounded-2xl shadow-sm border border-slate-100-sm border border-gray-200 p-8 text-center">
+ <div className="bg-white rounded-2xl shadow-sm border-2 border-violet-400 p-8 text-center">
  <p className="text-gray-500 ">Aucun client enregistré</p>
  </div>
  )}
@@ -185,7 +185,7 @@ const ClientsSection = () => {
  </div>
 
  {/* AFFICHAGE DESKTOP : Tableau classique */}
- <div className="hidden lg:block bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+ <div className="hidden lg:block bg-white rounded-2xl shadow-sm border-2 border-violet-400 p-6">
  <div className="overflow-x-auto sm:max-h-96 lg:max-h-full sm:overflow-y-auto sm:border sm:rounded-lg">
  <table className="tableau-fiches min-w-full divide-y divide-gray-200 ">
  <thead className="bg-gray-50 ">

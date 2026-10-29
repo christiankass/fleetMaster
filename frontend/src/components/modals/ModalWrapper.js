@@ -5,7 +5,7 @@ const ModalWrapper = ({ isOpen, onClose, title, subtitle, icon, iconBg, children
 
  return (
  <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
- <div className={`bg-white rounded-2xl shadow-2xl border border-slate-100 p-8 ${maxWidth} w-full mx-4 max-h-[90vh] overflow-y-auto`}>
+ <div className={`bg-white rounded-2xl shadow-2xl border-2 border-violet-400 p-8 ${maxWidth} w-full mx-4 max-h-[90vh] overflow-y-auto`}>
  <div className="flex justify-between items-center mb-6">
  <div className="flex items-center space-x-3">
  <div className={`h-10 w-10 ${iconBg || ' bg-slate-500 '} rounded-lg flex items-center justify-center`}>

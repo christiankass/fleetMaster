@@ -25,7 +25,7 @@ const ClientDetailsModal = ({
  onClick={onClose}
  >
  <div 
- className="bg-white rounded-2xl shadow-2xl border border-slate-100 w-full max-w-4xl h-full sm:h-auto sm:max-h-[90vh] flex flex-col overflow-hidden"
+ className="bg-white rounded-2xl shadow-2xl border-2 border-violet-400 w-full max-w-4xl h-full sm:h-auto sm:max-h-[90vh] flex flex-col overflow-hidden"
  onClick={(e) => e.stopPropagation()}
  >
  <div className="p-3 sm:p-6 border-b border-gray-200 flex justify-between items-center sm:items-start gap-3 shrink-0">

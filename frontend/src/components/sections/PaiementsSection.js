@@ -96,7 +96,7 @@ const PaiementsSection = () => {
   };
 
   const carte = (Icone, libelle, valeur, sous) => (
-    <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 flex items-center gap-4">
+    <div className="bg-white rounded-2xl shadow-sm border-2 border-violet-400 p-5 flex items-center gap-4">
       <div className="p-3 bg-slate-100 rounded-full text-slate-700"><Icone size={22} aria-hidden="true" /></div>
       <div>
         <p className="text-sm text-gray-500">{libelle}</p>
@@ -128,7 +128,7 @@ const PaiementsSection = () => {
           Object.entries(parMethode).map(([m, v]) => `${METHODES_PAIEMENT[m] || m} : ${usd(v)}`).join(' · ') || null)}
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-4 flex flex-col md:flex-row gap-3">
+      <div className="bg-white rounded-2xl shadow-sm border-2 border-violet-400 p-4 flex flex-col md:flex-row gap-3">
         <div className="relative flex-1">
           <Search size={16} className="absolute left-3 top-3 text-gray-400" aria-hidden="true" />
           <input
@@ -148,7 +148,7 @@ const PaiementsSection = () => {
         </select>
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-x-auto">
+      <div className="bg-white rounded-2xl shadow-sm border-2 border-violet-400 overflow-x-auto">
         <table className="tableau-fiches min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>

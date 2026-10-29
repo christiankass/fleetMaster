@@ -290,7 +290,7 @@ const FacturesSection = () => {
 
  {/* Tableau des Factures */}
  {selectedFactureTab === 'factures' && (
- <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+ <div className="bg-white rounded-2xl shadow-sm border-2 border-violet-400 p-6">
  <div className="overflow-x-auto sm:max-h-96 lg:max-h-full sm:overflow-y-auto sm:border sm:rounded-lg">
  <table className="tableau-fiches min-w-full divide-y divide-gray-200 ">
  <thead className="bg-gray-100 ">
@@ -348,7 +348,7 @@ const FacturesSection = () => {
 
  {/* Tableau des Devis */}
  {selectedFactureTab === 'devis' && (
- <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+ <div className="bg-white rounded-2xl shadow-sm border-2 border-violet-400 p-6">
  <div className="overflow-x-auto sm:max-h-96 lg:max-h-full sm:overflow-y-auto sm:border sm:rounded-lg">
  <table className="tableau-fiches min-w-full divide-y divide-gray-200 ">
  <thead className="bg-gray-100 ">
@@ -397,7 +397,7 @@ const FacturesSection = () => {
 
  {/* Tableau des Proformas */}
  {selectedFactureTab === 'proformas' && (
- <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+ <div className="bg-white rounded-2xl shadow-sm border-2 border-violet-400 p-6">
  <div className="overflow-x-auto sm:max-h-96 lg:max-h-full sm:overflow-y-auto sm:border sm:rounded-lg">
  <table className="tableau-fiches min-w-full divide-y divide-gray-200 ">
  <thead className="bg-gray-100 ">
