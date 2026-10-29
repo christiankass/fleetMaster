@@ -26,7 +26,7 @@ const Sidebar = () => {
 
     const actif = activeSection === item.id;
     const couleurs = sombre
-      ? (actif ? 'bg-white/15 text-white shadow-sm' : 'text-white hover:bg-white/10')
+      ? 'text-white'
       : (actif ? 'bg-black text-white shadow-sm' : 'text-gray-700 hover:bg-slate-200 hover:text-slate-900');
 
     return (
