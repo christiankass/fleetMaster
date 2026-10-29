@@ -52,15 +52,15 @@ code {
 
     /* Accueil et menu du téléphone */
     .accueil-bandeau {
-        background-color: #14306b;
+        background-color: #1f3591;
         background-image:
-            radial-gradient(circle at 85% 10%, rgba(96, 165, 250, 0.35), transparent 45%),
+            radial-gradient(circle at 85% 10%, rgba(196, 187, 226, 0.4), transparent 45%),
             radial-gradient(circle at 10% 90%, rgba(30, 64, 175, 0.6), transparent 50%),
             repeating-radial-gradient(circle at 70% 30%, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 14px);
     }
 
     .icone-ronde {
-        @apply flex h-14 w-14 items-center justify-center rounded-full bg-blue-50 text-[#14306b];
+        @apply flex h-14 w-14 items-center justify-center rounded-full bg-blue-50 text-[#1f3591];
     }
 
     .btn-rond {
@@ -68,12 +68,12 @@ code {
     }
 
     .btn-rond-plein {
-        @apply border-[#14306b] bg-[#14306b] text-white;
+        @apply border-[#1f3591] bg-[#1f3591] text-white;
     }
 
     .bouton-central {
-        background: linear-gradient(135deg, #1e40af, #14306b);
-        box-shadow: 0 8px 20px rgba(20, 48, 107, 0.4), 0 0 0 6px #f8fafc;
+        background: linear-gradient(135deg, #1e40af, #1f3591);
+        box-shadow: 0 8px 20px rgba(20, 48, 107, 0.4), 0 0 0 6px #f6f4fc;
     }
 
     .btn-principal {

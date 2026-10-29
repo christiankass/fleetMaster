@@ -11,6 +11,20 @@ module.exports = {
         sans: ['Inter', 'sans-serif'],
       },
       colors: {
+        // Thème EXD : la gamme « slate » va du mauve pâle (fonds, bordures) au bleu stylo (boutons, titres)
+        slate: {
+          50: '#f6f4fc',
+          100: '#ede9f8',
+          200: '#ddd6f2',
+          300: '#c4bbe2',
+          400: '#8d89bf',
+          500: '#5b62ad',
+          600: '#3c4b9f',
+          700: '#2a3f9c',
+          800: '#1f3591',
+          900: '#172a75',
+          950: '#0f1c50',
+        },
         // Custom colors for better dark mode support
         dark: {
           50: '#f8fafc',

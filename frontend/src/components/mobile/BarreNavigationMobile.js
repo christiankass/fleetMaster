@@ -36,7 +36,7 @@ const BarreNavigationMobile = () => {
       <button
         key={id}
         onClick={() => { setCreationOuverte(false); setActiveSection(id); }}
-        className={`flex flex-1 flex-col items-center justify-center gap-1 ${actif ? 'text-[#14306b]' : 'text-slate-500'}`}
+        className={`flex flex-1 flex-col items-center justify-center gap-1 ${actif ? 'text-[#1f3591]' : 'text-slate-500'}`}
         aria-current={actif ? 'page' : undefined}
       >
         <Icone size={22} strokeWidth={actif ? 2.25 : 1.75} aria-hidden="true" />
