@@ -55,7 +55,7 @@ const SalesSection = () => {
  closeAllModals();
  setShowOpportuniteModal(true);
  }}
- className="btn-action"
+ className="btn-action btn-ambre"
  >
  <CircleDollarSign size={16} aria-hidden="true" /> Nouvelle offre
  </button>

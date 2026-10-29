@@ -65,7 +65,7 @@ const ParametresModal = ({
  </span>
  <button
  onClick={toggleTheme}
- className="px-3 py-1 bg-slate-500 text-white rounded-lg hover:bg-slate-900 transition text-sm"
+ className="px-3 py-1 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm"
  >
  {theme === 'dark' ? ' Clair' : ' Sombre'}
  </button>
@@ -84,7 +84,7 @@ const ParametresModal = ({
  </span>
  <button
  onClick={handleLanguageChange}
- className="px-3 py-1 bg-slate-500 text-white rounded-lg hover:bg-slate-900 transition text-sm"
+ className="px-3 py-1 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm"
  >
  {language === 'fr' ? ' English' : ' Français'}
  </button>

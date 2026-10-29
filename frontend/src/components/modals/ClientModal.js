@@ -139,7 +139,7 @@ const ClientModal = () => {
  <button
  type="button"
  onClick={addVehicule}
- className="px-3 py-1 bg-slate-500 text-white rounded-lg hover:bg-slate-900 text-sm inline-flex items-center gap-1"
+ className="px-3 py-1 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm inline-flex items-center gap-1"
  >
  <Car size={14} aria-hidden="true" /> Ajouter un véhicule
  </button>
@@ -210,7 +210,7 @@ const ClientModal = () => {
  <button type="button" onClick={handleClose} className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 ">
  {t('btn.cancel')}
  </button>
- <button type="submit" className="px-4 py-2 bg-slate-500 text-white rounded-lg hover:bg-slate-900">
+ <button type="submit" className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700">
  {editingClient ? t('btn.update') : t('btn.save')}
  </button>
  </div>

@@ -183,17 +183,17 @@ const MissionsSection = ({ type = 'mission' }) => {
  </h3>
  {estTechnicien && estInstallation && (
  <div className="flex flex-wrap gap-2">
- <button onClick={planifierInstallation} className="btn-action"><CalendarPlus size={16} aria-hidden="true" /> Planifier une installation</button>
- <button onClick={ouvrirRapportInstallation} className="btn-action"><ClipboardPen size={16} aria-hidden="true" /> Rapport d'installation</button>
+ <button onClick={planifierInstallation} className="btn-action btn-vert"><CalendarPlus size={16} aria-hidden="true" /> Planifier une installation</button>
+ <button onClick={ouvrirRapportInstallation} className="btn-action btn-violet"><ClipboardPen size={16} aria-hidden="true" /> Rapport d'installation</button>
  </div>
  )}
  {estTechnicien && !estInstallation && (
  <div className="flex flex-wrap gap-2">
  <button onClick={() => nouvelle('mission')} className="btn-action"><Target size={16} aria-hidden="true" /> Planifier une mission</button>
- <button onClick={choisirRapportMission} className="btn-action"><FileCheck2 size={16} aria-hidden="true" /> Rapport de mission</button>
+ <button onClick={choisirRapportMission} className="btn-action btn-violet"><FileCheck2 size={16} aria-hidden="true" /> Rapport de mission</button>
  </div>
  )}
- {peutGerer && (<button onClick={() => nouvelle(type)} className="btn-action">
+ {peutGerer && (<button onClick={() => nouvelle(type)} className="btn-action btn-vert">
  {estInstallation
  ? <><CalendarPlus size={16} aria-hidden="true" /> Nouvelle installation</>
  : <><Target size={16} aria-hidden="true" /> Nouvelle mission</>}

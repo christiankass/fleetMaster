@@ -110,7 +110,7 @@ const ServiceModal = () => {
  <button type="button" onClick={handleClose} className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 ">
  {t('btn.cancel')}
  </button>
- <button type="submit" className="px-4 py-2 bg-slate-500 text-white rounded-lg hover:bg-slate-900">
+ <button type="submit" className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700">
  {editingService ? t('btn.update') : t('btn.save')}
  </button>
  </div>
