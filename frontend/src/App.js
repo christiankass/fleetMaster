@@ -300,7 +300,7 @@ const AppContent = () => {
  <div className="text-sm text-gray-500 ">
  {notifications.filter(n => !n.read).length} non lue(s) • {notifications.length} total
  </div>
- <button onClick={markAllNotificationsAsRead} className="btn-action btn-gris">
+ <button onClick={markAllNotificationsAsRead} className="text-sm px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg transition-colors">
  Tout marquer comme lu
  </button>
  </div>

@@ -93,7 +93,7 @@ const ServicesSection = () => {
  await loadCategories();
  setShowCategoriesListModal(true);
  }}
- className="btn-action btn-ambre"
+ className="btn-action"
  >
  <FolderOpen size={16} aria-hidden="true" /> Catégories
  </button>
@@ -103,7 +103,7 @@ const ServicesSection = () => {
  await loadCategories();
  setShowServiceModal(true);
  }}
- className="btn-action btn-vert"
+ className="btn-action"
  >
  <PackagePlus size={16} aria-hidden="true" /> Service
  </button>

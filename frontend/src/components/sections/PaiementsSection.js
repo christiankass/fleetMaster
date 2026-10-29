@@ -112,7 +112,7 @@ const PaiementsSection = () => {
         <h3 className="titre-page">Gestion des paiements</h3>
         <button
           onClick={nouveauPaiement}
-          className="btn-action btn-vert"
+          className="btn-action"
         >
           <CreditCard size={16} aria-hidden="true" /> Enregistrer un paiement
         </button>

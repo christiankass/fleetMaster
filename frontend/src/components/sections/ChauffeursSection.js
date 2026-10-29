@@ -82,7 +82,7 @@ const ChauffeursSection = () => {
             </div>
             <div className="md:col-span-2 lg:col-span-3 flex justify-end gap-2 mt-2">
               <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 border rounded text-gray-600 hover:bg-gray-50">Annuler</button>
-              <button type="submit" className="btn-action">Enregistrer</button>
+              <button type="submit" className="px-4 py-2 bg-slate-800 text-white rounded hover:bg-slate-700">Enregistrer</button>
             </div>
           </form>
         </div>

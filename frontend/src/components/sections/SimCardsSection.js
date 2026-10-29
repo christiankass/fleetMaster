@@ -47,7 +47,7 @@ const SimCardsSection = () => {
     <div className="p-0 sm:p-6">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
         <h2 className="titre-page">Gestion des Cartes SIM</h2>
-        {peutEnregistrer && (<button onClick={handleAddNew} className="btn-action btn-violet"><Cpu size={16} aria-hidden="true" /> {estTechnicien ? 'Enregistrer une SIM' : 'Nouvelle SIM'}</button>)}
+        {peutEnregistrer && (<button onClick={handleAddNew} className="btn-action"><Cpu size={16} aria-hidden="true" /> {estTechnicien ? 'Enregistrer une SIM' : 'Nouvelle SIM'}</button>)}
       </div>
 
       {showForm && (
@@ -100,7 +100,7 @@ const SimCardsSection = () => {
             </div>
             <div className="md:col-span-2 lg:col-span-3 flex justify-end gap-2 mt-2">
               <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 border rounded text-gray-600 hover:bg-gray-50">Annuler</button>
-              <button type="submit" className="btn-action">Enregistrer</button>
+              <button type="submit" className="px-4 py-2 bg-slate-800 text-white rounded hover:bg-slate-700">Enregistrer</button>
             </div>
           </form>
         </div>

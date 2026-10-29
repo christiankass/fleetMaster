@@ -135,13 +135,13 @@ const RappelModal = ({ isOpen, onClose }) => {
  <button
  type="button"
  onClick={onClose}
- className="btn-action btn-gris"
+ className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
  >
  Annuler
  </button>
  <button
  type="submit"
- className="btn-action"
+ className="px-4 py-2 text-sm font-medium text-white bg-slate-800 rounded-lg hover:bg-slate-700"
  >
  {editingRappel ? 'Mettre à jour' : 'Enregistrer'}
  </button>

@@ -143,13 +143,13 @@ const TransactionModal = ({ isOpen, onClose }) => {
           <button
             type="button"
             onClick={onClose}
-            className="btn-action btn-gris"
+            className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
           >
             Annuler
           </button>
           <button
             type="submit"
-            className={`btn-action ${isEntree ? 'btn-vert' : 'btn-rouge'}`}
+            className={`px-4 py-2 text-sm font-medium text-white rounded-lg transition-colors ${isEntree ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-600 hover:bg-red-700'}`}
           >
             {editingTransaction ? 'Enregistrer' : 'Valider'}
           </button>

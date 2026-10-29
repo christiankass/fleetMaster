@@ -63,7 +63,7 @@ const InstallationApp = () => {
       {peutInstaller && (
         <div className="flex justify-end gap-2 mt-3">
           <button onClick={fermer} className="px-3 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">Plus tard</button>
-          <button onClick={installer} className="btn-action">
+          <button onClick={installer} className="px-4 py-2 text-sm bg-slate-800 hover:bg-slate-900 text-white rounded-lg flex items-center gap-2">
             <Download size={16} aria-hidden="true" />Installer
           </button>
         </div>
