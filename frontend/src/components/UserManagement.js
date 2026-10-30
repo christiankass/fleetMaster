@@ -129,7 +129,7 @@ const UserManagement = () => {
  let errorTitle = 'Erreur de sauvegarde';
  let errorMessage = 'Une erreur inattendue s\'est produite lors de la sauvegarde de l\'utilisateur.';
  
- if (error.response?.status === 400 && error.response?.data?.detail) {
+ if ([400, 422].includes(error.response?.status) && typeof error.response?.data?.detail === 'string' && error.response?.data?.detail) {
  errorTitle = 'Erreur de validation';
  errorMessage = error.response.data.detail;
  } else if (error.response?.status === 403) {

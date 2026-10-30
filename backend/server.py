@@ -1,5 +1,6 @@
 from fastapi import FastAPI, HTTPException, BackgroundTasks, Depends, status, Query, Request, File, UploadFile
 from fastapi.responses import JSONResponse, FileResponse
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.staticfiles import StaticFiles
@@ -99,6 +100,24 @@ async def validate_json_payload(request: Request, call_next):
     return response
 
 # Gestionnaires d'erreurs globaux personnalisés
+NOMS_CHAMPS = {"email": "L'adresse email", "password": "Le mot de passe", "nom": "Le nom", "prenom": "Le prénom",
+               "role": "Le rôle", "permissions": "Les droits d'accès"}
+
+def message_validation(erreurs) -> str:
+    """Dit en français quel champ est refusé, au lieu d'un message générique"""
+    for e in erreurs:
+        champ = next((str(x) for x in reversed(e.get("loc", ())) if str(x) in NOMS_CHAMPS), None)
+        if champ == "email":
+            return "L'adresse email n'est pas valide. Vérifiez qu'elle a la forme nom@domaine.com, sans espace ni accent."
+        if champ:
+            return f"{NOMS_CHAMPS[champ]} est manquant ou invalide."
+    return "Données invalides. Veuillez vérifier vos informations et réessayer."
+
+@app.exception_handler(RequestValidationError)
+async def request_validation_exception_handler(request: Request, exc: RequestValidationError):
+    """Erreur de validation des données envoyées : on nomme le champ en cause"""
+    return JSONResponse(status_code=422, content={"detail": message_validation(exc.errors())})
+
 @app.exception_handler(422)
 async def validation_exception_handler(request: Request, exc):
     """Gestionnaire pour les erreurs de validation (422)"""
