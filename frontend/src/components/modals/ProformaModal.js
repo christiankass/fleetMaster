@@ -74,7 +74,7 @@ const ProformaModal = () => {
  required
  >
  <option value="">Sélectionner</option>
- {Array.isArray(clients) && clients.map(client => (
+ {Array.isArray(clients) && clients.filter(c => !c.archive || c.id === proformaForm.client_id).map(client => (
  <option key={client.id} value={client.id}>{client.prenom} {client.nom}</option>
  ))}
  </select>

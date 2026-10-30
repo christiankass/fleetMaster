@@ -77,7 +77,7 @@ const FactureModal = () => {
  required
  >
  <option value="">Sélectionner un client</option>
- {Array.isArray(clients) && clients.map(client => (
+ {Array.isArray(clients) && clients.filter(c => !c.archive || c.id === factureForm.client_id).map(client => (
  <option key={client.id} value={client.id}>
  {client.prenom} {client.nom}
  </option>

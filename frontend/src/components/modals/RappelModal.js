@@ -95,7 +95,7 @@ const RappelModal = ({ isOpen, onClose }) => {
  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-500"
  >
  <option value="">-- Aucun client --</option>
- {clients.map(client => (
+ {clients.filter(c => !c.archive || c.id === rappelForm.client_id).map(client => (
  <option key={client.id} value={client.id}>
  {client.nom} {client.prenom}
  </option>

@@ -900,6 +900,14 @@ class Client(BaseModel):
     # Structure véhicules modernisée
     vehicules: Optional[List[Vehicule]] = []
     date_creation: Optional[datetime] = None
+    # Client désactivé et rangé dans les archives (abonnement expiré, plus actif)
+    archive: bool = False
+    date_archivage: Optional[datetime] = None
+    # Calculé à la lecture, jamais enregistré : le client a-t-il un abonnement encore en cours ?
+    abonnement_actif: Optional[bool] = None
+
+# Champs gérés par l'archivage ou calculés : le formulaire client ne les modifie pas
+CHAMPS_CLIENT_HORS_FORMULAIRE = {"archive", "date_archivage", "abonnement_actif"}
 
 class Service(BaseModel):
     id: Optional[str] = None
@@ -1858,7 +1866,8 @@ async def generer_proformas_renouvellement(maintenant: Optional[datetime] = None
 
     proformas = []
     for client_id, abonnements in par_client.items():
-        if not await db.clients.find_one({"id": client_id}):
+        # Un client archivé ne reçoit plus de proforma de renouvellement
+        if not await db.clients.find_one({"id": client_id, "archive": {"$ne": True}}):
             continue
         echeance = min(a["end_date"] for a in abonnements)
         proforma_id = await create_proforma_invoice_for_subscriptions(
@@ -3155,9 +3164,13 @@ async def delete_chauffeur(chauff_id: str, current_user: dict = Depends(check_pe
 async def get_clients(current_user: dict = Depends(all_authenticated())):
     """Récupérer tous les clients - Tous les utilisateurs authentifiés"""
     clients = []
+    en_cours = await clients_avec_abonnement_en_cours()
     async for client in db.clients.find():
+        # Les abonnements portent l'id d'origine du client (avant normalisation)
+        id_abonnements = client.get("id") or str(client.get("_id"))
         # Normaliser les données pour compatibilité ancien/nouveau schéma
         client = normalize_client(dict(client))
+        client["abonnement_actif"] = id_abonnements in en_cours
         try:
             clients.append(Client(**client))
         except Exception as e:
@@ -3192,14 +3205,15 @@ async def create_client(client: Client, current_user: dict = Depends(comptable_m
     """Créer un client - Comptable, Manager et Admin"""
     client.id = str(uuid.uuid4())
     client.date_creation = datetime.now()
-    client_dict = client.model_dump()
+    client_dict = client.model_dump(exclude=CHAMPS_CLIENT_HORS_FORMULAIRE)
+    client_dict["archive"] = False
     await db.clients.insert_one(client_dict)
     return client
 
 @app.put("/api/clients/{client_id}", response_model=Client)
 async def update_client(client_id: str, client: Client, current_user: dict = Depends(manager_and_admin())):
     # Ne pas écraser l'identifiant ni la date de création d'origine
-    client_dict = client.model_dump(exclude={"id", "date_creation"})
+    client_dict = client.model_dump(exclude={"id", "date_creation"} | CHAMPS_CLIENT_HORS_FORMULAIRE)
     client.id = client_id
     avant = await db.clients.find_one({"$or": [{"id": client_id}, {"_id": client_id}]}) or {}
     
@@ -3229,6 +3243,50 @@ async def update_client(client_id: str, client: Client, current_user: dict = Dep
         await creer_abonnements_et_proforma(existant["id"], client.vehicules, avant.get("vehicules"))
 
     return client
+
+async def clients_avec_abonnement_en_cours(maintenant: Optional[datetime] = None) -> set:
+    """Ids des clients qui ont au moins un abonnement actif non expiré"""
+    maintenant = maintenant or datetime.now()
+    return set(await db.vehicle_subscriptions.distinct(
+        "client_id", {"status": "active", "end_date": {"$gt": maintenant}}
+    ))
+
+async def _client_par_id(client_id: str) -> dict:
+    """Client cherché par son id, ou par l'_id MongoDB (celui que renvoie la liste des clients)"""
+    client = await db.clients.find_one({"id": client_id})
+    if not client:
+        try:
+            from bson import ObjectId
+            client = await db.clients.find_one({"_id": ObjectId(client_id)})
+        except Exception:
+            client = None
+    if not client:
+        raise HTTPException(status_code=404, detail="Client non trouvé")
+    return client
+
+@app.post("/api/clients/{client_id}/archiver")
+async def archiver_client(client_id: str, current_user: dict = Depends(manager_and_admin())):
+    """Désactive et archive un client dont l'abonnement est expiré - Manager et Admin"""
+    client = await _client_par_id(client_id)
+    en_cours = await db.vehicle_subscriptions.find_one(
+        {"client_id": client.get("id") or str(client["_id"]), "status": "active", "end_date": {"$gt": datetime.now()}},
+        sort=[("end_date", -1)],
+    )
+    if en_cours:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Ce client a encore un abonnement en cours jusqu'au {en_cours['end_date']:%d/%m/%Y}. "
+                   "On ne peut l'archiver qu'une fois l'abonnement expiré.",
+        )
+    await db.clients.update_one({"_id": client["_id"]}, {"$set": {"archive": True, "date_archivage": datetime.now()}})
+    return {"message": "Client archivé"}
+
+@app.post("/api/clients/{client_id}/desarchiver")
+async def desarchiver_client(client_id: str, current_user: dict = Depends(manager_and_admin())):
+    """Réactive un client archivé - Manager et Admin"""
+    client = await _client_par_id(client_id)
+    await db.clients.update_one({"_id": client["_id"]}, {"$set": {"archive": False, "date_archivage": None}})
+    return {"message": "Client réactivé"}
 
 @app.delete("/api/clients/{client_id}")
 async def delete_client(client_id: str, current_user: dict = Depends(manager_and_admin())):

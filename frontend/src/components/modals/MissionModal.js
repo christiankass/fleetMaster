@@ -105,7 +105,7 @@ const MissionModal = () => {
  className="w-full px-3 py-2 border border-gray-300 rounded-lg "
  >
  <option value="">Sélectionner un client</option>
- {Array.isArray(clients) && clients.map(client => (
+ {Array.isArray(clients) && clients.filter(c => !c.archive || c.id === missionForm.client_id).map(client => (
  <option key={client.id} value={client.id}>{`${client.prenom || ''} ${client.nom}`.trim()}</option>
  ))}
  </select>

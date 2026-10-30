@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { Eye, Pencil, Trash2, UserPlus } from 'lucide-react';
+import { Archive, ArchiveRestore, Eye, Pencil, Trash2, UserPlus } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { peutAgir } from '../../constants/droits';
@@ -28,6 +28,10 @@ const ClientsSection = () => {
  showNotification
  } = useApp();
 
+ // Les clients archivés (abonnement expiré, désactivés) sont rangés à part
+ const [voirArchives, setVoirArchives] = useState(false);
+ const nbArchives = Array.isArray(clients) ? clients.filter(c => c.archive).length : 0;
+
  const voirClient = (client) => {
  closeAllModals();
  setSelectedClientDetails(client);
@@ -48,6 +52,7 @@ const ClientsSection = () => {
 
  // Filtrage des clients
  const filteredClients = Array.isArray(clients) ? clients.filter(client => {
+ if (Boolean(client.archive) !== voirArchives) return false;
  if (!searchClients) return true;
  const search = searchClients.toLowerCase();
  const fullName = `${client.prenom || ''} ${client.nom || ''} ${client.postnom || ''}`.toLowerCase();
@@ -69,6 +74,45 @@ const ClientsSection = () => {
  }
  }
  };
+
+ const rechargerClients = async () => {
+ const response = await apiCall('GET', '/api/clients');
+ setClients(response.data || []);
+ };
+
+ const archiverClient = async (client) => {
+ if (!await confirmer({ titre: 'Archiver ce client ?', message: "Son abonnement est expiré : il sera désactivé et rangé dans les archives. Il ne recevra plus de proforma de renouvellement. Vous pourrez le réactiver à tout moment." })) return;
+ try {
+ await apiCall('POST', `/api/clients/${client.id}/archiver`);
+ await rechargerClients();
+ showNotification('Client archivé', 'success');
+ } catch (error) {
+ showNotification(error.response?.data?.detail || "Impossible d'archiver ce client", 'error');
+ }
+ };
+
+ const reactiverClient = async (client) => {
+ try {
+ await apiCall('POST', `/api/clients/${client.id}/desarchiver`);
+ await rechargerClients();
+ showNotification('Client réactivé', 'success');
+ } catch (error) {
+ showNotification(error.response?.data?.detail || 'Impossible de réactiver ce client', 'error');
+ }
+ };
+
+ // Archiver n'est proposé qu'aux clients sans abonnement en cours
+ const peutArchiver = (client) => peutGerer && !client.archive && client.abonnement_actif === false;
+
+ const badgeStatut = (client) => client.archive ? (
+ <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-200 text-gray-700">
+ Archivé{client.date_archivage ? ` le ${new Date(client.date_archivage).toLocaleDateString('fr-FR')}` : ''}
+ </span>
+ ) : client.abonnement_actif === false ? (
+ <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+ Abonnement expiré
+ </span>
+ ) : null;
 
  return (
  <div className="space-y-6">
@@ -101,6 +145,18 @@ const ClientsSection = () => {
  </div>
  </div>
 
+ {/* Clients actifs / archivés */}
+ <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1 text-sm">
+ <button onClick={() => setVoirArchives(false)}
+ className={`px-4 py-1.5 rounded-md font-medium ${!voirArchives ? 'bg-slate-100 text-slate-900' : 'text-gray-500 hover:text-gray-800'}`}>
+ Clients actifs
+ </button>
+ <button onClick={() => setVoirArchives(true)}
+ className={`px-4 py-1.5 rounded-md font-medium inline-flex items-center gap-1.5 ${voirArchives ? 'bg-slate-100 text-slate-900' : 'text-gray-500 hover:text-gray-800'}`}>
+ <Archive size={14} aria-hidden="true" /> Archives ({nbArchives})
+ </button>
+ </div>
+
  {/* AFFICHAGE MOBILE : Cards empilées */}
  <div className="lg:hidden">
  <div className="space-y-4">
@@ -122,6 +178,7 @@ const ClientsSection = () => {
  <p className="text-sm text-gray-500 ">
  Client depuis {client.date_creation ? new Date(client.date_creation).toLocaleDateString('fr-FR') : 'Date inconnue'}
  </p>
+ {badgeStatut(client)}
  </div>
  </div>
  
@@ -164,6 +221,14 @@ const ClientsSection = () => {
  onClick={() => modifierClient(client)}
  className="bg-slate-50 text-slate-700 px-4 py-2 rounded-lg font-medium flex items-center justify-center hover:bg-slate-100 transition-colors"
  ><Pencil size={16} aria-hidden="true" /></button>)}
+ {peutArchiver(client) && (<button title="Archiver" aria-label="Archiver"
+ onClick={() => archiverClient(client)}
+ className="bg-amber-50 text-amber-700 px-4 py-2 rounded-lg font-medium flex items-center justify-center hover:bg-amber-100 transition-colors"
+ ><Archive size={16} aria-hidden="true" /></button>)}
+ {peutGerer && client.archive && (<button title="Réactiver" aria-label="Réactiver"
+ onClick={() => reactiverClient(client)}
+ className="bg-emerald-50 text-emerald-700 px-4 py-2 rounded-lg font-medium flex items-center justify-center hover:bg-emerald-100 transition-colors"
+ ><ArchiveRestore size={16} aria-hidden="true" /></button>)}
  {peutGerer && (<button title="Supprimer" aria-label="Supprimer"
  onClick={() => handleDeleteClient(client)}
  className="bg-red-50 text-red-600 px-4 py-2 rounded-lg font-medium flex items-center justify-center hover:bg-red-100 transition-colors"
@@ -176,7 +241,12 @@ const ClientsSection = () => {
  <p className="text-gray-500 ">Aucun client trouvé pour "{searchClients}"</p>
  </div>
  )}
- {filteredClients.length === 0 && !searchClients && Array.isArray(clients) && clients.length === 0 && (
+ {filteredClients.length === 0 && !searchClients && voirArchives && (
+ <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 text-center">
+ <p className="text-gray-500 ">Aucun client archivé</p>
+ </div>
+ )}
+ {filteredClients.length === 0 && !searchClients && !voirArchives && Array.isArray(clients) && clients.length === 0 && (
  <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 text-center">
  <p className="text-gray-500 ">Aucun client enregistré</p>
  </div>
@@ -223,6 +293,7 @@ const ClientsSection = () => {
  <div className="text-sm text-gray-500 ">
  Client depuis {client.date_creation ? new Date(client.date_creation).toLocaleDateString('fr-FR') : 'Date inconnue'}
  </div>
+ {badgeStatut(client)}
  </div>
  </div>
  </td>
@@ -290,6 +361,20 @@ const ClientsSection = () => {
  >
  {t('btn.edit')}
  </button>)}
+ {peutArchiver(client) && (<button
+ onClick={() => archiverClient(client)}
+ className="text-amber-700 hover:text-amber-900 "
+ title="Désactiver et archiver ce client"
+ >
+ Archiver
+ </button>)}
+ {peutGerer && client.archive && (<button
+ onClick={() => reactiverClient(client)}
+ className="text-emerald-700 hover:text-emerald-900 "
+ title="Remettre ce client parmi les clients actifs"
+ >
+ Réactiver
+ </button>)}
  {peutGerer && (<button
  onClick={() => handleDeleteClient(client)}
  className="text-red-600 hover:text-red-900 "
@@ -302,7 +387,7 @@ const ClientsSection = () => {
  {filteredClients.length === 0 && (
  <tr>
  <td colSpan="5" className="px-6 py-4 text-center text-gray-500 ">
- {searchClients ? `Aucun client trouvé pour "${searchClients}"` : t('msg.noClients')}
+ {searchClients ? `Aucun client trouvé pour "${searchClients}"` : voirArchives ? 'Aucun client archivé' : t('msg.noClients')}
  </td>
  </tr>
  )}
