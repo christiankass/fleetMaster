@@ -63,3 +63,21 @@ def test_modifier_un_client_ne_touche_pas_l_archivage():
     client = server.Client(nom="X", archive=True, abonnement_actif=False)
     donnees = client.model_dump(exclude={"id", "date_creation"} | server.CHAMPS_CLIENT_HORS_FORMULAIRE)
     assert "archive" not in donnees and "abonnement_actif" not in donnees
+
+
+def test_corriger_abonnement_rend_le_client_archivable(db):
+    async def scenario():
+        maintenant = datetime.now()
+        await db.clients.insert_one({"id": "c1", "nom": "Parti"})
+        await db.vehicle_subscriptions.insert_one(_abonnement("c1", maintenant + timedelta(days=200)))
+        with pytest.raises(HTTPException):
+            await server.archiver_client("c1", ADMIN)
+        # Date de fin passée pour un abonnement « en cours » : refusé
+        with pytest.raises(HTTPException) as refus:
+            await server.corriger_abonnement("a-c1", server.CorrectionAbonnement(status="active", end_date=maintenant - timedelta(days=1)), ADMIN)
+        assert refus.value.status_code == 400
+        await server.corriger_abonnement("a-c1", server.CorrectionAbonnement(status="expired"), ADMIN)
+        assert (await db.vehicle_subscriptions.find_one({"id": "a-c1"}))["status"] == "expired"
+        await server.archiver_client("c1", ADMIN)
+        assert (await db.clients.find_one({"id": "c1"}))["archive"] is True
+    asyncio.run(scenario())

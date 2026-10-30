@@ -1,5 +1,6 @@
 import React from 'react';
 import { Car, CarFront, ClipboardList, X } from 'lucide-react';
+import AbonnementsClient from './AbonnementsClient';
 
 const ClientDetailsModal = ({
  isOpen,
@@ -159,6 +160,8 @@ const ClientDetailsModal = ({
  </div>
  </div>
  )}
+
+ <AbonnementsClient client={client} />
  </div>
  </div>
  </div>

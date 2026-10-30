@@ -7913,6 +7913,35 @@ async def update_vehicle_subscription(
         "subscription": VehicleSubscription(**updated_subscription)
     }
 
+class CorrectionAbonnement(BaseModel):
+    """Correction manuelle d'un abonnement enregistré par erreur (statut, date de fin)"""
+    status: Literal["active", "expired", "cancelled"]
+    end_date: Optional[datetime] = None
+
+@app.put("/api/vehicle-subscriptions/{subscription_id}/corriger")
+async def corriger_abonnement(
+    subscription_id: str,
+    correction: CorrectionAbonnement,
+    current_user: dict = Depends(manager_and_admin())
+):
+    """Corriger le statut ou la date de fin d'un abonnement - Manager et Admin"""
+    abonnement = await db.vehicle_subscriptions.find_one({"id": subscription_id})
+    if not abonnement:
+        try:
+            from bson import ObjectId
+            abonnement = await db.vehicle_subscriptions.find_one({"_id": ObjectId(subscription_id)})
+        except Exception:
+            abonnement = None
+    if not abonnement:
+        raise HTTPException(status_code=404, detail="Abonnement non trouvé")
+    if correction.status == "active" and correction.end_date and correction.end_date <= datetime.now():
+        raise HTTPException(status_code=400, detail="Un abonnement en cours doit avoir une date de fin à venir.")
+    changements = {"status": correction.status, "date_modified": datetime.now()}
+    if correction.end_date:
+        changements["end_date"] = correction.end_date
+    await db.vehicle_subscriptions.update_one({"_id": abonnement["_id"]}, {"$set": changements})
+    return {"message": "Abonnement corrigé"}
+
 @app.patch("/api/vehicle-subscriptions/{subscription_id}/toggle-renewal")
 async def toggle_subscription_renewal(
     subscription_id: str,
