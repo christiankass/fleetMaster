@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../contexts/AppContext';
-import { Boxes, PackageCheck, UserRound, AlertTriangle, Wallet, PackagePlus, UserPlus } from 'lucide-react';
+import { Boxes, PackageCheck, UserRound, AlertTriangle, Wallet, PackagePlus, UserPlus, Trash2 } from 'lucide-react';
+import { useConfirm } from '../../contexts/ConfirmContext';
+import { messageErreur } from '../../services/messageErreur';
 import { Carte, TableauRapport, SelectFiltre, liste, dateFr, usd } from './rapports/outilsRapport';
 
 const SEUIL_STOCK_BAS = 2;
@@ -14,7 +16,11 @@ const NIVEAUX = { ok: 'Suffisant', bas: 'Stock bas', epuise: 'Épuisé' };
 const STYLE_NIVEAU = { ok: 'bg-emerald-50 text-emerald-700', bas: 'bg-amber-50 text-amber-700', epuise: 'bg-red-50 text-red-700' };
 
 const StockOnglet = ({ affectationsOutils, affectationsEquipements, peutGerer, onApprovisionner, onAffecter }) => {
- const { apiCall, outils, equipements } = useApp();
+ const { apiCall, outils, equipements, showNotification } = useApp();
+ const confirmer = useConfirm();
+ const [selection, setSelection] = useState([]);
+ const [rechargement, setRechargement] = useState(0);
+ const [suppressionEnCours, setSuppressionEnCours] = useState(false);
  const [type, setType] = useState('tous');
  const [etat, setEtat] = useState('tous');
  const [recherche, setRecherche] = useState('');
@@ -28,12 +34,40 @@ const StockOnglet = ({ affectationsOutils, affectationsEquipements, peutGerer, o
  apiCall('GET', '/api/equipements/rapports/mouvements')
  ]).then(([o, e]) => {
  if (!actif) return;
- const deOutils = o.status === 'fulfilled' ? liste(o.value.data?.mouvements).map(m => ({ ...m, categorie: 'Outil', article: m.outil_nom })) : [];
- const dEquipements = e.status === 'fulfilled' ? liste(e.value.data?.mouvements).map(m => ({ ...m, categorie: 'Équipement', article: m.equipement_nom || 'Équipement supprimé' })) : [];
+ const deOutils = o.status === 'fulfilled' ? liste(o.value.data?.mouvements).map(m => ({ ...m, categorie: 'Outil', article: m.outil_nom, cle: m.id ? `outil:${m.id}` : null })) : [];
+ const dEquipements = e.status === 'fulfilled' ? liste(e.value.data?.mouvements).map(m => ({ ...m, categorie: 'Équipement', article: m.equipement_nom || 'Équipement supprimé', cle: m.id ? `equipement:${m.id}` : null })) : [];
  setMouvements([...deOutils, ...dEquipements].sort((a, b) => new Date(b.date_mouvement) - new Date(a.date_mouvement)));
  });
  return () => { actif = false; };
- }, [apiCall, outils, equipements]);
+ }, [apiCall, outils, equipements, rechargement]);
+
+ const derniersMouvements = useMemo(() => mouvements.slice(0, 50), [mouvements]);
+ // La sélection ne garde que les lignes encore affichées
+ useEffect(() => {
+ const visibles = new Set(derniersMouvements.map(m => m.cle));
+ setSelection(s => (s.every(c => visibles.has(c)) ? s : s.filter(c => visibles.has(c))));
+ }, [derniersMouvements]);
+
+ const supprimerSelection = async () => {
+ const nombre = selection.length;
+ if (!nombre || !(await confirmer({
+ titre: `Supprimer ${nombre} mouvement${nombre > 1 ? 's' : ''} ?`,
+ message: "Ces lignes seront retirées de l'historique. Les quantités en stock ne changent pas. Cette action est définitive.",
+ libelleConfirmer: 'Supprimer'
+ }))) return;
+ const ids = (prefixe) => selection.filter(c => c.startsWith(`${prefixe}:`)).map(c => c.slice(prefixe.length + 1));
+ setSuppressionEnCours(true);
+ try {
+ const reponse = await apiCall('POST', '/api/stock/mouvements/supprimer', { outils: ids('outil'), equipements: ids('equipement') });
+ showNotification(reponse.data?.message || 'Mouvements supprimés', 'success');
+ setSelection([]);
+ setRechargement(r => r + 1);
+ } catch (erreur) {
+ showNotification(messageErreur(erreur, 'La suppression a échoué'), 'error');
+ } finally {
+ setSuppressionEnCours(false);
+ }
+ };
 
  const articles = useMemo(() => {
  const quantiteChez = (affectations, cle, champ, id) => affectations
@@ -130,7 +164,16 @@ const StockOnglet = ({ affectationsOutils, affectationsEquipements, peutGerer, o
  )} />
 
  <TableauRapport titre="Derniers mouvements de stock" nomFichier="mouvements-de-stock" periode="Historique complet"
- colonnes={colonnesMouvements} lignes={mouvements.slice(0, 50)} />
+ colonnes={colonnesMouvements} lignes={derniersMouvements}
+ {...(peutGerer ? {
+ cleLigne: m => m.cle, selection, onSelectionChange: setSelection,
+ actionsSelection: (
+ <button type="button" onClick={supprimerSelection} disabled={suppressionEnCours}
+ className="inline-flex items-center px-3 py-2 rounded-lg text-sm text-white bg-red-600 hover:bg-red-700 disabled:opacity-60">
+ <Trash2 size={16} className="mr-2" aria-hidden="true" />Supprimer la sélection ({selection.length})
+ </button>
+ )
+ } : {})} />
  </div>
  );
 };
