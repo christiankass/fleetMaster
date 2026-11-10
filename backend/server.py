@@ -5869,6 +5869,30 @@ async def rapport_mouvements_equipements(date_debut: Optional[str] = None, date_
         raise HTTPException(status_code=400, detail="Format de date invalide. Utilisez YYYY-MM-DD")
     return {"mouvements": [m async for m in db.mouvements_equipements.find(filtre, {"_id": 0}).sort("date_mouvement", -1)]}
 
+class SuppressionMouvements(BaseModel):
+    outils: List[str] = []
+    equipements: List[str] = []
+
+def _filtre_ids_mouvements(ids: List[str]) -> dict:
+    """Retrouve un mouvement par son champ id ou par son _id MongoDB (anciens mouvements)"""
+    ids = [i for i in dict.fromkeys(ids) if i]
+    object_ids = [ObjectId(i) for i in ids if ObjectId.is_valid(i)]
+    return {"$or": [{"id": {"$in": ids}}, {"_id": {"$in": object_ids}}]}
+
+@app.post("/api/stock/mouvements/supprimer")
+async def supprimer_mouvements_stock(selection: SuppressionMouvements, current_user: dict = Depends(manager_and_admin())):
+    """Suppression en masse de lignes de l'historique des mouvements (le stock n'est pas modifié)"""
+    if not selection.outils and not selection.equipements:
+        raise HTTPException(status_code=400, detail="Aucun mouvement sélectionné")
+    if len(selection.outils) + len(selection.equipements) > 1000:
+        raise HTTPException(status_code=400, detail="1000 mouvements au maximum par suppression")
+    supprimes = 0
+    if selection.outils:
+        supprimes += (await db.mouvements_outils.delete_many(_filtre_ids_mouvements(selection.outils))).deleted_count
+    if selection.equipements:
+        supprimes += (await db.mouvements_equipements.delete_many(_filtre_ids_mouvements(selection.equipements))).deleted_count
+    return {"message": f"{supprimes} mouvement(s) supprimé(s)", "supprimes": supprimes}
+
 @app.get("/api/equipements/{equipement_id}/affectations")
 async def historique_affectations_equipement(equipement_id: str, current_user: dict = Depends(manager_and_admin())):
     """Historique des affectations d'un équipement"""

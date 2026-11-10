@@ -100,14 +100,25 @@ export const Carte = ({ icone: Icone, titre, valeur, detail }) => (
   </div>
 );
 
-// Tableau de rapport avec boutons Imprimer et Exporter
-export const TableauRapport = ({ titre, nomFichier, periode, resume = [], colonnes, colonnesExport, lignes, filtres }) => {
+// Tableau de rapport avec boutons Imprimer et Exporter.
+// Avec onSelectionChange, une case à cocher par ligne (cleLigne donne la clé, null = non cochable)
+// et une case « tout sélectionner » dans l'en-tête ; actionsSelection s'affiche quand des lignes sont cochées.
+export const TableauRapport = ({ titre, nomFichier, periode, resume = [], colonnes, colonnesExport, lignes, filtres,
+  cleLigne, selection = [], onSelectionChange, actionsSelection }) => {
   const { entrepriseSettings } = useApp();
+  const selectionnable = typeof onSelectionChange === 'function';
+  const cles = selectionnable ? lignes.map(cleLigne).filter(Boolean) : [];
+  const coches = cles.filter(c => selection.includes(c));
+  const tousCoches = cles.length > 0 && coches.length === cles.length;
+  const basculer = (cle) => onSelectionChange(selection.includes(cle) ? selection.filter(c => c !== cle) : [...selection, cle]);
+  const basculerTout = () => onSelectionChange(tousCoches ? [] : cles);
+  const nbColonnes = colonnes.length + (selectionnable ? 1 : 0);
   return (
   <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
     <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
       <h4 className="text-lg font-medium text-gray-900">{titre} <span className="text-sm text-gray-500 font-normal">({lignes.length})</span></h4>
       <div className="flex flex-wrap items-center gap-2">
+        {selectionnable && coches.length > 0 && actionsSelection}
         {filtres}
         <button type="button" onClick={() => imprimerRapport(titre, periode, resume, colonnesExport || colonnes, lignes, entrepriseSettings)}
           className="inline-flex items-center px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50">
@@ -123,14 +134,30 @@ export const TableauRapport = ({ titre, nomFichier, periode, resume = [], colonn
       <table className="min-w-full text-sm">
         <thead>
           <tr className="bg-gray-50 text-left text-xs uppercase text-gray-500">
+            {selectionnable && (
+              <th className="px-3 py-2 w-8">
+                <input type="checkbox" checked={tousCoches} disabled={cles.length === 0}
+                  ref={(el) => { if (el) el.indeterminate = coches.length > 0 && !tousCoches; }}
+                  onChange={basculerTout} aria-label="Tout sélectionner" className="h-4 w-4 cursor-pointer" />
+              </th>
+            )}
             {colonnes.map(c => <th key={c.titre} className="px-3 py-2 font-medium">{c.titre}</th>)}
           </tr>
         </thead>
         <tbody>
           {lignes.length === 0 ? (
-            <tr><td colSpan={colonnes.length} className="px-3 py-6 text-center text-gray-500">Aucune donnée sur la période</td></tr>
+            <tr><td colSpan={nbColonnes} className="px-3 py-6 text-center text-gray-500">Aucune donnée sur la période</td></tr>
           ) : lignes.map((l, i) => (
-            <tr key={l.id || i} className="border-t border-gray-100 align-top">
+            <tr key={(selectionnable && cleLigne(l)) || l.id || i}
+              className={`border-t border-gray-100 align-top ${selectionnable && selection.includes(cleLigne(l)) ? 'bg-slate-50' : ''}`}>
+              {selectionnable && (
+                <td className="px-3 py-2">
+                  {cleLigne(l) && (
+                    <input type="checkbox" checked={selection.includes(cleLigne(l))} onChange={() => basculer(cleLigne(l))}
+                      aria-label="Sélectionner la ligne" className="h-4 w-4 cursor-pointer" />
+                  )}
+                </td>
+              )}
               {colonnes.map(c => <td key={c.titre} className={`px-3 py-2 text-gray-900 ${c.classe || ''}`}>{c.valeur(l)}</td>)}
             </tr>
           ))}
