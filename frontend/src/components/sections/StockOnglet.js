@@ -140,7 +140,7 @@ const StockOnglet = ({ affectationsOutils, affectationsEquipements, peutGerer, o
  </div>
 
  {alertes.length > 0 && (
- <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-sm text-amber-800">
+ <div className="bg-amber-50 border border-gray-200 rounded-2xl p-4 text-sm text-amber-800">
  <p className="font-medium flex items-center mb-1"><AlertTriangle size={16} className="mr-2" aria-hidden="true" />À réapprovisionner (disponible ≤ {SEUIL_STOCK_BAS})</p>
  <p>{alertes.map(a => `${a.nom} (${a.dispo} disponible${a.dispo > 1 ? 's' : ''})`).join(' · ')}</p>
  </div>

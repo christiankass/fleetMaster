@@ -93,8 +93,8 @@ const Login = () => {
   const boutonPrincipal = 'w-full flex justify-center py-3.5 px-4 border border-transparent text-sm font-semibold rounded-xl text-white bg-slate-800 hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-sm hover:shadow-md';
   const messages = (
     <>
-      {error && <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-xl text-sm">{error}</div>}
-      {info && <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl text-sm">{info}</div>}
+      {error && <div className="bg-red-50 border border-gray-200 text-red-600 px-4 py-3 rounded-xl text-sm">{error}</div>}
+      {info && <div className="bg-emerald-50 border border-gray-200 text-emerald-800 px-4 py-3 rounded-xl text-sm">{info}</div>}
     </>
   );
 
