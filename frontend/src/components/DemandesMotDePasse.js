@@ -63,7 +63,7 @@ const DemandesMotDePasse = () => {
   };
 
   return (
-    <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-5 space-y-3">
+    <div className="rounded-2xl border border-gray-200 bg-amber-50 p-4 sm:p-5 space-y-3">
       <p className="flex items-center gap-2 font-semibold text-amber-900">
         <KeyRound size={18} aria-hidden="true" /> Mot de passe oublié
         {demandes.length > 0 && ` : ${demandes.length} demande${demandes.length > 1 ? 's' : ''}`}

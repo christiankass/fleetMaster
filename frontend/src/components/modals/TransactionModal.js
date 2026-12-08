@@ -63,7 +63,7 @@ const TransactionModal = ({ isOpen, onClose }) => {
               step="0.01"
               value={transactionForm.montant}
               onChange={(e) => setTransactionForm({ ...transactionForm, montant: e.target.value })}
-              className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 ${isEntree ? 'border-emerald-200 focus:ring-emerald-500 text-emerald-700' : 'border-red-200 focus:ring-red-500 text-red-700'} font-bold text-lg`}
+              className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 ${isEntree ? 'border-gray-200 focus:ring-emerald-500 text-emerald-700' : 'border-gray-200 focus:ring-red-500 text-red-700'} font-bold text-lg`}
               placeholder={(transactionForm.devise || 'USD') === 'FC' ? 'Ex: 50000' : 'Ex: 25'}
             />
           </div>

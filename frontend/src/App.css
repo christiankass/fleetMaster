@@ -64,19 +64,19 @@
 }
 
 .stats-card.blue {
-  @apply from-blue-50 to-blue-100 border-blue-200;
+  @apply from-blue-50 to-blue-100 border-gray-200;
 }
 
 .stats-card.green {
-  @apply from-green-50 to-green-100 border-green-200;
+  @apply from-green-50 to-green-100 border-gray-200;
 }
 
 .stats-card.purple {
-  @apply from-purple-50 to-purple-100 border-purple-200;
+  @apply from-purple-50 to-purple-100 border-gray-200;
 }
 
 .stats-card.red {
-  @apply from-red-50 to-red-100 border-red-200;
+  @apply from-red-50 to-red-100 border-gray-200;
 }
 
 .table-row {
@@ -160,7 +160,7 @@
 }
 
 .demo-banner {
-  @apply bg-gradient-to-r from-yellow-50 to-orange-50 border border-yellow-200 rounded-lg p-4 mb-6;
+  @apply bg-gradient-to-r from-yellow-50 to-orange-50 border border-gray-200 rounded-lg p-4 mb-6;
 }
 
 .demo-badge {
@@ -394,7 +394,7 @@
 
   /* Navigation bottom spécifique TÉLÉPHONE SEULEMENT */
   .mobile-nav-phone-only {
-    border-top: 3px solid #3B82F6; /* Bordure bleue distinctive */
+    border-top: 1px solid #e5e7eb;
   }
 
   .mobile-nav-phone-only button {

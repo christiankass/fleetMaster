@@ -122,7 +122,7 @@ const Dashboard = () => {
  setSelectedFactureTab('factures');
  setTimeout(() => setShowFactureModal(true), 100);
  }}
- className="bg-blue-50 border-2 border-blue-200 hover:border-blue-400 hover:bg-blue-100 text-slate-800 rounded-xl p-4 hover:shadow-md transition-all duration-200 flex items-center justify-between group"
+ className="bg-blue-50 border border-gray-200 hover:bg-blue-100 text-slate-800 rounded-xl p-4 hover:shadow-md transition-all duration-200 flex items-center justify-between group"
  >
  <div className="flex items-center space-x-3">
   <div className="bg-blue-500 rounded-lg p-3">
@@ -142,7 +142,7 @@ const Dashboard = () => {
  setSelectedFactureTab('devis');
  setTimeout(() => setShowDevisModal(true), 100);
  }}
-  className="bg-amber-50 border-2 border-amber-200 hover:border-amber-400 hover:bg-amber-100 text-slate-800 rounded-xl p-4 hover:shadow-md transition-all duration-200 flex items-center justify-between group"
+  className="bg-amber-50 border border-gray-200 hover:bg-amber-100 text-slate-800 rounded-xl p-4 hover:shadow-md transition-all duration-200 flex items-center justify-between group"
   >
   <div className="flex items-center space-x-3">
   <div className="bg-amber-500 rounded-lg p-3">
@@ -161,7 +161,7 @@ const Dashboard = () => {
  setActiveSection('tools');
  setTimeout(() => setShowOutilModal(true), 100);
  }}
-  className="bg-emerald-50 border-2 border-emerald-200 hover:border-emerald-400 hover:bg-emerald-100 text-slate-800 rounded-xl p-4 hover:shadow-md transition-all duration-200 flex items-center justify-between group"
+  className="bg-emerald-50 border border-gray-200 hover:bg-emerald-100 text-slate-800 rounded-xl p-4 hover:shadow-md transition-all duration-200 flex items-center justify-between group"
   >
   <div className="flex items-center space-x-3">
   <div className="bg-emerald-500 rounded-lg p-3">
@@ -177,7 +177,7 @@ const Dashboard = () => {
 
  <button
  onClick={() => setActiveSection('reports')}
-  className="bg-purple-50 border-2 border-purple-200 hover:border-purple-400 hover:bg-purple-100 text-slate-800 rounded-xl p-4 hover:shadow-md transition-all duration-200 flex items-center justify-between group"
+  className="bg-purple-50 border border-gray-200 hover:bg-purple-100 text-slate-800 rounded-xl p-4 hover:shadow-md transition-all duration-200 flex items-center justify-between group"
   >
   <div className="flex items-center space-x-3">
   <div className="bg-purple-500 rounded-lg p-3">
